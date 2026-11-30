@@ -194,6 +194,7 @@ Route::middleware(['auth'])->group(function () {
                 Route::get('/', [StaffController::class, 'index'])->name('staff.index');
                 Route::get('/create', [StaffController::class, 'create'])->name('staff.create');
                 Route::post('/', [StaffController::class, 'store'])->name('staff.store');
+                Route::post('/bulk-status', [StaffController::class, 'bulkStatus'])->name('staff.bulk-status');
                 Route::get('/{id}', [StaffController::class, 'show'])->name('staff.show');
                 Route::get('/{id}/edit', [StaffController::class, 'edit'])->name('staff.edit');
                 Route::put('/{id}', [StaffController::class, 'update'])->name('staff.update');
@@ -682,6 +683,11 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('/api/v1/notifications/{id}/read', [\App\Http\Controllers\NotificationController::class, 'markAsRead'])->name('notifications.read');
     Route::post('/api/v1/notifications/read-all', [\App\Http\Controllers\NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
     Route::post('/api/notifications/read-all', [\App\Http\Controllers\NotificationController::class, 'markAllAsRead']);
+
+    // WhatsApp Easy A4 Slip Routes
+    Route::get('/whatsapp-slip/{type}/{id}/prepare', [\App\Http\Controllers\WhatsAppSlipController::class, 'prepare'])->name('whatsapp.slip.prepare');
+    Route::get('/whatsapp-slip/{type}/{id}/download', [\App\Http\Controllers\WhatsAppSlipController::class, 'download'])->name('whatsapp.slip.download');
+    Route::post('/whatsapp-slip/save-phone', [\App\Http\Controllers\WhatsAppSlipController::class, 'savePhone'])->name('whatsapp.slip.save-phone');
 });
 
 // ============================================================================
@@ -690,6 +696,7 @@ Route::middleware(['auth'])->group(function () {
 Route::get('/api/v1/signed-action/approve/{id}', [\App\Http\Controllers\SignedApprovalController::class, 'approve'])->name('signed.approve')->middleware('signed');
 Route::get('/api/v1/signed-action/reject/{id}', [\App\Http\Controllers\SignedApprovalController::class, 'showRejectForm'])->name('signed.reject')->middleware('signed');
 Route::post('/api/v1/signed-action/reject/{id}', [\App\Http\Controllers\SignedApprovalController::class, 'reject'])->name('signed.reject.submit')->middleware('signed');
+Route::get('/slip/{type}/{id}', [\App\Http\Controllers\WhatsAppSlipController::class, 'signedPdf'])->name('whatsapp.slip.pdf')->middleware('signed');
 
 
 

@@ -30,20 +30,28 @@ class SupplierOrderController extends Controller implements HasMiddleware
     {
         $suppliers = Account::where('type', 6) // Supplier
             ->with(['assignedCompanies' => function($q) {
-                $q->withCount('items');
+                $q->withCount(['items' => function($iq) {
+                    $iq->active();
+                }]);
             }])
             ->orderBy('title')
             ->get();
 
-        // Fetch company IDs that have items in purchase_items
+        // Fetch company IDs that have active items in purchase_items
         $companyIds = DB::table('purchase_items')
             ->join('items', 'purchase_items.item_id', '=', 'items.id')
+            ->where(function ($q) {
+                $q->where('items.is_active', 1)
+                  ->orWhereNull('items.is_active');
+            })
             ->distinct()
             ->pluck('items.company');
 
         $companies = Account::where('type', 5) // Company
             ->whereIn('id', $companyIds)
-            ->withCount('items')
+            ->withCount(['items' => function($iq) {
+                $iq->active();
+            }])
             ->orderBy('title')
             ->get();
 
@@ -82,7 +90,8 @@ class SupplierOrderController extends Controller implements HasMiddleware
             ->select('item_id', DB::raw('SUM(total_pcs) as total_sales_15'))
             ->groupBy('item_id');
 
-        $query = Items::with(['lastPurchaseItem.purchase.supplier'])
+        $query = Items::active()
+            ->with(['lastPurchaseItem.purchase.supplier'])
             ->whereIn('items.company', $companyIds)
             ->leftJoinSub($sales15Agg, 's15', 'items.id', '=', 's15.item_id')
             ->select('items.*')
@@ -137,6 +146,7 @@ class SupplierOrderController extends Controller implements HasMiddleware
                 'id' => $item->id,
                 'code' => $item->code,
                 'title' => $item->title,
+                'retail' => (float) ($item->retail ?? 0),
                 'packing_qty' => $packing,
                 'stock_1' => $stock1, // Live Available Full Cartons
                 'stock_2' => $stock2, // Live Available Loose Pcs
@@ -187,6 +197,9 @@ class SupplierOrderController extends Controller implements HasMiddleware
                 $qtyBPcs = (int) ($itemData['input_b_pcs'] ?? 0);
                 
                 $item = Items::find($itemData['id']);
+                if (!$item || $item->is_active === false) {
+                    continue;
+                }
                 $packingQty = $item->packing_qty ?: 1;
                 $totalUnits = ($qtyFull * $packingQty) + $qtyPcs;
                 
@@ -236,7 +249,7 @@ class SupplierOrderController extends Controller implements HasMiddleware
 
     public function getAllItems()
     {
-        $items = Items::with(['lastPurchaseItem.purchase.supplier'])->get();
+        $items = Items::active()->with(['lastPurchaseItem.purchase.supplier'])->get();
 
         // Attach live real-time available stock via StockService (ledger calculation)
         \App\Services\StockService::attachRealtimeBalances($items);
@@ -262,6 +275,7 @@ class SupplierOrderController extends Controller implements HasMiddleware
                 'code' => $item->code,
                 'title' => $item->title,
                 'company_id' => (int) $item->company,
+                'retail' => (float) ($item->retail ?? 0),
                 'packing_qty' => $packing,
                 'stock_1' => $stock1, // Live Available Full Cartons
                 'stock_2' => $stock2, // Live Available Loose Pcs
@@ -305,12 +319,18 @@ class SupplierOrderController extends Controller implements HasMiddleware
             $view = 'admin.supplier-order.thermal';
             $pdf = Pdf::loadView($view, compact('order', 'firm'));
 
-            $itemCount = count($order->items);
-            $height = 320 + ($itemCount * 16);
-            if (($order->total_discount ?? 0) > 0) {
-                $height += 15;
+            // Calculate height accounting for wrapped item titles + writable space after each row
+            $rowsHeight = 0;
+            foreach ($order->items as $orderItem) {
+                $titleLen = mb_strlen($orderItem->item->title ?? '');
+                $lines = max(1, (int) ceil($titleLen / 18));
+                $rowsHeight += ($lines * 10) + 19;
             }
-            $height = max(280, $height);
+            $height = 290 + $rowsHeight;
+            if (($order->total_discount ?? 0) > 0) {
+                $height += 16;
+            }
+            $height = max(300, (int) ceil($height));
             $pdf->setPaper([0, 0, 226.77, $height], 'portrait');
 
             return $pdf->stream("Supplier-Order-$id.pdf");

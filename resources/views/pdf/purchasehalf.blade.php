@@ -26,7 +26,7 @@
             width: 66mm;
             /* Further reduced width for maximum safety on 80mm/58mm printers */
             margin: 0 auto;
-            padding-right: 3mm; /* Safe margin for printer head to prevent cut-off */
+            padding-right: 0mm; /* Safe margin for printer head to prevent cut-off */
         }
 
         .text-center {
@@ -114,6 +114,14 @@
             text-align: left;
         }
 
+        .w-bonus {
+            width: 31%;
+        }
+
+        .w-normal {
+            width: 44%;
+        }
+
         .items-table td {
             padding: 2px 0;
             font-size: 9px;
@@ -145,14 +153,14 @@
 
         .total-label {
             float: left;
-            width: 68%;
+            width: 65%;
             text-align: right;
             padding-right: 5px;
         }
 
         .total-value {
             float: right;
-            width: 28%;
+            width: 33%;
             text-align: right;
             padding-right: 2mm;
         }
@@ -208,27 +216,51 @@
                 <span class="info-label">Time:</span>
                 <span class="info-value">{{ $purchase->created_at ? \Carbon\Carbon::parse($purchase->created_at)->setTimezone('Asia/Karachi')->format('h:i A') : \Carbon\Carbon::now()->setTimezone('Asia/Karachi')->format('h:i A') }}</span>
             </div>
+            <div class="info-row">
+                <span class="info-label">Invoice #:</span>
+                <span class="info-value">{{ $purchase->invoice }}</span>
+            </div>
         </div>
 
         <!-- Table -->
+        @php
+        $hasBonus = $purchase->items->sum('bonus_qty_carton') > 0 || $purchase->items->sum('bonus_qty_pcs') > 0;
+        @endphp
         <table class="items-table">
             <thead>
-                <tr>
-                    <th style="width: 8%; text-align: center;">F</th>
-                    <th style="width: 8%; text-align: center; border-left: 1px solid #000;">P</th>
-                    <th style="width: 45%">Item(s)</th>
-                    <th style="width: 15%; text-align: right;">Rate</th>
-                    <th style="width: 20%; text-align: right; padding-right: 1mm;">Amount</th>
+                <tr class="border-top border-bottom">
+                    <th style="width: 7%; text-align: center; border-left: 1px solid #000;">F</th>
+                    <th style="width: 7%; text-align: center; border-left: 1px solid #000;">P</th>
+                    @if($hasBonus)
+                    <th style="width: 10%; text-align: center; border-left: 1px solid #000;">Bns</th>
+                    @endif
+                    <th class="{{ $hasBonus ? 'w-bonus' : 'w-normal' }}" style="border-left: 1px solid #000;">Item(s)</th>
+                    <th style="width: 13%; text-align: right; border-left: 1px solid #000; padding-right: 1mm;">MRP</th>
+                    <th style="width: 13%; text-align: right; border-left: 1px solid #000; padding-right: 1mm;">Rate</th>
+                    <th style="width: 11%; text-align: right; border-left: 1px solid #000; padding-right: 1mm;">Disc</th>
+                    <th style="width: 18%; text-align: right; border-left: 1px solid #000; padding-right: 1mm; border-right: 1px solid #000;">Amount</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach($purchase->items as $item)
+                @php
+                $subtotal_gross = $item->subtotal;
+                $disc_percent = $subtotal_gross > 0 ? ($item->discount / $subtotal_gross) * 100 : 0;
+                $bonusText = '';
+                if (($item->bonus_qty_carton ?? 0) > 0) $bonusText .= number_format($item->bonus_qty_carton, 0).'B ';
+                if (($item->bonus_qty_pcs ?? 0) > 0) $bonusText .= number_format($item->bonus_qty_pcs, 0).'P';
+                @endphp
                 <tr>
-                    <td class="text-center">{{ (int)$item->qty_carton }}</td>
+                    <td class="text-center" style="border-left: 1px solid #000;">{{ (int)$item->qty_carton }}</td>
                     <td class="text-center" style="border-left: 1px solid #000;">{{ (int)$item->qty_pcs }}</td>
-                    <td>{{ $item->item->title }}</td>
-                    <td class="text-right">{{ format_rate($item->trade_price) }}</td>
-                    <td class="text-right" style="padding-right: 1mm;">{{ number_format($item->subtotal - $item->discount, 2) }}</td>
+                    @if($hasBonus)
+                    <td class="text-center" style="border-left: 1px solid #000;">{{ $bonusText ?: '-' }}</td>
+                    @endif
+                    <td style="border-left: 1px solid #000;">{{ $item->item->title }}</td>
+                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ format_rate($item->item->retail ?? $item->retail_price ?? 0) }}</td>
+                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ format_rate($item->trade_price) }}</td>
+                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ number_format($disc_percent, 2) }}</td>
+                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm; border-right: 1px solid #000;">{{ number_format($item->subtotal - $item->discount, 2) }}</td>
                 </tr>
                 @endforeach
             </tbody>
@@ -303,15 +335,12 @@
         <div class="footer-text text-center">
             <div style="border-top: 1px dashed #000; margin: 6px 0;"></div>
             <div style="font-size: 9px; color: #000; margin-bottom: 2px;">
-                Phone: {{ $firm->phone ?? '' }}
-            </div>
-            <div style="font-size: 9px; font-weight: bold; color: #000; margin-bottom: 2px;">
-                This is a computer-generated receipt.
+                Phone: {{ $firm->phone ?? '' }} 
             </div>
             <div style="font-size: 9px; font-weight: bold; color: #000;">
                 Thank you for choosing {{ $firm->name ?? 'us' }}.
             </div>
-            <div style="font-size: 7.5px; color: #000; margin-top: 4px; letter-spacing: 0.3px;">
+            <div style="font-size: 7.5px; color: #222121ff; margin-top: 0px; letter-spacing: 0.3px;">
                 Developed by <strong>AISH TYCOONS</strong> <span style="font-family: DejaVu Sans, sans-serif; color: #e11d48; font-size: 9px;">&#9829;</span> Call 0345-2800819
             </div>
         </div>

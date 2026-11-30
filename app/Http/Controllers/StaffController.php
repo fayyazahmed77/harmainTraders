@@ -8,6 +8,7 @@ use Inertia\Inertia;
 use Spatie\Permission\Models\Role;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
@@ -172,6 +173,10 @@ class StaffController extends Controller implements HasMiddleware
 
             $user->update($data);
 
+            if ($data['status'] === 'inactive') {
+                $this->revokeUserSessions([$user->id]);
+            }
+
             if ($request->has('roles')) {
                 $user->syncRoles($request->roles);
             }
@@ -187,6 +192,75 @@ class StaffController extends Controller implements HasMiddleware
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Failed to update staff member: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Bulk activate or deactivate login access for selected staff members.
+     */
+    public function bulkStatus(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'integer|exists:users,id',
+            'status' => 'required|in:active,inactive',
+        ]);
+
+        $status = $validated['status'];
+        $requestedIds = collect($validated['ids'])->map(fn($id) => (int) $id)->unique()->values();
+        $skippedSelfOrPrimary = false;
+
+        if ($status === 'inactive') {
+            $currentUserId = (int) auth()->id();
+            $filteredIds = $requestedIds->reject(function ($id) use ($currentUserId, &$skippedSelfOrPrimary) {
+                if ($id === $currentUserId || $id === 1) {
+                    $skippedSelfOrPrimary = true;
+                    return true;
+                }
+                return false;
+            })->values();
+        } else {
+            $filteredIds = $requestedIds;
+        }
+
+        if ($filteredIds->isEmpty()) {
+            return back()->with('error', 'Selected account(s) are protected and cannot be deactivated.');
+        }
+
+        $targetIds = $filteredIds->all();
+
+        DB::transaction(function () use ($targetIds, $status) {
+            $update = ['status' => $status];
+            if ($status === 'inactive') {
+                $update['remember_token'] = null;
+            }
+            User::whereIn('id', $targetIds)->update($update);
+
+            if ($status === 'inactive') {
+                $this->revokeUserSessions($targetIds);
+            }
+        });
+
+        $count = count($targetIds);
+        $actionLabel = $status === 'inactive' ? 'deactivated' : 'activated';
+        $msg = "{$count} staff member" . ($count === 1 ? '' : 's') . " login access {$actionLabel}.";
+        if ($skippedSelfOrPrimary) {
+            $msg .= ' (Protected account skipped.)';
+        }
+
+        return back()->with('success', $msg);
+    }
+
+    /**
+     * Immediately invalidate all active database sessions for the given user IDs.
+     */
+    private function revokeUserSessions(array $userIds): void
+    {
+        if (empty($userIds)) {
+            return;
+        }
+        if (Schema::hasTable('sessions')) {
+            DB::table('sessions')->whereIn('user_id', $userIds)->delete();
         }
     }
 

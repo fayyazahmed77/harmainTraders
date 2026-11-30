@@ -1,6 +1,7 @@
 import React from 'react';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { format } from 'date-fns';
+import { formatPercent } from '@/lib/format-utils';
 
 const InvoiceDetailsReport = ({ data, formatCurrency }: any) => {
     // Group data by invoice
@@ -34,7 +35,7 @@ const InvoiceDetailsReport = ({ data, formatCurrency }: any) => {
                     <TableHead className="h-10 text-[9px] font-black uppercase tracking-widest text-text-muted text-center">Rate</TableHead>
                     <TableHead className="h-10 text-[9px] font-black uppercase tracking-widest text-text-muted text-center">B.Full</TableHead>
                     <TableHead className="h-10 text-[9px] font-black uppercase tracking-widest text-text-muted text-center">B.Pcs</TableHead>
-                    <TableHead className="h-10 text-[9px] font-black uppercase tracking-widest text-text-muted text-center">Disc</TableHead>
+                    <TableHead className="h-10 text-[9px] font-black uppercase tracking-widest text-text-muted text-center">Disc %</TableHead>
                     <TableHead className="h-10 text-[9px] font-black uppercase tracking-widest text-text-muted text-center">Tax</TableHead>
                     <TableHead className="h-10 text-[9px] font-black uppercase tracking-widest text-text-muted text-right">Amount</TableHead>
                 </TableRow>
@@ -70,7 +71,9 @@ const InvoiceDetailsReport = ({ data, formatCurrency }: any) => {
                         </TableRow>
 
                         {/* Item Rows */}
-                        {inv.items.map((row: any, rowIdx: number) => (
+                        {inv.items.map((row: any, rowIdx: number) => {
+                            const discPct = row.disc_percent ?? (Number(row.amount) > 0 ? (Number(row.disc_1) / Number(row.amount)) * 100 : 0);
+                            return (
                             <TableRow key={rowIdx} className="border-b border-border/5 hover:bg-emerald-500/5 transition-colors group text-[10px]">
                                 <TableCell className="py-1.5 font-bold text-text-muted pl-6">{rowIdx + 1}</TableCell>
                                 <TableCell className="py-1.5 font-bold text-text-primary uppercase">{row.product_name}</TableCell>
@@ -80,11 +83,12 @@ const InvoiceDetailsReport = ({ data, formatCurrency }: any) => {
                                 <TableCell className="py-1.5 font-bold text-center tabular-nums text-text-primary">{formatCurrency(row.rate)}</TableCell>
                                 <TableCell className="py-1.5 font-bold text-center tabular-nums text-rose-500">{row.b_full > 0 ? row.b_full : '0'}</TableCell>
                                 <TableCell className="py-1.5 font-bold text-center tabular-nums text-rose-500">{row.b_pcs > 0 ? row.b_pcs : '0'}</TableCell>
-                                <TableCell className="py-1.5 font-bold text-center tabular-nums text-rose-500">{row.disc_1 > 0 ? formatCurrency(row.disc_1) : '0.00'}</TableCell>
+                                <TableCell className="py-1.5 font-bold text-center tabular-nums text-rose-500">{formatPercent(discPct)}</TableCell>
                                 <TableCell className="py-1.5 font-bold text-center tabular-nums text-amber-500">{row.tax_amt > 0 ? formatCurrency(row.tax_amt) : '0'}</TableCell>
                                 <TableCell className="py-1.5 font-black text-right tabular-nums text-text-secondary">{formatCurrency(row.amount)}</TableCell>
                             </TableRow>
-                        ))}
+                            );
+                        })}
                         {/* Spacer Row */}
                         <TableRow className="h-4 bg-surface-1/5" />
                     </React.Fragment>

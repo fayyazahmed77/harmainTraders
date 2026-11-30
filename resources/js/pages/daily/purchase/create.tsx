@@ -1,10 +1,15 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
     SmartAccountDialog,
     SmartAccountTrigger,
     SmartAccount,
 } from "@/components/SmartAccountSelect";
 import { useInvoiceRowNavigation } from "@/hooks/useInvoiceRowNavigation";
+import {
+    useMountAutoFocus,
+    scheduleVisibleFocus,
+    handleTabJump,
+} from "@/hooks/useAutoFocusFlow";
 import { router, usePage } from "@inertiajs/react";
 import axios from "axios";
 import { Button } from "@/components/ui/button";
@@ -17,6 +22,7 @@ import { BreadcrumbItem } from "@/types";
 import { Trash2, Plus, ListRestart, RotateCcw, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Wallet, Save, ListOrdered, CheckCircle2, Printer, ArrowRight, MoreVertical, AlertTriangle, X, Check, Eye, Search, Box, PackageSearch, Receipt, TrendingDown } from "lucide-react";
 import { ItemSelectionDialog } from "./components/ItemSelectionDialog";
 import { PriceUpdateDialog } from "./components/PriceUpdateDialog";
+import { roundTradePrice } from "@/lib/format-utils";
 import { SuccessSummaryDialog } from "./components/SuccessSummaryDialog";
 import { PurchasePaymentDialog } from "./components/PurchasePaymentDialog";
 import { useAppearance } from "@/hooks/use-appearance";
@@ -336,6 +342,14 @@ export default function Purchase({
     const [accountType, setAccountType] = useState<Option | null>(null);
     const [selectedAccountInfo, setSelectedAccountInfo] = useState<{ id: number; title: string; code?: string | null } | null>(null);
     const [accountDialogOpen, setAccountDialogOpen] = useState<boolean>(false);
+
+    // Auto-focus flow refs: Step 1 (Select Supplier) -> Step 2 (First Item Selection)
+    const desktopAccountTriggerRef = useRef<HTMLButtonElement>(null);
+    const mobileAccountTriggerRef = useRef<HTMLButtonElement>(null);
+    const desktopFirstItemBtnRef = useRef<HTMLButtonElement>(null);
+    const mobileFirstItemBtnRef = useRef<HTMLButtonElement>(null);
+
+    useMountAutoFocus([desktopAccountTriggerRef, mobileAccountTriggerRef]);
 
     const handleSelectSupplier = (selectedAccount: SmartAccount | null) => {
         if (selectedAccount) {
@@ -871,6 +885,7 @@ export default function Purchase({
     const resetForm = (nextInvoiceNo?: string) => {
         clearForm(nextInvoiceNo);
         setShowSuccessDialog(false);
+        scheduleVisibleFocus([desktopAccountTriggerRef, mobileAccountTriggerRef], { delayMs: 80 });
     };
 
     const handleSave = async () => {
@@ -884,8 +899,9 @@ export default function Purchase({
 
             const netRate = Number((toNumber(r.rate) * (1 - toNumber(r.discPercent) / 100)).toFixed(2));
             const mPercent = toNumber(markupPercentage);
-            const mAmount = Number((netRate * (mPercent / 100)).toFixed(2));
-            const newTP = Number((netRate + mAmount).toFixed(2));
+            const rawMarkup = (netRate * mPercent) / 100;
+            const mAmount = Number(rawMarkup.toFixed(2));
+            const newTP = roundTradePrice(netRate + rawMarkup);
             const currentTP = toNumber(item.trade_price);
 
             // If calculated TP (from Net Rate + markup) differs from current item TP
@@ -962,9 +978,11 @@ export default function Purchase({
                             <div className="mt-3">
                                 <label className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest block mb-1">Select Supplier</label>
                                 <SmartAccountTrigger
+                                    ref={mobileAccountTriggerRef}
                                     value={selectedAccountInfo}
                                     onClick={() => setAccountDialogOpen(true)}
                                     onClear={() => handleSelectSupplier(null)}
+                                    onKeyDown={(e) => handleTabJump(e, [desktopFirstItemBtnRef, mobileFirstItemBtnRef])}
                                     placeholder="Select Supplier..."
                                     className="w-full bg-white/50 dark:bg-black/20 text-sm font-bold rounded-xl h-11 border-gray-200 dark:border-gray-800"
                                 />
@@ -1040,9 +1058,11 @@ export default function Purchase({
                             {/* Account Select */}
                             <FieldWrapper label="Select Supplier" className="flex-1 min-w-[160px]">
                                 <SmartAccountTrigger
+                                    ref={desktopAccountTriggerRef}
                                     value={selectedAccountInfo}
                                     onClick={() => setAccountDialogOpen(true)}
                                     onClear={() => handleSelectSupplier(null)}
+                                    onKeyDown={(e) => handleTabJump(e, [desktopFirstItemBtnRef, mobileFirstItemBtnRef])}
                                     placeholder="Select Supplier..."
                                     className="w-full h-10 border-slate-200 hover:border-sky-300 focus:border-sky-500 transition-colors bg-white dark:bg-zinc-900"
                                 />
@@ -1224,6 +1244,7 @@ export default function Purchase({
                                                                     <div className="flex items-start justify-between p-3 pb-2 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50">
                                                                         <div className="w-full pr-10">
                                                                             <button
+                                                                                ref={rowIndex === 0 ? mobileFirstItemBtnRef : undefined}
                                                                                 onClick={() => { setActiveRowId(row.id); setItemDialogOpen(true); }}
                                                                                 className="flex flex-col text-left group/item w-full py-0.5"
                                                                             >
@@ -1369,8 +1390,9 @@ export default function Purchase({
                                                                     <div className="col-span-3 h-8 flex items-center">
                                                                         {row.item_id ? (
                                                                             <button
+                                                                                ref={rowIndex === 0 ? desktopFirstItemBtnRef : undefined}
                                                                                 onClick={() => { setActiveRowId(row.id); setItemDialogOpen(true); }}
-                                                                                className="flex flex-col text-left group/item w-full transition-all hover:translate-x-1"
+                                                                                className="flex flex-col text-left group/item w-full transition-all hover:translate-x-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50"
                                                                             >
                                                                                 <div className="flex items-center gap-1.5 min-w-0 w-full">
                                                                                     <span className="text-xs font-black uppercase tracking-tighter truncate dark:text-zinc-100 group-hover/item:text-orange-500 transition-colors">
@@ -1388,8 +1410,9 @@ export default function Purchase({
                                                                             </button>
                                                                         ) : (
                                                                             <Button
+                                                                                ref={rowIndex === 0 ? desktopFirstItemBtnRef : undefined}
                                                                                 variant="ghost"
-                                                                                className="w-full h-8 px-2 text-[10px] font-black uppercase justify-start rounded-md border-dashed border-zinc-200 dark:border-zinc-800 hover:border-orange-50 dark:hover:bg-orange-950/20 transition-all group-hover:border-orange-200 text-zinc-400"
+                                                                                className="w-full h-8 px-2 text-[10px] font-black uppercase justify-start rounded-md border-dashed border-zinc-200 dark:border-zinc-800 hover:border-orange-50 dark:hover:bg-orange-950/20 focus-visible:ring-2 focus-visible:ring-orange-500/50 focus-visible:border-orange-500 transition-all group-hover:border-orange-200 text-zinc-400"
                                                                                 onClick={() => { setActiveRowId(row.id); setItemDialogOpen(true); }}
                                                                                 disabled={!accountType}
                                                                             >
@@ -2033,6 +2056,7 @@ export default function Purchase({
                     context="purchase"
                     selectedAccountId={accountType?.value || null}
                     onSelect={(acc) => handleSelectSupplier(acc)}
+                    onAfterSelect={() => scheduleVisibleFocus([desktopFirstItemBtnRef, mobileFirstItemBtnRef])}
                     f1Disabled={itemDialogOpen || showPaymentDialog || showPriceDialog || showSuccessDialog}
                 />
 

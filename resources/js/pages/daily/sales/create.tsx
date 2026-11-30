@@ -5,6 +5,11 @@ import {
   SmartAccount,
 } from "@/components/SmartAccountSelect";
 import { useInvoiceRowNavigation } from "@/hooks/useInvoiceRowNavigation";
+import {
+  useMountAutoFocus,
+  scheduleVisibleFocus,
+  handleTabJump,
+} from "@/hooks/useAutoFocusFlow";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 import { router } from "@inertiajs/react";
@@ -266,6 +271,14 @@ export default function SalesPage({ items, accounts, salemans, paymentAccounts =
   const [accountType, setAccountType] = useState<Option | null>(null);
   const [selectedAccountInfo, setSelectedAccountInfo] = useState<{ id: number; title: string; code?: string | null } | null>(null);
   const [accountDialogOpen, setAccountDialogOpen] = useState<boolean>(false);
+
+  // Auto-focus flow refs: Step 1 (Select Account) -> Step 2 (First Item Selection)
+  const desktopAccountTriggerRef = useRef<HTMLButtonElement>(null);
+  const mobileAccountTriggerRef = useRef<HTMLButtonElement>(null);
+  const desktopFirstItemBtnRef = useRef<HTMLButtonElement>(null);
+  const mobileFirstItemBtnRef = useRef<HTMLButtonElement>(null);
+
+  useMountAutoFocus([desktopAccountTriggerRef, mobileAccountTriggerRef]);
 
   const handleSelectAccount = (selectedAccount: SmartAccount | null) => {
     if (selectedAccount) {
@@ -973,6 +986,7 @@ export default function SalesPage({ items, accounts, salemans, paymentAccounts =
   const resetForm = () => {
     clearForm();
     setShowSuccessDialog(false);
+    scheduleVisibleFocus([desktopAccountTriggerRef, mobileAccountTriggerRef], { delayMs: 80 });
   };
 
   return (
@@ -1013,9 +1027,11 @@ export default function SalesPage({ items, accounts, salemans, paymentAccounts =
 
                 <FieldWrapper label="Select Account" className="w-full">
                   <SmartAccountTrigger
+                    ref={mobileAccountTriggerRef}
                     value={selectedAccountInfo}
                     onClick={() => setAccountDialogOpen(true)}
                     onClear={() => handleSelectAccount(null)}
+                    onKeyDown={(e) => handleTabJump(e, [desktopFirstItemBtnRef, mobileFirstItemBtnRef])}
                     placeholder="Select Customer..."
                     className="w-full h-10 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800"
                   />
@@ -1134,9 +1150,11 @@ export default function SalesPage({ items, accounts, salemans, paymentAccounts =
 
                 <TechLabel label="Select Account" icon={Search} className="space-y-1.5 flex-1 min-w-[170px] xl:min-w-[200px]">
                   <SmartAccountTrigger
+                    ref={desktopAccountTriggerRef}
                     value={selectedAccountInfo}
                     onClick={() => setAccountDialogOpen(true)}
                     onClear={() => handleSelectAccount(null)}
+                    onKeyDown={(e) => handleTabJump(e, [desktopFirstItemBtnRef, mobileFirstItemBtnRef])}
                     placeholder="Identify Customer..."
                     className="w-full bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 h-9 text-xs font-bold uppercase"
                   />
@@ -1257,6 +1275,7 @@ export default function SalesPage({ items, accounts, salemans, paymentAccounts =
                             <div className={`block md:hidden rounded-xl border p-4 bg-white dark:bg-zinc-950 shadow-sm relative overflow-hidden transition-all mb-4 ${row.isQtyRed ? 'border-rose-500 ring-1 ring-rose-500 bg-rose-50 dark:bg-rose-950/30' : row.isLoss ? 'border-rose-400 bg-rose-50/40 dark:bg-rose-950/20' : 'border-zinc-200 dark:border-zinc-800'}`}>
                               <div className="flex justify-between items-start mb-3">
                                 <button
+                                  ref={rowIndex === 0 ? mobileFirstItemBtnRef : undefined}
                                   onClick={() => { setActiveRowId(row.id); setItemDialogOpen(true); }}
                                   className="flex flex-col gap-1 text-left"
                                 >
@@ -1338,8 +1357,9 @@ export default function SalesPage({ items, accounts, salemans, paymentAccounts =
                               <div className="col-span-4">
                                 {row.item_id ? (
                                   <button
+                                    ref={rowIndex === 0 ? desktopFirstItemBtnRef : undefined}
                                     onClick={() => { setActiveRowId(row.id); setItemDialogOpen(true); }}
-                                    className="flex flex-col text-left group/item w-full"
+                                    className="flex flex-col text-left group/item w-full rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50"
                                   >
                                     <div className="flex items-center gap-1.5 flex-wrap">
                                       <span className={cn(
@@ -1387,8 +1407,9 @@ export default function SalesPage({ items, accounts, salemans, paymentAccounts =
                                   </button>
                                 ) : (
                                   <Button
+                                    ref={rowIndex === 0 ? desktopFirstItemBtnRef : undefined}
                                     variant="outline"
-                                    className={`w-full h-8 text-[10px] font-black uppercase justify-start ${PREMIUM_ROUNDING_MD} border-dashed border-zinc-300 dark:border-zinc-700 hover:border-orange-500 transition-colors group-hover:border-orange-200`}
+                                    className={`w-full h-8 text-[10px] font-black uppercase justify-start ${PREMIUM_ROUNDING_MD} border-dashed border-zinc-300 dark:border-zinc-700 hover:border-orange-500 focus-visible:ring-2 focus-visible:ring-orange-500/50 focus-visible:border-orange-500 transition-colors group-hover:border-orange-200`}
                                     onClick={() => { setActiveRowId(row.id); setItemDialogOpen(true); }}
                                     disabled={!accountType}
                                   >
@@ -1976,6 +1997,7 @@ export default function SalesPage({ items, accounts, salemans, paymentAccounts =
             context="sale"
             selectedAccountId={accountType?.value || null}
             onSelect={(acc) => handleSelectAccount(acc)}
+            onAfterSelect={() => scheduleVisibleFocus([desktopFirstItemBtnRef, mobileFirstItemBtnRef])}
             f1Disabled={itemDialogOpen || checkoutDialogOpen || showStockWarning || showLossWarning || showSuccessDialog}
           />
 

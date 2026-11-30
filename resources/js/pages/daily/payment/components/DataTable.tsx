@@ -23,7 +23,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { MoreHorizontal, Eye, Edit, FileText, Printer, Trash2 } from "lucide-react";
+import { MoreHorizontal, Eye, Edit, FileText, Printer, Trash2, MessageCircle } from "lucide-react";
+import { WhatsAppSlipModal } from "@/components/WhatsApp/WhatsAppSlipModal";
 import {
     ChevronLeft as IconChevronLeft,
     ChevronRight as IconChevronRight,
@@ -83,6 +84,7 @@ export default function DataTable({
     const [rowSelection, setRowSelection] = useState({});
     const [paymentToDelete, setPaymentToDelete] = useState<Payment | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [waPaymentId, setWaPaymentId] = useState<number | null>(null);
 
     const handleDeleteConfirm = () => {
         if (!paymentToDelete) return;
@@ -229,6 +231,15 @@ export default function DataTable({
                             >
                                 <Printer className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                                 <span>Print A4</span>
+                            </DropdownMenuItem>
+
+                            {/* WhatsApp A4 Slip */}
+                            <DropdownMenuItem
+                                onClick={() => setWaPaymentId(payment.id)}
+                                className="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-lg cursor-pointer transition-colors"
+                            >
+                                <MessageCircle className="h-4 w-4 text-[#128C7E]" />
+                                <span>WhatsApp A4 Slip</span>
                             </DropdownMenuItem>
 
                             {/* Edit Invoice */}
@@ -470,6 +481,12 @@ export default function DataTable({
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            <WhatsAppSlipModal
+                open={waPaymentId !== null}
+                onOpenChange={(open) => { if (!open) setWaPaymentId(null); }}
+                type="payment"
+                recordId={waPaymentId}
+            />
         </div>
     );
 }

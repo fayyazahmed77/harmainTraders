@@ -81,7 +81,11 @@ export const PriceUpdateDialog: React.FC<PriceUpdateDialogProps> = ({
                                     </td>
                                     <td className="py-3 px-2 text-center">
                                         <div className="inline-flex items-center gap-1.5 justify-center bg-orange-100 dark:bg-orange-900/30 px-2 py-1 rounded-lg border border-orange-200/50 dark:border-orange-800/30">
-                                            <span className="text-xs font-black text-orange-700 dark:text-orange-300">Rs {upd.new_trade_price.toFixed(2)}</span>
+                                            <span className="text-xs font-black text-orange-700 dark:text-orange-300">
+                                                Rs {Number.isInteger(upd.new_trade_price)
+                                                    ? upd.new_trade_price.toLocaleString()
+                                                    : upd.new_trade_price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            </span>
                                         </div>
                                     </td>
                                     <td className="py-3 px-2 text-center font-bold text-xs text-slate-600 dark:text-slate-400">

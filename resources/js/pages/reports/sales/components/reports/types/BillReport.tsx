@@ -2,7 +2,7 @@ import React from 'react';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils'
-import { formatSafeDate } from '@/lib/format-utils';
+import { formatSafeDate, formatPercent } from '@/lib/format-utils';
 
 interface Props {
     data: any[];
@@ -23,7 +23,7 @@ export default function BillReport({ data, formatCurrency }: Props) {
                     <TableHead className="py-4 px-4 text-left text-[10px] font-black text-text-primary uppercase tracking-widest">Customer</TableHead>
                     <TableHead className="py-4 px-4 text-left text-[10px] font-black text-text-primary uppercase tracking-widest">Salesman</TableHead>
                     <TableHead className="py-4 px-4 text-right text-[10px] font-black text-text-primary uppercase tracking-widest">Gross</TableHead>
-                    <TableHead className="py-4 px-4 text-right text-[10px] font-black text-text-primary uppercase tracking-widest">Discount</TableHead>
+                    <TableHead className="py-4 px-4 text-right text-[10px] font-black text-text-primary uppercase tracking-widest">Disc %</TableHead>
                     <TableHead className="py-4 px-4 text-right text-[10px] font-black text-text-primary uppercase tracking-widest">Net Amount</TableHead>
                     <TableHead className="py-4 px-4 text-right text-[10px] font-black text-text-primary uppercase tracking-widest">Paid</TableHead>
                     <TableHead className="py-4 px-4 text-center text-[10px] font-black text-text-primary uppercase tracking-widest">Status</TableHead>
@@ -54,7 +54,7 @@ export default function BillReport({ data, formatCurrency }: Props) {
                         <TableCell className="py-4 px-4 text-right font-black text-indigo-600 dark:text-indigo-400 text-[11px] group-hover:text-indigo-700 dark:group-hover:text-indigo-300 transition-colors duration-150">{formatCurrency(row.gross)}</TableCell>
                         <TableCell className="py-4 px-4 text-right">
                             <span className={cn("text-[11px] font-black transition-colors duration-150", Number(row.discount) > 0 ? "text-rose-500 dark:text-rose-400" : "text-text-muted/40")}>
-                                {Number(row.discount) > 0 ? formatCurrency(row.discount) : '---'}
+                                {Number(row.discount) > 0 ? formatPercent(row.disc_percent ?? (Number(row.gross) > 0 ? (Number(row.discount) / Number(row.gross)) * 100 : 0)) : '---'}
                             </span>
                         </TableCell>
                         <TableCell className="py-4 px-4 text-right font-black text-indigo-600 dark:text-indigo-400 text-[11px] bg-surface-1/20 group-hover:text-indigo-700 dark:group-hover:text-indigo-300 transition-colors duration-150">{formatCurrency(row.amount)}</TableCell>

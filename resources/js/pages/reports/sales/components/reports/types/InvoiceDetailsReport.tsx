@@ -2,6 +2,7 @@ import React from 'react';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { formatPercent } from '@/lib/format-utils';
 
 interface Props {
     data: any[];
@@ -83,12 +84,14 @@ export default function InvoiceDetailsReport({ data, formatCurrency }: Props) {
                                     <th className="py-3 px-4 text-right text-[9px] font-black text-text-muted uppercase tracking-widest">Rate</th>
                                     <th className="py-3 px-4 text-center text-[9px] font-black text-text-muted uppercase tracking-widest">B.F.</th>
                                     <th className="py-3 px-4 text-center text-[9px] font-black text-text-muted uppercase tracking-widest">B.P.</th>
-                                    <th className="py-3 px-4 text-right text-[9px] font-black text-text-muted uppercase tracking-widest">Disc</th>
+                                    <th className="py-3 px-4 text-right text-[9px] font-black text-text-muted uppercase tracking-widest">Disc %</th>
                                     <th className="py-3 px-4 text-right text-[9px] font-black text-text-muted uppercase tracking-widest">Amount</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {inv.items.map((item: any, iIdx: number) => (
+                                {inv.items.map((item: any, iIdx: number) => {
+                                    const discPct = item.disc_percent ?? (Number(item.amount) > 0 ? (Number(item.disc_1) / Number(item.amount)) * 100 : 0);
+                                    return (
                                     <tr key={iIdx} className="border-b border-border/10 hover:bg-surface-1/50 transition-colors group/row">
                                         <td className="py-2.5 px-6 text-[10px] font-bold text-text-muted/40 group-hover/row:text-text-primary tabular-nums">{iIdx + 1}</td>
                                         <td className="py-2.5 px-4">
@@ -100,10 +103,11 @@ export default function InvoiceDetailsReport({ data, formatCurrency }: Props) {
                                         <td className="py-2.5 px-4 text-right text-[11px] font-black text-text-muted tabular-nums">{formatCurrency(item.rate)}</td>
                                         <td className="py-2.5 px-4 text-center text-[11px] font-black text-text-muted/40 tabular-nums">{item.bonus_full}</td>
                                         <td className="py-2.5 px-4 text-center text-[11px] font-black text-text-muted/40 tabular-nums">{item.bonus_pcs}</td>
-                                        <td className="py-2.5 px-4 text-right text-[11px] font-black text-rose-500/60 tabular-nums">{formatCurrency(item.disc_1)}</td>
+                                        <td className="py-2.5 px-4 text-right text-[11px] font-black text-rose-500/60 tabular-nums">{formatPercent(discPct)}</td>
                                         <td className="py-2.5 px-4 text-right text-[11px] font-black text-indigo-600 dark:text-indigo-400 tabular-nums">{formatCurrency(item.amount)}</td>
                                     </tr>
-                                ))}
+                                    );
+                                })}
                             </tbody>
                         </table>
                     </div>

@@ -238,7 +238,7 @@ export function DataTable({ data }: DataTableProps) {
                 return (
                     <div className="flex items-center gap-2 py-1">
                         <span className={`text-sm font-black tracking-tight ${textColor}`}>
-                            {Math.abs(balance).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                            {Math.round(Math.abs(balance)).toLocaleString(undefined, { maximumFractionDigits: 0 })}
                         </span>
                         {indicator && (
                             <span className={`px-1 py-0.5 rounded text-[8px] font-black text-white ${indicatorColor}`}>

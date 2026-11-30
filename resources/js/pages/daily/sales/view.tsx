@@ -18,8 +18,10 @@ import {
     Calendar,
     User,
     Building,
-    MoreVertical
+    MoreVertical,
+    MessageCircle
 } from "lucide-react";
+import { WhatsAppSlipModal } from "@/components/WhatsApp/WhatsAppSlipModal";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -219,6 +221,7 @@ export default function View({ sale }: Props) {
     };
 
     const currentStatus = statusConfig[sale.status] || statusConfig.Completed;
+    const [waOpen, setWaOpen] = useState(false);
 
     return (
         <SidebarProvider>
@@ -311,12 +314,26 @@ export default function View({ sale }: Props) {
                                             <DownloadIcon className="h-4 w-4 text-zinc-700 dark:text-zinc-300" />
                                             Download PDF
                                         </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                            onClick={() => setWaOpen(true)}
+                                            className="cursor-pointer gap-2.5 text-xs font-bold py-2.5 text-emerald-700 dark:text-emerald-400"
+                                        >
+                                            <MessageCircle className="h-4 w-4 text-[#128C7E]" />
+                                            WhatsApp A4 Slip
+                                        </DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                             </div>
 
                             {/* Laptop */}
                             <div className="hidden md:flex lg:hidden items-center gap-1.5">
+                                <Button
+                                    onClick={() => setWaOpen(true)}
+                                    className="h-8 px-2.5 text-[11px] font-bold rounded-lg bg-[#128C7E] hover:bg-[#075E54] text-white transition-all shadow-sm flex items-center gap-1.5"
+                                >
+                                    <MessageCircle className="h-3.5 w-3.5" />
+                                    WhatsApp A4
+                                </Button>
                                 <Button
                                     variant="outline"
                                     onClick={() => window.open(`/sales/${sale.id}/pdf?format=small`, "_blank")}
@@ -345,6 +362,13 @@ export default function View({ sale }: Props) {
 
                             {/* Desktop */}
                             <div className="hidden lg:flex items-center gap-2">
+                                <Button
+                                    onClick={() => setWaOpen(true)}
+                                    className="h-10 px-4 text-xs font-bold rounded-xl bg-[#128C7E] hover:bg-[#075E54] text-white transition-all shadow-sm flex items-center gap-2"
+                                >
+                                    <MessageCircle className="h-4 w-4" />
+                                    WhatsApp A4
+                                </Button>
                                 <Button
                                     variant="outline"
                                     onClick={() => window.open(`/sales/${sale.id}/pdf?format=small`, "_blank")}
@@ -665,6 +689,13 @@ export default function View({ sale }: Props) {
                     </div>
 
                 </div>
+
+                <WhatsAppSlipModal
+                    open={waOpen}
+                    onOpenChange={setWaOpen}
+                    type="sale"
+                    recordId={sale.id}
+                />
             </SidebarInset>
         </SidebarProvider>
     );

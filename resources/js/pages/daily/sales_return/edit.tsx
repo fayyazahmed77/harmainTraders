@@ -1,5 +1,5 @@
 // sales_return/edit.tsx
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { router, usePage } from "@inertiajs/react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -32,6 +32,10 @@ import {
     SmartAccount,
 } from "@/components/SmartAccountSelect";
 import { useInvoiceRowNavigation } from "@/hooks/useInvoiceRowNavigation";
+import {
+    scheduleVisibleFocus,
+    handleTabJump,
+} from "@/hooks/useAutoFocusFlow";
 
 // ───────────────────────────────────────────
 const breadcrumbs: BreadcrumbItem[] = [
@@ -629,6 +633,9 @@ export default function SalesReturnEditPage({ returnData, accounts, salemans, pa
                         };
                     });
                     setRows(loadedRows.length > 0 ? loadedRows : [getEmptyRow()]);
+                    if (loadedRows.length > 0) {
+                        setTimeout(() => focusRowAtIndex(0, "full"), 90);
+                    }
                     if (data.returnable_amount !== undefined) {
                         setSelectedInvoice(prev => prev ? { ...prev, returnable_amount: data.returnable_amount } : prev);
                     }
@@ -774,6 +781,7 @@ export default function SalesReturnEditPage({ returnData, accounts, salemans, pa
         setCellRef,
         selectRow,
         handleCellKeyDown,
+        focusRowAtIndex,
     } = useInvoiceRowNavigation({
         rows: rowsWithAmount,
         isModalOpen:
@@ -786,6 +794,22 @@ export default function SalesReturnEditPage({ returnData, accounts, salemans, pa
             setSelectedRowItemId(row.item_id ?? null);
         },
     });
+
+    const desktopAccountTriggerRef = useRef<HTMLButtonElement>(null);
+    const sourceInvoiceBtnRef = useRef<HTMLButtonElement>(null);
+
+    // Edit page auto-focus: focus first return item's Full qty input on mount
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            if (rowsWithAmount.some((r) => r.item_id !== null)) {
+                focusRowAtIndex(0, "full");
+            } else {
+                scheduleVisibleFocus([sourceInvoiceBtnRef, desktopAccountTriggerRef], { delayMs: 0 });
+            }
+        }, 90);
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const totals = useMemo(() => {
         let gross = 0, tax = 0, disc = 0;
@@ -926,9 +950,11 @@ export default function SalesReturnEditPage({ returnData, accounts, salemans, pa
                                 <div className="col-span-5">
                                     <TechLabel label="Client Designation" icon={UserIcon}>
                                         <SmartAccountTrigger
+                                            ref={desktopAccountTriggerRef}
                                             value={selectedAccount ? { id: selectedAccount.id, title: selectedAccount.title } : null}
                                             onClick={() => setDesktopAccOpen(true)}
                                             onClear={() => handleAccountSelect(null)}
+                                            onKeyDown={(e) => handleTabJump(e, [sourceInvoiceBtnRef])}
                                             placeholder="Identify Customer..."
                                             className={`w-full h-8 ${PREMIUM_ROUNDING_MD} font-black text-xs uppercase tracking-tighter bg-zinc-50 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 hover:border-orange-500`}
                                         />
@@ -952,7 +978,7 @@ export default function SalesReturnEditPage({ returnData, accounts, salemans, pa
                                         <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-6 relative z-10 w-full md:w-auto">
                                             <div className="space-y-0.5 border-b md:border-b-0 border-zinc-100 dark:border-zinc-800 pb-1.5 md:pb-0">
                                                 <div className="text-[8px] uppercase font-black text-zinc-400 dark:text-zinc-500 tracking-widest">Source Document</div>
-                                                <Button variant="ghost" className="h-auto p-0 text-orange-600 dark:text-orange-400 hover:text-orange-500 dark:hover:text-orange-300 font-black tracking-tighter text-sm flex items-center gap-1.5 group transition-all" onClick={openInvoiceDialog}>
+                                                <Button ref={sourceInvoiceBtnRef} variant="ghost" className="h-auto p-0 text-orange-600 dark:text-orange-400 hover:text-orange-500 dark:hover:text-orange-300 font-black tracking-tighter text-sm flex items-center gap-1.5 group transition-all rounded focus-visible:ring-2 focus-visible:ring-orange-500/50" onClick={openInvoiceDialog}>
                                                     {originalInvoiceNo || "SELECT SOURCE INVOICE"}
                                                     <ArrowRightLeft size={12} className="group-hover:rotate-180 transition-transform duration-500" />
                                                 </Button>
@@ -1333,6 +1359,7 @@ export default function SalesReturnEditPage({ returnData, accounts, salemans, pa
                     context="sales_return"
                     selectedAccountId={selectedAccount?.id ?? null}
                     onSelect={(acc) => handleAccountSelect(acc)}
+                    onAfterSelect={() => scheduleVisibleFocus([sourceInvoiceBtnRef], { delayMs: 80, retries: 5 })}
                     f1Disabled={invoiceDialogOpen || assignItemDialogOpen}
                 />
 

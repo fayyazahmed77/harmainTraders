@@ -6,7 +6,8 @@ import {
     DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Check, Printer, Eye, Plus } from "lucide-react";
+import { Check, Printer, Eye, Plus, MessageCircle } from "lucide-react";
+import { WhatsAppSlipModal } from "@/components/WhatsApp/WhatsAppSlipModal";
 import { router } from "@inertiajs/react";
 import { motion } from "framer-motion";
 
@@ -41,6 +42,7 @@ export const SuccessSummaryDialog: React.FC<SuccessSummaryDialogProps> = ({
 }) => {
     const isEdit = mode === 'edit';
     const iframeRef = React.useRef<HTMLIFrameElement | null>(null);
+    const [waOpen, setWaOpen] = React.useState(false);
 
     React.useEffect(() => {
         return () => {
@@ -82,6 +84,7 @@ export const SuccessSummaryDialog: React.FC<SuccessSummaryDialogProps> = ({
     };
 
     return (
+        <>
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-[450px] p-0 overflow-hidden border-none bg-white dark:bg-gray-950 shadow-2xl rounded-2xl">
                 <div className="relative h-48 bg-gradient-to-br from-emerald-500 to-teal-600 flex flex-col items-center justify-center text-white p-8 text-center overflow-hidden">
@@ -205,10 +208,24 @@ export const SuccessSummaryDialog: React.FC<SuccessSummaryDialogProps> = ({
                                     <Plus size={18} className="mr-2" /> {isEdit ? "Back to List" : "Create New"}
                                 </Button>
                             </div>
+                            <Button
+                                className="w-full h-11 bg-[#128C7E] hover:bg-[#075E54] text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
+                                onClick={() => setWaOpen(true)}
+                            >
+                                <MessageCircle size={18} /> WhatsApp A4 Slip
+                            </Button>
                         </div>
                     </div>
                 </div>
             </DialogContent>
         </Dialog>
+
+        <WhatsAppSlipModal
+            open={waOpen}
+            onOpenChange={setWaOpen}
+            type="purchase"
+            recordId={purchaseId}
+        />
+        </>
     );
 };

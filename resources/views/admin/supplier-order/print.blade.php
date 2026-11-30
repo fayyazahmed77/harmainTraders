@@ -18,51 +18,79 @@ if (file_exists($logo_path)) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Print Order #{{ $order->id }}</title>
     <style>
+        @page {
+            size: A4 portrait;
+            margin: 10mm 10mm 12mm 10mm;
+        }
+        * {
+            box-sizing: border-box;
+        }
         body {
             font-family: Arial, sans-serif;
-            font-size: 12px;
+            font-size: 10.5px;
+            line-height: 1.25;
             color: #000;
             background: #fff;
-            margin: 0;
-            padding: 20px;
+            margin: 0 auto;
+            padding: 10mm;
+            max-width: 210mm;
         }
         .header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 20px;
+            margin-bottom: 10px;
             border-bottom: 2px solid #000;
-            padding-bottom: 10px;
+            padding-bottom: 8px;
         }
         .header h1 {
-            margin: 0 0 5px 0;
-            font-size: 24px;
+            margin: 0 0 3px 0;
+            font-size: 19px;
             text-transform: uppercase;
-            letter-spacing: 2px;
+            letter-spacing: 1.5px;
+        }
+        .header p {
+            margin: 0;
+            font-size: 11px;
         }
         .info-section {
             display: flex;
             justify-content: space-between;
-            margin-bottom: 20px;
+            margin-bottom: 10px;
         }
         .info-box {
             width: 48%;
         }
+        .info-box p {
+            margin: 2px 0;
+            font-size: 11px;
+        }
         .info-box strong {
             display: inline-block;
-            width: 100px;
+            width: 75px;
         }
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 20px;
+            table-layout: fixed;
+            margin-bottom: 12px;
+        }
+        thead {
+            display: table-header-group;
+        }
+        tr {
+            page-break-inside: avoid;
+            break-inside: avoid;
         }
         table, th, td {
             border: 1px solid #000;
         }
         th, td {
-            padding: 8px 6px;
+            padding: 4.5px 5px;
             text-align: right;
+            font-size: 10px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
         }
         th {
             background-color: #e5e7eb;
@@ -76,21 +104,35 @@ if (file_exists($logo_path)) {
             text-align: left;
         }
         .totals {
-            width: 40%;
+            width: 42%;
             float: right;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        .totals table {
+            table-layout: auto;
+            margin-bottom: 0;
         }
         .totals table, .totals th, .totals td {
             border: none;
         }
         .totals td {
-            padding: 5px;
+            padding: 4px 5px;
             border-bottom: 1px solid #ddd;
+            font-size: 10.5px;
         }
         .totals strong {
-            font-size: 14px;
+            font-size: 12px;
         }
         @media print {
-            body { padding: 0; }
+            body {
+                max-width: none;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
             .no-print { display: none; }
         }
     </style>
@@ -132,14 +174,15 @@ if (file_exists($logo_path)) {
     <table>
         <thead>
             <tr>
-                <th style="width: 5%;">#</th>
-                <th class="text-left" style="width: 35%;">Item Description</th>
-                <th style="width: 10%;">Full</th>
-                <th style="width: 10%;">Pcs</th>
+                <th style="width: 4%;">#</th>
+                <th class="text-left" style="width: 34%;">Item Description</th>
+                <th style="width: 7%;">Full</th>
+                <th style="width: 6%;">Pcs</th>
+                <th style="width: 10%;">M.R.P</th>
                 <th style="width: 10%;">Rate</th>
-                <th style="width: 10%;">Disc %</th>
+                <th style="width: 7%;">Disc %</th>
                 <th style="width: 10%;">Net Rate</th>
-                <th style="width: 10%;">Subtotal</th>
+                <th style="width: 12%;">Subtotal</th>
             </tr>
         </thead>
         <tbody>
@@ -149,6 +192,7 @@ if (file_exists($logo_path)) {
                 <td class="text-left">{{ $item->item->title ?? 'Unknown Item' }}</td>
                 <td>{{ $item->qty_full }}</td>
                 <td>{{ $item->qty_pcs }}</td>
+                <td>{{ number_format((float) ($item->item->retail ?? 0), 2) }}</td>
                 <td>{{ number_format($item->rate, 2) }}</td>
                 <td>{{ number_format($item->discount_percent, 2) }}</td>
                 <td>{{ number_format($item->net_rate, 2) }}</td>
@@ -157,7 +201,7 @@ if (file_exists($logo_path)) {
             @endforeach
             @if($order->items->isEmpty())
             <tr>
-                <td colspan="8" style="text-align: center;">No items found in this order.</td>
+                <td colspan="9" style="text-align: center;">No items found in this order.</td>
             </tr>
             @endif
         </tbody>
@@ -180,9 +224,9 @@ if (file_exists($logo_path)) {
         </table>
     </div>
     
-    <div style="clear: both; margin-top: 50px; text-align: center; color: #666; font-size: 10px;">
-        <p>This is a computer generated document and requires no signature.</p>
-        <p>Printed on: {{ now()->format('d-m-Y h:i A') }}</p>
+    <div style="clear: both; padding-top: 16px; text-align: center; color: #666; font-size: 9px; page-break-inside: avoid; break-inside: avoid;">
+        <p style="margin: 2px 0;">This is a computer generated document and requires no signature.</p>
+        <p style="margin: 2px 0;">Printed on: {{ now()->format('d-m-Y h:i A') }}</p>
     </div>
 
 </body>

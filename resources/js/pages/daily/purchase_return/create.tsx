@@ -33,6 +33,11 @@ import {
     SmartAccount,
 } from "@/components/SmartAccountSelect";
 import { useInvoiceRowNavigation } from "@/hooks/useInvoiceRowNavigation";
+import {
+    useMountAutoFocus,
+    scheduleVisibleFocus,
+    handleTabJump,
+} from "@/hooks/useAutoFocusFlow";
 
 // ───────────────────────────────────────────
 const breadcrumbs: BreadcrumbItem[] = [
@@ -605,7 +610,10 @@ export default function PurchaseReturnCreatePage({ items, accounts, salemans, pu
                         };
                     });
                     setRows(loadedRows.length > 0 ? loadedRows : [getEmptyRow()]);
-                    if (loadedRows.length > 0) setFocusedRowId(loadedRows[0].id);
+                    if (loadedRows.length > 0) {
+                        setFocusedRowId(loadedRows[0].id);
+                        setTimeout(() => focusRowAtIndex(0, "full"), 100);
+                    }
                 }
             });
     };
@@ -835,6 +843,7 @@ export default function PurchaseReturnCreatePage({ items, accounts, salemans, pu
         setCellRef,
         selectRow,
         handleCellKeyDown,
+        focusRowAtIndex,
     } = useInvoiceRowNavigation({
         rows,
         isModalOpen:
@@ -849,6 +858,14 @@ export default function PurchaseReturnCreatePage({ items, accounts, salemans, pu
             setFocusedRowId(row.id);
         },
     });
+
+    // Auto-focus flow refs: Step 1 (Supplier Designation) -> Step 2 (Source Invoice -> First Row Full Qty)
+    const desktopAccountTriggerRef = useRef<HTMLButtonElement>(null);
+    const mobileAccountTriggerRef = useRef<HTMLButtonElement>(null);
+    const sourceInvoiceBtnRef = useRef<HTMLButtonElement>(null);
+    const desktopFirstAssignBtnRef = useRef<HTMLButtonElement>(null);
+
+    useMountAutoFocus([desktopAccountTriggerRef, mobileAccountTriggerRef]);
 
     const totals = useMemo(() => {
         let gross = 0, disc = 0, total_full = 0, total_pcs = 0;
@@ -1016,9 +1033,11 @@ export default function PurchaseReturnCreatePage({ items, accounts, salemans, pu
                                 <TechLabel label="Supplier Designation" icon={UserIcon}>
                                     <div className="relative">
                                         <SmartAccountTrigger
+                                            ref={mobileAccountTriggerRef}
                                             value={selectedAccount ? { id: selectedAccount.id, title: selectedAccount.title } : null}
                                             onClick={() => setDesktopAccOpen(true)}
                                             onClear={() => handleAccountSelect(null)}
+                                            onKeyDown={(e) => handleTabJump(e, [sourceInvoiceBtnRef, desktopFirstAssignBtnRef])}
                                             placeholder="Identify Supplier..."
                                             className={`w-full h-9 ${PREMIUM_ROUNDING_MD} font-black text-xs uppercase tracking-tighter bg-zinc-50 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 hover:border-orange-500 shadow-sm`}
                                         />
@@ -1067,9 +1086,11 @@ export default function PurchaseReturnCreatePage({ items, accounts, salemans, pu
                                 <div className="col-span-3">
                                     <TechLabel label="Supplier Designation" icon={UserIcon}>
                                         <SmartAccountTrigger
+                                            ref={desktopAccountTriggerRef}
                                             value={selectedAccount ? { id: selectedAccount.id, title: selectedAccount.title } : null}
                                             onClick={() => setDesktopAccOpen(true)}
                                             onClear={() => handleAccountSelect(null)}
+                                            onKeyDown={(e) => handleTabJump(e, [sourceInvoiceBtnRef, desktopFirstAssignBtnRef])}
                                             placeholder="Identify Supplier..."
                                             className={`w-full h-8 ${PREMIUM_ROUNDING_MD} font-black text-xs uppercase tracking-tighter bg-zinc-50 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 hover:border-orange-500`}
                                         />
@@ -1105,7 +1126,7 @@ export default function PurchaseReturnCreatePage({ items, accounts, salemans, pu
                                             <div className={`absolute inset-0 opacity-[0.03] dark:opacity-10 ${ACCENT_GRADIENT}`} style={{ mixBlendMode: 'overlay' }} />
                                             <div className="flex flex-col md:flex-row divide-y md:divide-y-0 md:divide-x divide-zinc-100 dark:divide-zinc-800 relative z-10 font-mono">
                                                 <div className="flex-1 flex items-center p-2.5">
-                                                    <button onClick={openInvoiceDialog} className={`flex items-center gap-2.5 px-2.5 py-1 border border-zinc-200 dark:border-zinc-800 ${PREMIUM_ROUNDING_MD} bg-zinc-50 dark:bg-zinc-800 hover:border-orange-500 transition-all group`}>
+                                                    <button ref={sourceInvoiceBtnRef} onClick={openInvoiceDialog} className={`flex items-center gap-2.5 px-2.5 py-1 border border-zinc-200 dark:border-zinc-800 ${PREMIUM_ROUNDING_MD} bg-zinc-50 dark:bg-zinc-800 hover:border-orange-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50 transition-all group`}>
                                                         <div className="flex flex-col items-start leading-none uppercase">
                                                             <span className="text-[8px] font-black text-zinc-400 dark:text-zinc-500 group-hover:text-orange-500 transition-colors tracking-widest leading-none mb-0.5">Source Document</span>
                                                             <span className="text-[10px] font-black text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
@@ -1183,7 +1204,7 @@ export default function PurchaseReturnCreatePage({ items, accounts, salemans, pu
                                                 {/* Entity Selection */}
                                                 <div className="md:col-span-4 pr-2">
                                                     {!row.item_id ? (
-                                                        <Button variant="ghost" className={`h-7 w-full justify-start text-[9px] font-black uppercase tracking-tighter border-dashed border-zinc-300 dark:border-zinc-700 hover:border-orange-500 hover:bg-orange-500/5 ${PREMIUM_ROUNDING_MD}`}
+                                                        <Button ref={idx === 0 ? desktopFirstAssignBtnRef : undefined} variant="ghost" className={`h-7 w-full justify-start text-[9px] font-black uppercase tracking-tighter border-dashed border-zinc-300 dark:border-zinc-700 hover:border-orange-500 hover:bg-orange-500/5 focus-visible:ring-2 focus-visible:ring-orange-500/50 ${PREMIUM_ROUNDING_MD}`}
                                                             onClick={() => setAssignItemDialogOpen(true)} disabled={!selectedAccount}>
                                                             <Plus size={11} className="mr-1.5 text-orange-500" />
                                                             Assign Item to Position
@@ -1836,6 +1857,7 @@ export default function PurchaseReturnCreatePage({ items, accounts, salemans, pu
                     context="purchase_return"
                     selectedAccountId={selectedAccount?.id ?? null}
                     onSelect={(acc) => handleAccountSelect(acc)}
+                    onAfterSelect={() => scheduleVisibleFocus([sourceInvoiceBtnRef, desktopFirstAssignBtnRef], { delayMs: 80, retries: 5 })}
                     f1Disabled={invoiceDialogOpen || assignItemDialogOpen || showSuccessDialog}
                 />
 

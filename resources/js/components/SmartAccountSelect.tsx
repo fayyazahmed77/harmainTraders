@@ -288,67 +288,80 @@ export interface SmartAccountTriggerProps {
   value: { id: number; title: string; code?: string | null } | null;
   onClick: () => void;
   onClear?: () => void;
+  onKeyDown?: React.KeyboardEventHandler<HTMLButtonElement>;
   placeholder?: string;
   className?: string;
   disabled?: boolean;
   showShortcutHint?: boolean;
 }
 
-export const SmartAccountTrigger: React.FC<SmartAccountTriggerProps> = ({
-  value,
-  onClick,
-  onClear,
-  placeholder = "Select Account...",
-  className,
-  disabled = false,
-  showShortcutHint = true,
-}) => {
-  const displayLabel = value
-    ? `${value.title}${value.code ? ` (${value.code})` : ""}`
-    : "";
+export const SmartAccountTrigger = React.forwardRef<
+  HTMLButtonElement,
+  SmartAccountTriggerProps
+>(
+  (
+    {
+      value,
+      onClick,
+      onClear,
+      onKeyDown,
+      placeholder = "Select Account...",
+      className,
+      disabled = false,
+      showShortcutHint = true,
+    },
+    ref
+  ) => {
+    const displayLabel = value
+      ? `${value.title}${value.code ? ` (${value.code})` : ""}`
+      : "";
 
-  return (
-    <div className="relative flex items-center w-full">
-      <Button
-        type="button"
-        variant="outline"
-        disabled={disabled}
-        onClick={onClick}
-        className={cn(
-          "w-full justify-between h-9 px-3 font-bold text-xs rounded-md bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 hover:border-orange-500 transition-all text-left gap-2",
-          !value && "text-muted-foreground font-medium",
-          onClear && value && "pr-8",
-          className
-        )}
-      >
-        <span className="truncate uppercase">
-          {value ? displayLabel : placeholder}
-        </span>
-        <span className="flex items-center gap-1.5 shrink-0">
-          {showShortcutHint && (
-            <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[9px] font-mono font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded">
-              F1
-            </kbd>
-          )}
-          <ChevronsUpDown className="h-3.5 w-3.5 opacity-50 shrink-0" />
-        </span>
-      </Button>
-      {onClear && value && !disabled && (
-        <button
+    return (
+      <div className="relative flex items-center w-full">
+        <Button
+          ref={ref}
           type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onClear();
-          }}
-          title="Clear selected account"
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded text-zinc-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+          variant="outline"
+          disabled={disabled}
+          onClick={onClick}
+          onKeyDown={onKeyDown}
+          className={cn(
+            "w-full justify-between h-9 px-3 font-bold text-xs rounded-md bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 hover:border-orange-500 focus-visible:ring-2 focus-visible:ring-orange-500/50 focus-visible:border-orange-500 transition-all text-left gap-2",
+            !value && "text-muted-foreground font-medium",
+            onClear && value && "pr-8",
+            className
+          )}
         >
-          <X className="h-3.5 w-3.5" />
-        </button>
-      )}
-    </div>
-  );
-};
+          <span className="truncate uppercase">
+            {value ? displayLabel : placeholder}
+          </span>
+          <span className="flex items-center gap-1.5 shrink-0">
+            {showShortcutHint && (
+              <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[9px] font-mono font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded">
+                F1
+              </kbd>
+            )}
+            <ChevronsUpDown className="h-3.5 w-3.5 opacity-50 shrink-0" />
+          </span>
+        </Button>
+        {onClear && value && !disabled && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClear();
+            }}
+            title="Clear selected account"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded text-zinc-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
+    );
+  }
+);
+SmartAccountTrigger.displayName = "SmartAccountTrigger";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Smart Account Selection Dialog (single instance per page)
@@ -359,6 +372,7 @@ export interface SmartAccountDialogProps {
   context: SmartAccountContext;
   selectedAccountId?: number | string | null;
   onSelect: (account: SmartAccount) => void;
+  onAfterSelect?: () => void;
   title?: string;
   subtitle?: string;
   enableF1Shortcut?: boolean;
@@ -371,6 +385,7 @@ export const SmartAccountDialog: React.FC<SmartAccountDialogProps> = ({
   context,
   selectedAccountId,
   onSelect,
+  onAfterSelect,
   title,
   subtitle,
   enableF1Shortcut = true,
@@ -425,6 +440,7 @@ export const SmartAccountDialog: React.FC<SmartAccountDialogProps> = ({
   const abortControllerRef = useRef<AbortController | null>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prevSearchRef = useRef<string>("");
+  const justSelectedRef = useRef<boolean>(false);
 
   // Global F1 Shortcut to open dialog
   useEffect(() => {
@@ -602,6 +618,7 @@ export const SmartAccountDialog: React.FC<SmartAccountDialogProps> = ({
   };
 
   const handleSelectAccount = (account: SmartAccount) => {
+    justSelectedRef.current = true;
     onSelect(account);
     onOpenChange(false);
   };
@@ -658,6 +675,15 @@ export const SmartAccountDialog: React.FC<SmartAccountDialogProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         onKeyDown={handleDialogKeyDown}
+        onCloseAutoFocus={(e) => {
+          if (justSelectedRef.current) {
+            justSelectedRef.current = false;
+            if (onAfterSelect) {
+              e.preventDefault();
+              onAfterSelect();
+            }
+          }
+        }}
         className="w-full max-w-full h-[100dvh] max-h-[100dvh] top-0 left-0 translate-x-0 translate-y-0 rounded-none sm:top-[50%] sm:left-[50%] sm:translate-x-[-50%] sm:translate-y-[-50%] sm:h-[86vh] sm:max-h-[86vh] sm:rounded-2xl sm:max-w-4xl lg:max-w-5xl p-0 gap-0 overflow-hidden bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 shadow-2xl flex flex-col"
       >
         {/* Top Header */}

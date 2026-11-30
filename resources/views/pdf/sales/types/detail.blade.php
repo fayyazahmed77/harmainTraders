@@ -1,6 +1,11 @@
 @extends('pdf.sales.layout')
 
 @section('content')
+@php
+    $fmtPct = fn($v) => (abs((float)$v) < 0.005 ? '0%' : rtrim(rtrim(number_format((float)$v, 2, '.', ''), '0'), '.') . '%');
+    $totalDiscount = collect($data)->sum('discount');
+    $totalAmount = collect($data)->sum('amount');
+@endphp
 <table>
     <thead>
         <tr>
@@ -12,12 +17,15 @@
             <th style="width: 50px;" class="text-right">Qty F</th>
             <th style="width: 50px;" class="text-right">Qty P</th>
             <th style="width: 65px;" class="text-right">Rate</th>
-            <th style="width: 65px;" class="text-right">Discount</th>
+            <th style="width: 65px;" class="text-right">Disc %</th>
             <th style="width: 80px;" class="text-right">Subtotal</th>
         </tr>
     </thead>
     <tbody>
         @foreach($data as $index => $row)
+        @php
+            $discPct = $row['disc_percent'] ?? ($row['amount'] > 0 ? ($row['discount'] / $row['amount']) * 100 : 0);
+        @endphp
         <tr>
             <td>{{ $index + 1 }}</td>
             <td>{{ $row['invoice'] }}</td>
@@ -27,7 +35,7 @@
             <td class="text-right">{{ $row['qty_full'] }}</td>
             <td class="text-right">{{ $row['qty_pcs'] }}</td>
             <td class="text-right">{{ number_format($row['tp'], 2) }}</td>
-            <td class="text-right">{{ number_format($row['discount'], 2) }}</td>
+            <td class="text-right">{{ $fmtPct($discPct) }}</td>
             <td class="text-right font-bold">{{ number_format($row['amount'] - $row['discount'], 2) }}</td>
         </tr>
         @endforeach
@@ -38,8 +46,8 @@
             <td class="text-right">{{ collect($data)->sum('qty_full') }}</td>
             <td class="text-right">{{ collect($data)->sum('qty_pcs') }}</td>
             <td></td>
-            <td class="text-right">{{ number_format(collect($data)->sum('discount'), 2) }}</td>
-            <td class="text-right">{{ number_format(collect($data)->sum('amount') - collect($data)->sum('discount'), 2) }}</td>
+            <td class="text-right">{{ $fmtPct($totalAmount > 0 ? ($totalDiscount / $totalAmount) * 100 : 0) }}</td>
+            <td class="text-right">{{ number_format($totalAmount - $totalDiscount, 2) }}</td>
         </tr>
     </tfoot>
 </table>

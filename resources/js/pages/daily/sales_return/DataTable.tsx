@@ -44,8 +44,10 @@ import {
     Package,
     ShieldAlert,
     History as HistoryIcon,
-    Printer
+    Printer,
+    MessageCircle
 } from "lucide-react";
+import { WhatsAppSlipModal } from "@/components/WhatsApp/WhatsAppSlipModal";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -115,6 +117,7 @@ export default function DataTable({ data, pagination, filters }: DataTableProps)
     const [sorting, setSorting] = React.useState<SortingState>([]);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [returnToDelete, setReturnToDelete] = useState<SalesReturn | null>(null);
+    const [waReturnId, setWaReturnId] = useState<number | null>(null);
 
     const currentPerPage = Number(pagination?.per_page) || 50;
     const fromItem = !pagination || pagination.total === 0 ? 0 : (pagination.current_page - 1) * currentPerPage + 1;
@@ -272,6 +275,12 @@ export default function DataTable({ data, pagination, filters }: DataTableProps)
                             >
                                 <Printer className="h-3.5 w-3.5 text-zinc-400 group-focus:text-white transition-colors" />
                                 <span className="text-[10px] font-bold uppercase tracking-widest">Print A4</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="rounded-lg m-1 gap-2 cursor-pointer transition-colors focus:bg-[#128C7E] focus:text-white text-emerald-700 dark:text-emerald-400 group"
+                                onClick={() => setWaReturnId(doc.id)}
+                            >
+                                <MessageCircle className="h-3.5 w-3.5 text-[#128C7E] group-focus:text-white transition-colors" />
+                                <span className="text-[10px] font-bold uppercase tracking-widest">WhatsApp A4 Slip</span>
                             </DropdownMenuItem>
                             <DropdownMenuItem className="rounded-lg m-1 gap-2 cursor-pointer transition-colors focus:bg-orange-500 focus:text-white group"
                                 onClick={() => router.visit(`/sales-return/${doc.id}/show`)}
@@ -448,6 +457,12 @@ export default function DataTable({ data, pagination, filters }: DataTableProps)
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            <WhatsAppSlipModal
+                open={waReturnId !== null}
+                onOpenChange={(open) => { if (!open) setWaReturnId(null); }}
+                type="sales_return"
+                recordId={waReturnId}
+            />
         </div>
     );
 }

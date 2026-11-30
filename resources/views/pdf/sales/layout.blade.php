@@ -15,6 +15,40 @@
         td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; }
         .text-right { text-align: right; }
         .font-bold { font-weight: bold; }
+        .active-filters-bar {
+            margin: 6px 15px 4px 15px;
+            padding: 5px 8px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-left: 3px solid #0f172a;
+            font-size: 8px;
+            line-height: 1.6;
+        }
+        .filter-bar-title {
+            font-weight: 900;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-right: 6px;
+        }
+        .filter-pill {
+            display: inline-block;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            padding: 1px 6px;
+            margin: 1px 4px 1px 0;
+            border-radius: 2px;
+        }
+        .filter-pill-label {
+            font-weight: bold;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+        .filter-pill-value {
+            font-weight: 900;
+            color: #0f172a;
+            text-transform: uppercase;
+        }
         .footer { position: fixed; bottom: 10px; width: 100%; text-align: center; font-size: 7px; color: #64748b; font-weight: bold; }
     </style>
 </head>
@@ -41,11 +75,23 @@
         </table>    
     </div>
 
-    <div style="text-align: center; margin: 5px 0; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px;">
+    <div style="text-align: center; margin: 5px 0; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
         <div style="font-size: 14px; font-weight: 900; color: #1e293b; text-transform: uppercase; letter-spacing: 1px;">
             {{ $title }}
         </div>
     </div>
+
+    @if(!empty($activeFilters))
+        <div class="active-filters-bar">
+            <span class="filter-bar-title">Filters:</span>
+            @foreach($activeFilters as $filter)
+                <span class="filter-pill">
+                    <span class="filter-pill-label">{{ $filter['label'] }}:</span>
+                    <span class="filter-pill-value">{{ $filter['value'] }}</span>
+                </span>
+            @endforeach
+        </div>
+    @endif
 @else
     <!-- Excel Header -->
     <table>
@@ -60,6 +106,13 @@
                 PERIOD: {{ date('d M Y', strtotime($params['fromDate'])) }} — {{ date('d M Y', strtotime($params['toDate'])) }}
             </td>
         </tr>
+        @if(!empty($activeFilters))
+        <tr>
+            <td colspan="5" style="text-align: center; font-weight: bold;">
+                FILTERS: {{ collect($activeFilters)->map(fn($f) => strtoupper($f['label'] . ': ' . $f['value']))->implode(' | ') }}
+            </td>
+        </tr>
+        @endif
     </table>
 @endif
 

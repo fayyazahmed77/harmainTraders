@@ -17,7 +17,7 @@ class PurchaseReportBuilder
     private function getPurchaseQuery($fromDate, $toDate)
     {
         return DB::table('purchases')
-            ->whereBetween('date', [$fromDate, $toDate]);
+            ->whereBetween('purchases.date', [$fromDate, $toDate]);
     }
 
     private function transformToArray($collection)
@@ -25,6 +25,26 @@ class PurchaseReportBuilder
         return $collection->map(function($row) {
             return (array)$row;
         })->toArray();
+    }
+
+    private function calcDiscPercent($discount, $grossBase): float
+    {
+        $disc = (float) $discount;
+        $base = (float) $grossBase;
+        if ($base <= 0 || abs($disc) < 0.0001) {
+            return 0.0;
+        }
+        return round(($disc / $base) * 100, 2);
+    }
+
+    private function attachDiscPercent(array $rows, string $discKey, string $baseKey): array
+    {
+        return array_map(function ($row) use ($discKey, $baseKey) {
+            $base = (float) ($row[$baseKey] ?? 0);
+            $row['disc_base'] = $base;
+            $row['disc_percent'] = $this->calcDiscPercent($row[$discKey] ?? 0, $base);
+            return $row;
+        }, $rows);
     }
 
     public function billWise($fromDate, $toDate, $filters = [])
@@ -35,6 +55,43 @@ class PurchaseReportBuilder
         if (!empty($filters['account_id'])) $query->where('purchases.supplier_id', $filters['account_id']);
         if (!empty($filters['firm_id'])) $query->where('purchases.firm_id', $filters['firm_id']);
         $this->applyGeoFilters($query, $filters);
+
+        if (!empty($filters['item_id'])) {
+            $itemsSummary = DB::table('purchase_items')
+                ->where('purchase_items.item_id', $filters['item_id'])
+                ->select(
+                    'purchase_items.purchase_id',
+                    DB::raw('SUM(purchase_items.subtotal + purchase_items.discount) as filtered_gross'),
+                    DB::raw('SUM(purchase_items.discount) as filtered_discount'),
+                    DB::raw('SUM(purchase_items.subtotal) as filtered_amount')
+                )
+                ->groupBy('purchase_items.purchase_id');
+
+            if (!empty($filters['company_id'])) {
+                $itemsSummary->join('items', 'purchase_items.item_id', '=', 'items.id')
+                    ->where('items.company', $filters['company_id']);
+            }
+
+            $query->joinSub($itemsSummary, 'items_sum', 'purchases.id', '=', 'items_sum.purchase_id');
+
+            $results = $query->select(
+                'purchases.id',
+                'purchases.invoice',
+                'purchases.date',
+                'accounts.title as account_name',
+                'items_sum.filtered_gross as gross',
+                'items_sum.filtered_discount as discount',
+                'items_sum.filtered_amount as amount',
+                'purchases.paid_amount',
+                'purchases.status'
+            )
+            ->orderBy('purchases.date', 'desc')
+            ->orderBy('purchases.id', 'desc')
+            ->get();
+
+            return $this->attachDiscPercent($this->transformToArray($results), 'discount', 'amount');
+        }
+
         if (!empty($filters['company_id'])) {
             $query->whereExists(function ($q) use ($filters) {
                 $q->select(DB::raw(1))
@@ -61,28 +118,56 @@ class PurchaseReportBuilder
         ->orderBy('purchases.id', 'desc')
         ->get();
 
-        return $this->transformToArray($results);
+        return $this->attachDiscPercent($this->transformToArray($results), 'discount', 'gross');
     }
 
     public function dateWise($fromDate, $toDate, $filters = [])
     {
-        $query = $this->getPurchaseQuery($fromDate, $toDate);
+        $query = DB::table('purchases')
+            ->whereBetween('purchases.date', [$fromDate, $toDate]);
+
         $hasGeo = !empty($filters['area_id']) || !empty($filters['sub_area_id']) || !empty($filters['city_id']) || !empty($filters['province_id']);
         if ($hasGeo || !empty($filters['account_id'])) {
             $query->join('accounts', 'purchases.supplier_id', '=', 'accounts.id');
             if (!empty($filters['account_id'])) $query->where('purchases.supplier_id', $filters['account_id']);
             $this->applyGeoFilters($query, $filters);
         }
-        if (!empty($filters['firm_id'])) $query->where('firm_id', $filters['firm_id']);
+        if (!empty($filters['firm_id'])) $query->where('purchases.firm_id', $filters['firm_id']);
 
-        $results = $query->select(
-            'date',
-            DB::raw('COUNT(*) as total_bills'),
-            DB::raw('SUM(net_total) as total_amount')
-        )
-        ->groupBy('date')
-        ->orderBy('date', 'asc')
-        ->get();
+        if (!empty($filters['item_id'])) {
+            $itemsSummary = DB::table('purchase_items')
+                ->where('purchase_items.item_id', $filters['item_id'])
+                ->select(
+                    'purchase_items.purchase_id',
+                    DB::raw('SUM(purchase_items.subtotal) as filtered_amount')
+                )
+                ->groupBy('purchase_items.purchase_id');
+
+            if (!empty($filters['company_id'])) {
+                $itemsSummary->join('items', 'purchase_items.item_id', '=', 'items.id')
+                    ->where('items.company', $filters['company_id']);
+            }
+
+            $query->joinSub($itemsSummary, 'items_sum', 'purchases.id', '=', 'items_sum.purchase_id');
+
+            $results = $query->select(
+                'purchases.date',
+                DB::raw('COUNT(DISTINCT purchases.id) as total_bills'),
+                DB::raw('SUM(items_sum.filtered_amount) as total_amount')
+            )
+            ->groupBy('purchases.date')
+            ->orderBy('purchases.date', 'asc')
+            ->get();
+        } else {
+            $results = $query->select(
+                'purchases.date',
+                DB::raw('COUNT(*) as total_bills'),
+                DB::raw('SUM(purchases.net_total) as total_amount')
+            )
+            ->groupBy('purchases.date')
+            ->orderBy('purchases.date', 'asc')
+            ->get();
+        }
 
         return $results->map(function($row) {
             $dateObj = Carbon::parse($row->date);
@@ -122,7 +207,7 @@ class PurchaseReportBuilder
         ->orderBy('purchases.date', 'desc')
         ->get();
 
-        return $this->transformToArray($results);
+        return $this->attachDiscPercent($this->transformToArray($results), 'disc_1', 'amount');
     }
 
     public function invoiceDetails($fromDate, $toDate, $filters = [])
@@ -132,6 +217,7 @@ class PurchaseReportBuilder
             ->join('accounts', 'purchases.supplier_id', '=', 'accounts.id');
 
         if (!empty($filters['account_id'])) $query->where('purchases.supplier_id', $filters['account_id']);
+        if (!empty($filters['item_id'])) $query->where('purchase_items.item_id', $filters['item_id']);
         if (!empty($filters['company_id'])) $query->where('items.company', $filters['company_id']);
         $this->applyGeoFilters($query, $filters);
 
@@ -156,7 +242,7 @@ class PurchaseReportBuilder
         ->orderBy('purchases.invoice', 'desc')
         ->get();
 
-        return $this->transformToArray($results);
+        return $this->attachDiscPercent($this->transformToArray($results), 'disc_1', 'amount');
     }
 
     public function itemWise($fromDate, $toDate, $filters = [])
@@ -186,7 +272,7 @@ class PurchaseReportBuilder
         ->orderBy('net_amount', 'desc')
         ->get();
 
-        return $this->transformToArray($results);
+        return $this->attachDiscPercent($this->transformToArray($results), 'discount_amount', 'net_amount');
     }
 
     public function monthWise($fromDate, $toDate, $filters = [])
@@ -212,7 +298,7 @@ class PurchaseReportBuilder
         ->orderBy('account_name', 'asc')
         ->get();
 
-        return $this->transformToArray($results);
+        return $this->attachDiscPercent($this->transformToArray($results), 'discount_amount', 'gross_amount');
     }
 
     public function paymentWise($fromDate, $toDate, $filters = [])
@@ -337,11 +423,11 @@ class PurchaseReportBuilder
                 })->values()->toArray();
             case 'discount_desc':
                 return $collection->sortByDesc(function ($item) {
-                    return $item['discount'] ?? $item['discount_amount'] ?? 0;
+                    return $item['disc_percent'] ?? $item['discount'] ?? $item['discount_amount'] ?? 0;
                 })->values()->toArray();
             case 'discount_asc':
                 return $collection->sortBy(function ($item) {
-                    return $item['discount'] ?? $item['discount_amount'] ?? 0;
+                    return $item['disc_percent'] ?? $item['discount'] ?? $item['discount_amount'] ?? 0;
                 })->values()->toArray();
             case 'paid_desc':
                 return $collection->sortByDesc('paid_amount')->values()->toArray();

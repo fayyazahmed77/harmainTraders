@@ -33,12 +33,18 @@ import {
   Search, ChevronRight, ChevronLeft, Hash, User as UserIcon,
   ArrowRightLeft, BadgePercent, Calculator, Package, Info, CheckCircle2,
   Navigation, Clock, Terminal, Scale, Hash as HashIcon, ArrowUpRight, ArrowDownLeft,
-  CreditCard, ClipboardList, Printer, Receipt, Layout, ArrowLeft
+  CreditCard, ClipboardList, Printer, Receipt, Layout, ArrowLeft, MessageCircle
 } from "lucide-react";
+import { WhatsAppSlipModal } from "@/components/WhatsApp/WhatsAppSlipModal";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import toast, { Toaster } from "react-hot-toast";
 import { cn } from "@/lib/utils";
+import {
+  useMountAutoFocus,
+  scheduleVisibleFocus,
+  handleTabJump,
+} from "@/hooks/useAutoFocusFlow";
 
 // ───────────────────────────────────────────
 // Style Constants (Perfect UI Aesthetic)
@@ -83,6 +89,8 @@ const SearchableChequeSelector = ({
   bankId,
   value,
   onChange,
+  onAfterSelect,
+  triggerRef,
   availableCheques,
   allowUnlink = false,
   disabled = false,
@@ -91,6 +99,8 @@ const SearchableChequeSelector = ({
   bankId: string;
   value: any;
   onChange: (val: string) => void;
+  onAfterSelect?: (val: string) => boolean;
+  triggerRef?: React.Ref<HTMLButtonElement>;
   availableCheques: Record<string, any[]>;
   allowUnlink?: boolean;
   disabled?: boolean;
@@ -98,6 +108,10 @@ const SearchableChequeSelector = ({
 }) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [activeIdx, setActiveIdx] = useState(0);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const justSelectedChequeRef = useRef<string | null>(null);
 
   const list = availableCheques[bankId] || [];
 
@@ -126,12 +140,75 @@ const SearchableChequeSelector = ({
 
   const selectedItem = normalizedList.find((item: any) => item.value === stringValue || item.cheque_no === stringValue);
 
+  useEffect(() => {
+    if (open) {
+      const idx = filtered.findIndex((item: any) => item.value === stringValue || item.cheque_no === stringValue);
+      setActiveIdx(idx >= 0 ? idx : 0);
+      setTimeout(() => searchInputRef.current?.focus(), 20);
+    } else {
+      setSearch("");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  useEffect(() => {
+    setActiveIdx(0);
+  }, [search]);
+
+  useEffect(() => {
+    if (open && optionRefs.current[activeIdx]) {
+      optionRefs.current[activeIdx]?.scrollIntoView({ block: "nearest" });
+    }
+  }, [activeIdx, open]);
+
+  const selectCheque = (val: string) => {
+    justSelectedChequeRef.current = val;
+    onChange(val);
+    setOpen(false);
+    setSearch("");
+  };
+
+  const handlePopoverKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      e.stopPropagation();
+      if (filtered.length > 0) {
+        setActiveIdx(prev => (prev < filtered.length - 1 ? prev + 1 : 0));
+      }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      e.stopPropagation();
+      if (filtered.length > 0) {
+        setActiveIdx(prev => (prev > 0 ? prev - 1 : filtered.length - 1));
+      }
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      e.stopPropagation();
+      const target = filtered[activeIdx];
+      if (target) {
+        selectCheque(target.value);
+      }
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+    }
+  };
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
+          ref={triggerRef}
+          type="button"
           variant="outline"
           disabled={disabled || !bankId}
+          onKeyDown={(e) => {
+            if (!open && e.key === "ArrowDown") {
+              e.preventDefault();
+              setOpen(true);
+            }
+          }}
           className={cn(
             "w-full justify-between font-mono text-xs uppercase bg-white dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 h-9",
             className
@@ -143,9 +220,21 @@ const SearchableChequeSelector = ({
           <Search size={12} className="text-zinc-400 shrink-0 ml-1" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-72 p-2 border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xl rounded-xl z-[100]" align="start">
+      <PopoverContent
+        onKeyDown={handlePopoverKeyDown}
+        onCloseAutoFocus={(e) => {
+          const picked = justSelectedChequeRef.current;
+          justSelectedChequeRef.current = null;
+          if (picked !== null && onAfterSelect && onAfterSelect(picked)) {
+            e.preventDefault();
+          }
+        }}
+        className="w-72 p-2 border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xl rounded-xl z-[100]"
+        align="start"
+      >
         <div className="space-y-2">
           <Input
+            ref={searchInputRef}
             placeholder="Search cheque no, bank..."
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -156,31 +245,34 @@ const SearchableChequeSelector = ({
             {allowUnlink && stringValue && (
               <button
                 type="button"
-                onClick={() => {
-                  onChange("");
-                  setOpen(false);
-                  setSearch("");
-                }}
+                onClick={() => selectCheque("")}
                 className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-bold text-rose-500 hover:bg-rose-500/10 transition-all flex items-center justify-between"
               >
                 <span>❌ Unlink / Remove Cheque</span>
               </button>
             )}
             {filtered.length > 0 ? (
-              filtered.map((item: any) => (
+              filtered.map((item: any, idx: number) => {
+                const isSelected = item.value === stringValue || item.cheque_no === stringValue;
+                const isActive = idx === activeIdx;
+                return (
                 <button
                   key={item.value || item.id}
-                  type="button"
-                  onClick={() => {
-                    onChange(item.value);
-                    setOpen(false);
-                    setSearch("");
+                  ref={(el) => {
+                    optionRefs.current[idx] = el;
                   }}
+                  type="button"
+                  onMouseEnter={() => setActiveIdx(idx)}
+                  onClick={() => selectCheque(item.value)}
                   className={cn(
                     "w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-mono transition-all flex items-center justify-between",
-                    (item.value === stringValue || item.cheque_no === stringValue)
-                      ? "bg-orange-500 text-white font-bold"
-                      : "hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200"
+                    isSelected
+                      ? isActive
+                        ? "bg-orange-600 text-white font-bold ring-2 ring-orange-300 dark:ring-orange-400"
+                        : "bg-orange-500 text-white font-bold"
+                      : isActive
+                        ? "bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-200 ring-1 ring-orange-400/70 font-bold"
+                        : "hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200"
                   )}
                 >
                   <span className="truncate">{item.label || item.value}</span>
@@ -190,7 +282,8 @@ const SearchableChequeSelector = ({
                     </span>
                   )}
                 </button>
-              ))
+                );
+              })
             ) : (
               <div className="p-3 text-center text-xs text-rose-500 font-bold italic">
                 No cheque found. Generate cheque book first.
@@ -207,19 +300,27 @@ const SearchableAccountSelector = ({
   accounts,
   value,
   onChange,
+  onAfterSelect,
   disabled = false,
   placeholder = "Select Cash/Bank...",
   className = "",
+  triggerRef,
 }: {
   accounts: any[];
   value: string;
   onChange: (val: string) => void;
+  onAfterSelect?: (account: any) => boolean;
   disabled?: boolean;
   placeholder?: string;
   className?: string;
+  triggerRef?: React.Ref<HTMLButtonElement>;
 }) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [activeIdx, setActiveIdx] = useState(0);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const justSelectedAccountRef = useRef<any>(null);
 
   const selectedAccount = useMemo(() => {
     return accounts.find(a => a.id.toString() === value?.toString());
@@ -236,14 +337,77 @@ const SearchableAccountSelector = ({
     );
   }, [accounts, search]);
 
+  useEffect(() => {
+    if (open) {
+      const idx = filteredAccounts.findIndex(a => a.id.toString() === value?.toString());
+      setActiveIdx(idx >= 0 ? idx : 0);
+      setTimeout(() => searchInputRef.current?.focus(), 20);
+    } else {
+      setSearch("");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  useEffect(() => {
+    setActiveIdx(0);
+  }, [search]);
+
+  useEffect(() => {
+    if (open && optionRefs.current[activeIdx]) {
+      optionRefs.current[activeIdx]?.scrollIntoView({ block: "nearest" });
+    }
+  }, [activeIdx, open]);
+
+  const selectAccount = (acc: any) => {
+    justSelectedAccountRef.current = acc;
+    onChange(acc.id.toString());
+    setOpen(false);
+    setSearch("");
+  };
+
+  const handlePopoverKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      e.stopPropagation();
+      if (filteredAccounts.length > 0) {
+        setActiveIdx(prev => (prev < filteredAccounts.length - 1 ? prev + 1 : 0));
+      }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      e.stopPropagation();
+      if (filteredAccounts.length > 0) {
+        setActiveIdx(prev => (prev > 0 ? prev - 1 : filteredAccounts.length - 1));
+      }
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      e.stopPropagation();
+      const target = filteredAccounts[activeIdx];
+      if (target) {
+        selectAccount(target);
+      }
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+    }
+  };
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
+          ref={triggerRef}
+          type="button"
           variant="outline"
           disabled={disabled}
+          onKeyDown={(e) => {
+            if (!open && e.key === "ArrowDown") {
+              e.preventDefault();
+              setOpen(true);
+            }
+          }}
           className={cn(
-            "w-full justify-between font-bold text-xs uppercase bg-white dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 h-10 px-3",
+            "w-full justify-between font-bold text-xs uppercase bg-white dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 h-10 px-3 focus-visible:ring-2 focus-visible:ring-orange-500/50 focus-visible:border-orange-500",
             disabled && "opacity-50 cursor-not-allowed bg-zinc-100 dark:bg-zinc-800/80",
             className
           )}
@@ -254,9 +418,21 @@ const SearchableAccountSelector = ({
           <Search size={12} className="text-zinc-400 shrink-0 ml-1" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-72 p-2 border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xl rounded-xl z-[100]" align="start">
+      <PopoverContent
+        onKeyDown={handlePopoverKeyDown}
+        onCloseAutoFocus={(e) => {
+          const picked = justSelectedAccountRef.current;
+          justSelectedAccountRef.current = null;
+          if (picked && onAfterSelect && onAfterSelect(picked)) {
+            e.preventDefault();
+          }
+        }}
+        className="w-72 p-2 border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xl rounded-xl z-[100]"
+        align="start"
+      >
         <div className="space-y-2">
           <Input
+            ref={searchInputRef}
             placeholder="Search account..."
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -264,30 +440,38 @@ const SearchableAccountSelector = ({
             autoFocus
           />
           <div className="max-h-56 overflow-y-auto space-y-1 custom-scrollbar">
-            {filteredAccounts.map(acc => (
-              <button
-                key={acc.id}
-                type="button"
-                onClick={() => {
-                  onChange(acc.id.toString());
-                  setOpen(false);
-                  setSearch("");
-                }}
-                className={cn(
-                  "w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-between uppercase",
-                  value?.toString() === acc.id.toString()
-                    ? "bg-orange-500 text-white font-bold"
-                    : "hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200"
-                )}
-              >
-                <span className="truncate">{acc.title}</span>
-                {acc.account_type?.name && (
-                  <span className={cn("text-[9px] font-mono lowercase ml-1 shrink-0", value?.toString() === acc.id.toString() ? "text-orange-100" : "text-zinc-400")}>
-                    {acc.account_type.name}
-                  </span>
-                )}
-              </button>
-            ))}
+            {filteredAccounts.map((acc, idx) => {
+              const isSelected = value?.toString() === acc.id.toString();
+              const isActive = idx === activeIdx;
+              return (
+                <button
+                  key={acc.id}
+                  ref={(el) => {
+                    optionRefs.current[idx] = el;
+                  }}
+                  type="button"
+                  onMouseEnter={() => setActiveIdx(idx)}
+                  onClick={() => selectAccount(acc)}
+                  className={cn(
+                    "w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-between uppercase",
+                    isSelected
+                      ? isActive
+                        ? "bg-orange-600 text-white font-bold ring-2 ring-orange-300 dark:ring-orange-400"
+                        : "bg-orange-500 text-white font-bold"
+                      : isActive
+                        ? "bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-200 ring-1 ring-orange-400/70"
+                        : "hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200"
+                  )}
+                >
+                  <span className="truncate">{acc.title}</span>
+                  {acc.account_type?.name && (
+                    <span className={cn("text-[9px] font-mono lowercase ml-1 shrink-0", isSelected ? "text-orange-100" : isActive ? "text-orange-600 dark:text-orange-300" : "text-zinc-400")}>
+                      {acc.account_type.name}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
             {filteredAccounts.length === 0 && (
               <div className="p-3 text-center text-xs text-zinc-400 font-mono">
                 No matching accounts
@@ -441,6 +625,7 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
   const [chequeDateOpen, setChequeDateOpen] = useState(false);
 
   const [successDialogOpen, setSuccessDialogOpen] = useState(false);
+  const [waOpen, setWaOpen] = useState(false);
   const [successData, setSuccessData] = useState<any>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
@@ -687,7 +872,73 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
     });
   }, [accounts, accountSearch, selectedCategory]);
 
+  const desktopPartyTriggerRef = useRef<HTMLButtonElement>(null);
+  const mobilePartyTriggerRef = useRef<HTMLButtonElement>(null);
+  const amountInputRef = useRef<HTMLInputElement>(null);
+  const firstSplitAccountRef = useRef<HTMLButtonElement>(null);
+  const firstSplitAmountRef = useRef<HTMLInputElement>(null);
+  const splitAccountRefs = useRef<Record<number, HTMLButtonElement | null>>({});
+  const splitMethodRefs = useRef<Record<number, HTMLButtonElement | null>>({});
+  const splitChequeRefs = useRef<Record<number, HTMLButtonElement | null>>({});
+  const splitChequeInputRefs = useRef<Record<number, HTMLInputElement | null>>({});
+  const splitAmountRefs = useRef<Record<number, HTMLInputElement | null>>({});
+  const pendingMethodFocusRef = useRef<{ rowId: number; method: string } | null>(null);
+  const justSelectedPartyRef = useRef<boolean>(false);
+  const prevIsMultiRef = useRef<boolean>(isMultiPayment);
+
+  const isCashInHandAccount = (acc: any) => {
+    if (!acc) return false;
+    const typeName = (acc.account_type?.name || "").toLowerCase();
+    const title = (acc.title || "").toLowerCase();
+    return (typeName.includes('cash') && !typeName.includes('cheque')) || title.includes('cash in hand');
+  };
+
+  const isBankAccount = (acc: any) => {
+    if (!acc) return false;
+    return (acc.account_type?.name || "").toLowerCase().includes('bank');
+  };
+
+  const isChequeInHandAccount = (acc: any) => {
+    if (!acc) return false;
+    return (acc.account_type?.name || "").toLowerCase().includes('cheque in hand');
+  };
+
+  const focusSplitAmount = (rowId: number) => {
+    setTimeout(() => {
+      const target = splitAmountRefs.current[rowId];
+      if (target) {
+        target.focus();
+        target.select();
+      }
+    }, 30);
+  };
+
+  const focusMainAmount = () => {
+    setTimeout(() => {
+      if (amountInputRef.current && !isMultiPayment) {
+        amountInputRef.current.focus();
+        amountInputRef.current.select();
+      }
+    }, 30);
+  };
+
+  // Edit page auto-focus: focus Cash/Bank Amount (or first split amount if Multi-Pay)
+  useMountAutoFocus([amountInputRef, firstSplitAmountRef, desktopPartyTriggerRef, mobilePartyTriggerRef], {
+    delayMs: 80,
+    selectText: true,
+  });
+
+  // When switching into Multi-Method Payment Details (e.g. via F4), focus the first Ledger Account selector
+  useEffect(() => {
+    const wasMulti = prevIsMultiRef.current;
+    prevIsMultiRef.current = isMultiPayment;
+    if (!wasMulti && isMultiPayment) {
+      return scheduleVisibleFocus([firstSplitAccountRef], { delayMs: 240, retries: 6 });
+    }
+  }, [isMultiPayment]);
+
   const handleAccountSelect = (id: number) => {
+    justSelectedPartyRef.current = true;
     setSelectedAccountId(id.toString());
     setMobileAccOpen(false);
     setDesktopAccOpen(false);
@@ -1251,7 +1502,12 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
                 <TechLabel label="Ledger Party" icon={UserIcon}>
                   <Popover open={mobileAccOpen} onOpenChange={setMobileAccOpen}>
                     <PopoverTrigger asChild>
-                      <Button variant="outline" className={`w-full justify-between h-10 ${PREMIUM_ROUNDING_MD} font-black text-sm text-left uppercase tracking-tighter bg-zinc-50 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 transition-all ${t.borderHover} shadow-sm`}>
+                      <Button
+                        ref={mobilePartyTriggerRef}
+                        onKeyDown={(e) => handleTabJump(e, [amountInputRef, firstSplitAmountRef], { selectText: true })}
+                        variant="outline"
+                        className={`w-full justify-between h-10 ${PREMIUM_ROUNDING_MD} font-black text-sm text-left uppercase tracking-tighter bg-zinc-50 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 focus-visible:ring-2 focus-visible:ring-orange-500/50 focus-visible:border-orange-500 transition-all ${t.borderHover} shadow-sm`}
+                      >
                         <span className="truncate">{selectedAccountId ? accounts.find(a => a.id.toString() === selectedAccountId)?.title : "Select Party..."}</span>
                         <Search size={14} className="text-zinc-400 flex-shrink-0 ml-2" />
                       </Button>
@@ -1301,15 +1557,29 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
                     <TechLabel label="Ledger Party" icon={UserIcon}>
                       <Dialog open={desktopAccOpen} onOpenChange={setDesktopAccOpen} >
                         <DialogTrigger asChild>
-                          <Button variant="outline" className={`w-full justify-between h-8.5 ${PREMIUM_ROUNDING_MD} font-black text-[11px] text-left truncate uppercase tracking-tighter bg-zinc-50 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 transition-all ${t.borderHover} px-2`}>
-                            <span className="truncate">{selectedAccountId ? accounts.find(a => a.id.toString() === selectedAccountId)?.title : "Select Party Account..."}</span>
-                            <div className="flex items-center gap-1 shrink-0 ml-0.5">
-                              <kbd className="hidden lg:inline-block px-1 py-0.2 text-[8px] font-mono font-bold text-zinc-400 bg-zinc-200/60 dark:bg-zinc-700/60 rounded border border-zinc-300/50 dark:border-zinc-600/50">F2</kbd>
-                              <Search size={12} className="text-zinc-400 shrink-0" />
-                            </div>
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent className="sm:max-w-xl p-0 border-zinc-300 dark:border-zinc-700 shadow-2xl">
+                            <Button
+                              ref={desktopPartyTriggerRef}
+                              onKeyDown={(e) => handleTabJump(e, [amountInputRef, firstSplitAccountRef, firstSplitAmountRef], { selectText: true })}
+                              variant="outline"
+                              className={`w-full justify-between h-8.5 ${PREMIUM_ROUNDING_MD} font-black text-[11px] text-left truncate uppercase tracking-tighter bg-zinc-50 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 focus-visible:ring-2 focus-visible:ring-orange-500/50 focus-visible:border-orange-500 transition-all ${t.borderHover} px-2`}
+                            >
+                              <span className="truncate">{selectedAccountId ? accounts.find(a => a.id.toString() === selectedAccountId)?.title : "Select Party Account..."}</span>
+                              <div className="flex items-center gap-1 shrink-0 ml-0.5">
+                                <kbd className="hidden lg:inline-block px-1 py-0.2 text-[8px] font-mono font-bold text-zinc-400 bg-zinc-200/60 dark:bg-zinc-700/60 rounded border border-zinc-300/50 dark:border-zinc-600/50">F2</kbd>
+                                <Search size={12} className="text-zinc-400 shrink-0" />
+                              </div>
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent
+                            onCloseAutoFocus={(e) => {
+                              if (justSelectedPartyRef.current) {
+                                e.preventDefault();
+                                justSelectedPartyRef.current = false;
+                                scheduleVisibleFocus([amountInputRef, firstSplitAccountRef, firstSplitAmountRef], { selectText: true });
+                              }
+                            }}
+                          className="sm:max-w-xl p-0 border-zinc-300 dark:border-zinc-700 shadow-2xl"
+                        >
                           <DialogHeader className="p-4 border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 rounded-t-lg">
                             <DialogTitle className="text-sm font-bold uppercase tracking-widest text-zinc-800 dark:text-zinc-100 flex items-center justify-between">
                               <span>Select Party Account</span>
@@ -1668,19 +1938,84 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
                               <tr key={row.id} className="bg-zinc-50 dark:bg-zinc-900/30 rounded-lg group shadow-sm">
                                 <td className={`p-1 group-${t.borderHover} transition-all rounded-l-md bg-white dark:bg-zinc-900 shadow-sm`}>
                                   <SearchableAccountSelector
+                                    triggerRef={(el) => {
+                                      splitAccountRefs.current[row.id] = el;
+                                      if (row.id === splitPayments[0]?.id) {
+                                        (firstSplitAccountRef as React.MutableRefObject<HTMLButtonElement | null>).current = el;
+                                      }
+                                    }}
                                     accounts={paymentAccounts.filter(acc => acc.id.toString() !== selectedAccountId)}
                                     value={row.payment_account_id ? row.payment_account_id.toString() : ""}
                                     onChange={v => updateSplitRow(row.id, 'payment_account_id', v)}
+                                    onAfterSelect={(acc) => {
+                                      if (isCashInHandAccount(acc)) {
+                                        focusSplitAmount(row.id);
+                                        return true;
+                                      }
+                                      if (isBankAccount(acc)) {
+                                        if (paymentType === 'RECEIPT') {
+                                          focusSplitAmount(row.id);
+                                          return true;
+                                        }
+                                        setTimeout(() => {
+                                          splitMethodRefs.current[row.id]?.focus();
+                                        }, 30);
+                                        return true;
+                                      }
+                                      if (isChequeInHandAccount(acc)) {
+                                        setTimeout(() => {
+                                          if (paymentType === 'PAYMENT') {
+                                            splitChequeRefs.current[row.id]?.focus();
+                                          } else {
+                                            splitChequeInputRefs.current[row.id]?.focus();
+                                            splitChequeInputRefs.current[row.id]?.select();
+                                          }
+                                        }, 40);
+                                        return true;
+                                      }
+                                      return false;
+                                    }}
                                     placeholder="Account..."
                                     className="h-10 text-xs font-mono px-2 bg-zinc-50 dark:bg-zinc-800/50"
                                   />
                                 </td>
                                 <td className="p-2 bg-white dark:bg-zinc-900 border-y border-zinc-100 dark:border-zinc-800 shadow-sm">
-                                  <Select value={row.payment_method} onValueChange={v => updateSplitRow(row.id, 'payment_method', v)}>
-                                    <SelectTrigger className="h-10 w-full bg-zinc-50 dark:bg-zinc-800/50 border-zinc-200 dark:border-zinc-700 text-xs font-bold uppercase">
+                                  <Select
+                                    value={row.payment_method}
+                                    onValueChange={v => {
+                                      pendingMethodFocusRef.current = { rowId: row.id, method: v };
+                                      updateSplitRow(row.id, 'payment_method', v);
+                                    }}
+                                  >
+                                    <SelectTrigger
+                                      ref={(el) => {
+                                        splitMethodRefs.current[row.id] = el;
+                                      }}
+                                      className="h-10 w-full bg-zinc-50 dark:bg-zinc-800/50 border-zinc-200 dark:border-zinc-700 text-xs font-bold uppercase"
+                                    >
                                       <SelectValue placeholder="Method..." />
                                     </SelectTrigger>
-                                    <SelectContent>
+                                    <SelectContent
+                                      onCloseAutoFocus={(e) => {
+                                        const pending = pendingMethodFocusRef.current;
+                                        if (pending && pending.rowId === row.id) {
+                                          pendingMethodFocusRef.current = null;
+                                          e.preventDefault();
+                                          if (pending.method === 'Cheque') {
+                                            setTimeout(() => {
+                                              if (paymentType === 'PAYMENT') {
+                                                splitChequeRefs.current[row.id]?.focus();
+                                              } else {
+                                                splitChequeInputRefs.current[row.id]?.focus();
+                                                splitChequeInputRefs.current[row.id]?.select();
+                                              }
+                                            }, 40);
+                                          } else {
+                                            focusSplitAmount(row.id);
+                                          }
+                                        }
+                                      }}
+                                    >
                                       {paymentAccounts.find(a => a.id.toString() === row.payment_account_id)?.account_type?.name?.toLowerCase().includes('cash') ? (
                                         <SelectItem value="Cash" className="text-xs font-bold">Cash</SelectItem>
                                       ) : paymentAccounts.find(a => a.id.toString() === row.payment_account_id)?.account_type?.name?.toLowerCase().includes('bank') ? (
@@ -1708,6 +2043,10 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
                                   {paymentType === 'PAYMENT' && row.payment_method === 'Cheque' ? (
                                     paymentAccounts.find(a => a.id.toString() === row.payment_account_id)?.account_type?.name === 'Cheque in hand' ? (
                                       <Button
+                                        ref={(el) => {
+                                          splitChequeRefs.current[row.id] = el;
+                                        }}
+                                        type="button"
                                         variant="outline"
                                         onClick={() => {
                                           setChequeSelectorTarget(row.id);
@@ -1720,9 +2059,19 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
                                       </Button>
                                     ) : (
                                       <SearchableChequeSelector
+                                        triggerRef={(el) => {
+                                          splitChequeRefs.current[row.id] = el;
+                                        }}
                                         bankId={row.payment_account_id}
                                         value={row.cheque_no}
                                         onChange={v => updateSplitRow(row.id, 'cheque_no', v)}
+                                        onAfterSelect={(val) => {
+                                          if (val) {
+                                            focusSplitAmount(row.id);
+                                            return true;
+                                          }
+                                          return false;
+                                        }}
                                         availableCheques={availableCheques}
                                         allowUnlink={true}
                                         disabled={!row.payment_account_id}
@@ -1730,7 +2079,22 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
                                       />
                                     )
                                   ) : (
-                                    <Input value={row.cheque_no} onChange={e => updateSplitRow(row.id, 'cheque_no', e.target.value)} disabled={row.payment_method !== 'Cheque'} className="h-10 bg-zinc-50 dark:bg-zinc-800/50 border-zinc-200 dark:border-zinc-700 text-xs uppercase font-mono tracking-widest" placeholder="CHQ#" />
+                                    <Input
+                                      ref={(el) => {
+                                        splitChequeInputRefs.current[row.id] = el;
+                                      }}
+                                      value={row.cheque_no}
+                                      onChange={e => updateSplitRow(row.id, 'cheque_no', e.target.value)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                          e.preventDefault();
+                                          focusSplitAmount(row.id);
+                                        }
+                                      }}
+                                      disabled={row.payment_method !== 'Cheque'}
+                                      className="h-10 bg-zinc-50 dark:bg-zinc-800/50 border-zinc-200 dark:border-zinc-700 text-xs uppercase font-mono tracking-widest"
+                                      placeholder="CHQ#"
+                                    />
                                   )}
                                 </td>
                                 <td className="p-2 bg-white dark:bg-zinc-900 border-y border-zinc-100 dark:border-zinc-800 shadow-sm">
@@ -1747,7 +2111,19 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
                                   </Popover>
                                 </td>
                                 <td className="p-2 bg-white dark:bg-zinc-900 border-y border-zinc-100 dark:border-zinc-800 shadow-sm">
-                                  <Input type="number" value={row.amount || ""} onChange={e => updateSplitRow(row.id, 'amount', toNum(e.target.value))} className={`h-10 bg-zinc-50 dark:bg-zinc-800/50 ${t.borderAlpha} text-right font-mono text-xs font-black`} placeholder="0.00" />
+                                  <Input
+                                    ref={(el) => {
+                                      splitAmountRefs.current[row.id] = el;
+                                      if (row.id === splitPayments[0]?.id) {
+                                        (firstSplitAmountRef as React.MutableRefObject<HTMLInputElement | null>).current = el;
+                                      }
+                                    }}
+                                    type="number"
+                                    value={row.amount || ""}
+                                    onChange={e => updateSplitRow(row.id, 'amount', toNum(e.target.value))}
+                                    className={`h-10 bg-zinc-50 dark:bg-zinc-800/50 ${t.borderAlpha} text-right font-mono text-xs font-black`}
+                                    placeholder="0.00"
+                                  />
                                 </td>
                                 <td className="p-2 text-center rounded-r-xl bg-white dark:bg-zinc-900 shadow-sm">
                                   <Button variant="ghost" size="icon" onClick={() => removeSplitRow(row.id)} className="h-8 w-8 text-zinc-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20">
@@ -1848,7 +2224,7 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
                       <div className="flex-1">
                         <TechLabel label={paymentType === 'RECEIPT' ? "Cash / Bank Amount Received" : "Cash / Bank Amount Paid"} icon={ArrowRightLeft}>
                           <div className="relative">
-                            <Input type="number" value={amount || ""} onChange={e => setAmount(toNum(e.target.value))}
+                            <Input ref={amountInputRef} type="number" value={amount || ""} onChange={e => setAmount(toNum(e.target.value))}
                               disabled={isMultiPayment}
                               className={`h-12 bg-zinc-50 dark:bg-zinc-800/50 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white font-black text-2xl tracking-tighter px-4 ${PREMIUM_ROUNDING_MD} ${t.focusRing} shadow-inner ${isMultiPayment ? 'opacity-90 bg-zinc-100 dark:bg-zinc-800/80 cursor-not-allowed' : ''}`} />
                             <div className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 font-mono text-[10px]">PKR</div>
@@ -1891,6 +2267,13 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
                             accounts={paymentAccounts.filter(acc => acc.id.toString() !== selectedAccountId)}
                             value={paymentAccountId}
                             onChange={setPaymentAccountId}
+                            onAfterSelect={(acc) => {
+                              if ((isCashInHandAccount(acc) || (isBankAccount(acc) && paymentType === 'RECEIPT')) && amountInputRef.current && !isMultiPayment) {
+                                focusMainAmount();
+                                return true;
+                              }
+                              return false;
+                            }}
                             disabled={isMultiPayment}
                             placeholder="Select Cash/Bank..."
                             className={`h-10 ${PREMIUM_ROUNDING_MD}`}
@@ -2320,10 +2703,24 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
                   <ArrowLeft size={18} />
                   Back To List
                 </Button>
+                <Button
+                  onClick={() => setWaOpen(true)}
+                  className="col-span-2 h-12 rounded-2xl bg-[#128C7E] hover:bg-[#075E54] text-white font-black uppercase text-[10px] tracking-widest gap-2 shadow-md transition-all"
+                >
+                  <MessageCircle size={18} />
+                  WhatsApp A4 Slip
+                </Button>
               </div>
             </div>
           </DialogContent>
         </Dialog>
+
+        <WhatsAppSlipModal
+          open={waOpen}
+          onOpenChange={setWaOpen}
+          type="payment"
+          recordId={successData?.printId || payment.id}
+        />
 
         <style>{`
           .custom-scrollbar::-webkit-scrollbar { width: 4px; }

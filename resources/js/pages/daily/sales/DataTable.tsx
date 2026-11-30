@@ -1,6 +1,7 @@
 "use client";
 
 import React, { JSX, useState } from "react";
+import { WhatsAppSlipModal } from "@/components/WhatsApp/WhatsAppSlipModal";
 import {
     ColumnDef,
     SortingState,
@@ -42,7 +43,8 @@ import {
     MoreHorizontal, 
     CheckCircle, 
     RotateCw, 
-    RefreshCcw, 
+    RefreshCcw,
+    MessageCircle,
     ChevronUp, 
     ChevronDown, 
     ChevronLeft as IconChevronLeft, 
@@ -122,6 +124,7 @@ export default function DataTable({ data }: DataTableProps) {
     const [rowSelection, setRowSelection] = useState({});
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [saleToDelete, setSaleToDelete] = useState<Sales | null>(null);
+    const [waSaleId, setWaSaleId] = useState<number | null>(null);
 
     /* ------------------------------
        ✔️ Status Map (Type-Safe)
@@ -395,6 +398,12 @@ export default function DataTable({ data }: DataTableProps) {
                             >
                                 <Printer size={14} className="mr-2" /> Print A4
                             </DropdownMenuItem>
+                            <DropdownMenuItem 
+                                className="font-bold focus:bg-emerald-50 text-emerald-700 dark:text-emerald-400"
+                                onClick={() => setWaSaleId(sale.id)}
+                            >
+                                <MessageCircle size={14} className="mr-2 text-[#128C7E]" /> WhatsApp A4 Slip
+                            </DropdownMenuItem>
                             {!Boolean(Number(sale.is_online)) && (
                                 <DropdownMenuItem 
                                     className="font-medium focus:bg-slate-50"
@@ -632,6 +641,12 @@ export default function DataTable({ data }: DataTableProps) {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            <WhatsAppSlipModal
+                open={waSaleId !== null}
+                onOpenChange={(open) => { if (!open) setWaSaleId(null); }}
+                type="sale"
+                recordId={waSaleId}
+            />
         </TooltipProvider>
     );
 }

@@ -77,9 +77,12 @@ class SalesReportsController extends Controller implements HasMiddleware
             $viewPath = 'pdf.sales.types.default';
         }
 
+        $activeFilters = $this->resolveActiveFilters($params);
+
         $pdf = PDF::loadView($viewPath, [
             'data' => $data,
             'params' => $params,
+            'activeFilters' => $activeFilters,
             'type' => $reportId,
             'title' => $this->getReportTitle($reportId),
             'logo_base64' => $this->getLogoBase64()
@@ -98,9 +101,10 @@ class SalesReportsController extends Controller implements HasMiddleware
 
         $data = $this->salesBuilder->calculate($params['reportId'] ?? 'bill', $params);
         $reportId = $params['reportId'] ?? 'bill';
+        $activeFilters = $this->resolveActiveFilters($params);
 
         return Excel::download(
-            new SalesReportExport($data, $reportId, $params, $this->getReportTitle($reportId)), 
+            new SalesReportExport($data, $reportId, $params, $this->getReportTitle($reportId), $activeFilters), 
             'sales_report_' . $reportId . '_' . date('Ymd_His') . '.xlsx'
         );
     }
@@ -113,6 +117,7 @@ class SalesReportsController extends Controller implements HasMiddleware
 
         $data = $this->salesBuilder->calculate($params['reportId'] ?? 'bill', $params);
         $reportId = $params['reportId'] ?? 'bill';
+        $activeFilters = $this->resolveActiveFilters($params);
 
         $viewPath = "pdf.sales.types.{$reportId}";
         if (!view()->exists($viewPath)) {
@@ -122,11 +127,59 @@ class SalesReportsController extends Controller implements HasMiddleware
         return view($viewPath, [
             'data' => $data,
             'params' => $params,
+            'activeFilters' => $activeFilters,
             'type' => $reportId,
             'title' => $this->getReportTitle($reportId),
             'logo_base64' => $this->getLogoBase64(),
             'is_print_mode' => true
         ]);
+    }
+
+    private function resolveActiveFilters(array $params): array
+    {
+        $active = [];
+
+        $add = function (string $label, ?string $value) use (&$active) {
+            if ($value !== null && trim($value) !== '') {
+                $active[] = ['label' => $label, 'value' => trim($value)];
+            }
+        };
+
+        if (!empty($params['companyId']) && $params['companyId'] !== 'ALL') {
+            $add('Company', Account::where('id', $params['companyId'])->value('title'));
+        }
+        if (!empty($params['customerId']) && $params['customerId'] !== 'ALL') {
+            $add('Customer', Account::where('id', $params['customerId'])->value('title'));
+        }
+        if (!empty($params['itemId']) && $params['itemId'] !== 'ALL') {
+            $add('Product', Items::where('id', $params['itemId'])->value('title'));
+        }
+        if (!empty($params['categoryId']) && $params['categoryId'] !== 'ALL') {
+            $add('Category', ItemCategory::where('id', $params['categoryId'])->value('name'));
+        }
+        if (!empty($params['salesmanId']) && $params['salesmanId'] !== 'ALL') {
+            $add('Salesman', Saleman::where('id', $params['salesmanId'])->value('name'));
+        }
+        if (!empty($params['firmId']) && $params['firmId'] !== 'ALL') {
+            $add('Firm', Firm::where('id', $params['firmId'])->value('name'));
+        }
+        if (!empty($params['provinceId']) && $params['provinceId'] !== 'ALL') {
+            $add('Province', \App\Models\Province::where('id', $params['provinceId'])->value('name'));
+        }
+        if (!empty($params['cityId']) && $params['cityId'] !== 'ALL') {
+            $add('City', \App\Models\City::where('id', $params['cityId'])->value('name'));
+        }
+        if (!empty($params['areaId']) && $params['areaId'] !== 'ALL') {
+            $add('Sales Area', Areas::where('id', $params['areaId'])->value('name'));
+        }
+        if (!empty($params['subAreaId']) && $params['subAreaId'] !== 'ALL') {
+            $add('Sub Area', \App\Models\Subarea::where('id', $params['subAreaId'])->value('name'));
+        }
+        if (!empty($params['userId']) && $params['userId'] !== 'ALL') {
+            $add('Input By', \App\Models\User::where('id', $params['userId'])->value('name'));
+        }
+
+        return $active;
     }
 
     private function getLogoBase64()

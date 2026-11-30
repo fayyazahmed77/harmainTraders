@@ -2,6 +2,7 @@
 
 @section('content')
 @php
+    $fmtPct = fn($v) => (abs((float)$v) < 0.005 ? '0%' : rtrim(rtrim(number_format((float)$v, 2, '.', ''), '0'), '.') . '%');
     $groupedData = collect($data)->groupBy('invoice');
     $grandTotal = 0;
 @endphp
@@ -32,13 +33,16 @@
             <th width="40">Rate</th>
             <th width="30">B.Full</th>
             <th width="30">B.Pcs</th>
-            <th width="40">Disc</th>
+            <th width="40">Disc %</th>
             <th width="40">Tax</th>
             <th width="65">Amount</th>
         </tr>
     </thead>
     <tbody>
         @foreach($items as $idx => $row)
+        @php
+            $discPct = $row['disc_percent'] ?? ($row['amount'] > 0 ? ($row['disc_1'] / $row['amount']) * 100 : 0);
+        @endphp
         <tr>
             <td class="text-center">{{ $idx + 1 }}</td>
             <td class="uppercase wrap-text">{{ $row['product_name'] }}</td>
@@ -48,7 +52,7 @@
             <td class="text-center font-bold">{{ number_format($row['rate'], 2) }}</td>
             <td class="text-center" style="color: #e11d48;">{{ number_format($row['b_full'], 0) }}</td>
             <td class="text-center" style="color: #e11d48;">{{ number_format($row['b_pcs'], 0) }}</td>
-            <td class="text-center" style="color: #e11d48;">{{ number_format($row['disc_1'], 2) }}</td>
+            <td class="text-center" style="color: #e11d48;">{{ $fmtPct($discPct) }}</td>
             <td class="text-center" style="color: #d97706;">{{ number_format($row['tax_amt'], 2) }}</td>
             <td class="text-right font-black" style="color: #1e293b;">{{ number_format($row['amount'], 2) }}</td>
         </tr>

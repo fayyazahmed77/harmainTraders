@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { SiteHeader } from "@/components/site-header";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -14,11 +14,17 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Calendar, Clock, ChevronDown, ListPlus, Trash2, Database, Search, RotateCcw, CheckSquare, Building2, FileText, Printer } from "lucide-react";
+import { Calendar, Clock, ChevronDown, ListPlus, Trash2, Database, Search, RotateCcw, CheckSquare, Building2, FileText, Printer, ExternalLink, MessageCircle } from "lucide-react";
+import { WhatsAppSlipModal } from "@/components/WhatsApp/WhatsAppSlipModal";
 import { router } from "@inertiajs/react";
 import axios from "axios";
 import { useAppearance } from "@/hooks/use-appearance";
 import { useInvoiceRowNavigation } from "@/hooks/useInvoiceRowNavigation";
+import {
+  useMountAutoFocus,
+  scheduleVisibleFocus,
+  handleTabJump,
+} from "@/hooks/useAutoFocusFlow";
 
 interface Company {
   id: number;
@@ -37,6 +43,7 @@ interface OrderItem {
   code: string;
   title: string;
   company_id?: number;
+  retail?: number;
   packing_qty: number;
   stock_1: number;
   stock_2: number;
@@ -70,7 +77,7 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
   const isDark = appearance === 'dark';
   const [currentDate, setCurrentDate] = useState("");
   const [currentTime, setCurrentTime] = useState("");
-  const [selectionMode, setSelectionMode] = useState<'supplier' | 'company'>('supplier');
+  const [selectionMode, setSelectionMode] = useState<'supplier' | 'company'>('company');
   const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
   const [isSupplierDialogOpen, setIsSupplierDialogOpen] = useState(false);
   const [supplierSearch, setSupplierSearch] = useState("");
@@ -89,6 +96,7 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
   const [isLoadingItems, setIsLoadingItems] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
+  const [waOpen, setWaOpen] = useState(false);
   const [createdOrderId, setCreatedOrderId] = useState<number | null>(null);
   const [filterMode, setFilterMode] = useState<'reorder' | 'sales'>('reorder');
 
@@ -99,6 +107,7 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
     setCellRef,
     selectRow,
     handleCellKeyDown,
+    focusRowAtIndex,
   } = useInvoiceRowNavigation({
     rows: orderItems,
     isModalOpen:
@@ -107,6 +116,42 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
       isItemManualDialogOpen ||
       showSuccessDialog,
   });
+
+  // Auto-focus flow refs: Step 1 (Select Supplier/Company) -> Step 2 (First Row Full Qty / Select Item)
+  const supplierTriggerRef = useRef<HTMLButtonElement>(null);
+  const companyTriggerRef = useRef<HTMLButtonElement>(null);
+  const selectItemBtnRef = useRef<HTMLButtonElement>(null);
+  const justPickedTargetRef = useRef<boolean>(false);
+  const supplierSearchInputRef = useRef<HTMLInputElement>(null);
+  const companySearchInputRef = useRef<HTMLInputElement>(null);
+  const supplierOptionRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const companyOptionRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [supplierActiveIdx, setSupplierActiveIdx] = useState(0);
+  const [companyActiveIdx, setCompanyActiveIdx] = useState(0);
+  const isSavingRef = useRef<boolean>(false);
+  const handleSaveRef = useRef<() => void>(() => {});
+
+  useMountAutoFocus([supplierTriggerRef, companyTriggerRef]);
+
+  const handleTargetTabJump = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (selectionMode === 'supplier') {
+        setIsSupplierDialogOpen(true);
+      } else {
+        setIsCompanyDialogOpen(true);
+      }
+      return;
+    }
+    if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      if (orderItems.length > 0) {
+        e.preventDefault();
+        focusRowAtIndex(0, "full");
+      } else {
+        handleTabJump(e, [selectItemBtnRef]);
+      }
+    }
+  };
 
   // Fetch all items when the dialog opens
   useEffect(() => {
@@ -202,17 +247,41 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
     return isFuture ? 0 : diffDays;
   }, [salesStartDate]);
 
-  // F2 keybind
+  // Global keyboard shortcuts: F1 (Supplier/Company dialog), F2 (Manual item picker), F9 / Ctrl+Enter (Save order)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'F1') {
+        if (isItemManualDialogOpen || showSuccessDialog) return;
+        e.preventDefault();
+        if (selectionMode === 'supplier') {
+          setIsCompanyDialogOpen(false);
+          setIsSupplierDialogOpen(true);
+        } else {
+          setIsSupplierDialogOpen(false);
+          setIsCompanyDialogOpen(true);
+        }
+        return;
+      }
       if (e.key === 'F2') {
+        if (showSuccessDialog) return;
         e.preventDefault();
         setIsItemManualDialogOpen(prev => !prev);
+        return;
+      }
+      if (
+        (e.key === 'F9' || (e.ctrlKey && e.key === 'Enter')) &&
+        !isSupplierDialogOpen &&
+        !isCompanyDialogOpen &&
+        !isItemManualDialogOpen &&
+        !showSuccessDialog
+      ) {
+        e.preventDefault();
+        handleSaveRef.current();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [selectionMode, isSupplierDialogOpen, isCompanyDialogOpen, isItemManualDialogOpen, showSuccessDialog]);
 
   const selectItemManually = (item: any) => {
     if (orderItems.some(oi => oi.id === item.id)) {
@@ -255,6 +324,95 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
     return companies.filter(c => c.title.toLowerCase().includes(companySearch.toLowerCase()));
   }, [companies, companySearch]);
 
+  // Sync dialog highlight & search focus on open / search change
+  useEffect(() => {
+    if (isSupplierDialogOpen) {
+      setSupplierActiveIdx(0);
+      setTimeout(() => {
+        supplierSearchInputRef.current?.focus();
+        supplierSearchInputRef.current?.select();
+      }, 30);
+    } else {
+      setSupplierSearch("");
+    }
+  }, [isSupplierDialogOpen]);
+
+  useEffect(() => {
+    setSupplierActiveIdx(0);
+  }, [supplierSearch]);
+
+  useEffect(() => {
+    if (isSupplierDialogOpen) {
+      supplierOptionRefs.current[supplierActiveIdx]?.scrollIntoView({ block: "nearest" });
+    }
+  }, [supplierActiveIdx, isSupplierDialogOpen]);
+
+  useEffect(() => {
+    if (isCompanyDialogOpen) {
+      setCompanyActiveIdx(0);
+      setTimeout(() => {
+        companySearchInputRef.current?.focus();
+        companySearchInputRef.current?.select();
+      }, 30);
+    } else {
+      setCompanySearch("");
+    }
+  }, [isCompanyDialogOpen]);
+
+  useEffect(() => {
+    setCompanyActiveIdx(0);
+  }, [companySearch]);
+
+  useEffect(() => {
+    if (isCompanyDialogOpen) {
+      companyOptionRefs.current[companyActiveIdx]?.scrollIntoView({ block: "nearest" });
+    }
+  }, [companyActiveIdx, isCompanyDialogOpen]);
+
+  const handleSupplierDialogKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (filteredSuppliers.length > 0) {
+        setSupplierActiveIdx(prev => (prev < filteredSuppliers.length - 1 ? prev + 1 : 0));
+      }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (filteredSuppliers.length > 0) {
+        setSupplierActiveIdx(prev => (prev > 0 ? prev - 1 : filteredSuppliers.length - 1));
+      }
+    } else if (e.key === "Enter") {
+      const target = filteredSuppliers[supplierActiveIdx];
+      if (target) {
+        e.preventDefault();
+        justPickedTargetRef.current = true;
+        setSelectedSupplier(target);
+        setIsSupplierDialogOpen(false);
+      }
+    }
+  };
+
+  const handleCompanyDialogKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (filteredCompanies.length > 0) {
+        setCompanyActiveIdx(prev => (prev < filteredCompanies.length - 1 ? prev + 1 : 0));
+      }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (filteredCompanies.length > 0) {
+        setCompanyActiveIdx(prev => (prev > 0 ? prev - 1 : filteredCompanies.length - 1));
+      }
+    } else if (e.key === "Enter") {
+      const target = filteredCompanies[companyActiveIdx];
+      if (target) {
+        e.preventDefault();
+        justPickedTargetRef.current = true;
+        setSelectedCompany(target);
+        setIsCompanyDialogOpen(false);
+      }
+    }
+  };
+
   useEffect(() => {
     const selectionId = selectionMode === 'supplier' ? selectedSupplier?.id : selectedCompany?.id;
     if (selectionId) {
@@ -294,8 +452,10 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
         if (!stillExists) {
           setSelectedRowId(newItems[0].id);
         }
+        setTimeout(() => focusRowAtIndex(0, "full"), 80);
       } else {
         setSelectedRowId(null);
+        scheduleVisibleFocus([selectItemBtnRef], { delayMs: 80 });
       }
     } catch (error) {
       console.error("Failed to load items", error);
@@ -363,7 +523,8 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
 
   const handleSaveOrder = async () => {
     const selectionId = selectionMode === 'supplier' ? selectedSupplier?.id : selectedCompany?.id;
-    if (!selectionId || orderItems.length === 0) return;
+    if (!selectionId || orderItems.length === 0 || isSavingRef.current) return;
+    isSavingRef.current = true;
     setIsSaving(true);
     try {
       const response = await axios.post('/admin/api/supplier-order/store', {
@@ -377,9 +538,11 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
       console.error("Failed to save order", error);
       alert("Failed to save order. Please try again.");
     } finally {
+      isSavingRef.current = false;
       setIsSaving(false);
     }
   };
+  handleSaveRef.current = handleSaveOrder;
 
   const breadcrumbs = [
     { title: "Orders", href: "#" },
@@ -419,6 +582,8 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
                     setSelectionMode('supplier');
                     setOrderItems([]);
                     setSelectedRowId(null);
+                    setIsCompanyDialogOpen(false);
+                    setIsSupplierDialogOpen(true);
                   }}
                   className={`px-4 h-full text-[10px] font-black uppercase tracking-widest rounded-md transition-all ${selectionMode === 'supplier' ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/20' : 'text-zinc-700 dark:text-zinc-500 hover:text-zinc-600 dark:hover:text-zinc-300'}`}
                 >
@@ -430,6 +595,8 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
                     setSelectionMode('company');
                     setOrderItems([]);
                     setSelectedRowId(null);
+                    setIsSupplierDialogOpen(false);
+                    setIsCompanyDialogOpen(true);
                   }}
                   className={`px-4 h-full text-[10px] font-black uppercase tracking-widest rounded-md transition-all ${selectionMode === 'company' ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/20' : 'text-zinc-700 dark:text-zinc-500 hover:text-zinc-600 dark:hover:text-zinc-300'}`}
                 >
@@ -445,37 +612,71 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
               {selectionMode === 'supplier' ? (
                 <Dialog open={isSupplierDialogOpen} onOpenChange={setIsSupplierDialogOpen}>
                   <DialogTrigger asChild>
-                    <button className="flex items-center justify-between bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded-lg h-10 px-4 text-xs font-bold transition-colors w-full text-left shadow-sm">
-                      <span className={selectedSupplier ? "text-zinc-900 dark:text-zinc-100" : "text-zinc-700 dark:text-zinc-500"}>
+                    <button
+                      ref={supplierTriggerRef}
+                      onKeyDown={handleTargetTabJump}
+                      className="flex items-center justify-between gap-2 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded-lg h-10 px-4 text-xs font-bold transition-colors w-full text-left shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50 focus-visible:border-orange-500"
+                    >
+                      <span className={`truncate ${selectedSupplier ? "text-zinc-900 dark:text-zinc-100" : "text-zinc-700 dark:text-zinc-500"}`}>
                         {selectedSupplier ? selectedSupplier.title : "Select Supplier..."}
                       </span>
-                      <ChevronDown size={14} className="text-zinc-700 dark:text-zinc-600" />
+                      <span className="flex items-center gap-1.5 shrink-0">
+                        <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[9px] font-mono font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded">
+                          F1
+                        </kbd>
+                        <ChevronDown size={14} className="text-zinc-700 dark:text-zinc-600" />
+                      </span>
                     </button>
                   </DialogTrigger>
-                  <DialogContent className="bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100">
+                  <DialogContent
+                    onKeyDown={handleSupplierDialogKeyDown}
+                    onCloseAutoFocus={(e) => {
+                      if (justPickedTargetRef.current) {
+                        e.preventDefault();
+                        justPickedTargetRef.current = false;
+                      }
+                    }}
+                    className="bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100"
+                  >
                     <DialogHeader>
-                      <DialogTitle className="text-sm font-bold uppercase tracking-widest text-zinc-300">Select Supplier</DialogTitle>
+                      <DialogTitle className="text-sm font-bold uppercase tracking-widest text-zinc-800 dark:text-zinc-200 flex items-center justify-between">
+                        <span>Select Supplier</span>
+                        <span className="text-[10px] font-mono font-normal text-zinc-400 lowercase">↑↓ navigate • enter select</span>
+                      </DialogTitle>
                     </DialogHeader>
                     <div className="py-2">
                       <Input 
-                        placeholder="Search..." 
+                        ref={supplierSearchInputRef}
+                        autoFocus
+                        placeholder="Search supplier..." 
                         value={supplierSearch}
                         onChange={e => setSupplierSearch(e.target.value)}
-                        className="bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 text-sm h-10 mb-4 focus-visible:ring-orange-500/50"
+                        className="bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 text-sm h-10 mb-3 focus-visible:ring-orange-500/50"
                       />
-                      <div className="max-h-60 overflow-y-auto custom-scrollbar flex flex-col gap-1">
-                        {filteredSuppliers.map(sup => {
+                      <div className="max-h-64 overflow-y-auto custom-scrollbar flex flex-col gap-1">
+                        {filteredSuppliers.map((sup, idx) => {
                           const totalItems = sup.assigned_companies?.reduce((acc, comp) => acc + (comp.items_count || 0), 0) || 0;
+                          const isActive = idx === supplierActiveIdx;
                           return (
                             <button
                               key={sup.id}
+                              ref={(el) => {
+                                supplierOptionRefs.current[idx] = el;
+                              }}
+                              type="button"
+                              onMouseEnter={() => setSupplierActiveIdx(idx)}
                               onClick={() => {
+                                justPickedTargetRef.current = true;
                                 setSelectedSupplier(sup);
                                 setIsSupplierDialogOpen(false);
                               }}
-                              className="text-left px-3 py-2.5 rounded-md hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors border border-transparent hover:border-zinc-200 dark:hover:border-zinc-800 flex flex-col gap-1"
+                              className={`text-left px-3 py-2.5 rounded-md transition-colors border flex flex-col gap-1 ${
+                                isActive
+                                  ? "bg-orange-50 dark:bg-orange-950/50 border-orange-400 ring-1 ring-orange-400/50"
+                                  : "border-transparent hover:bg-zinc-50 dark:hover:bg-zinc-800 hover:border-zinc-200 dark:hover:border-zinc-800"
+                              }`}
                             >
-                              <span className="text-sm font-bold text-zinc-900 dark:text-zinc-200">{sup.title}</span>
+                              <span className={`text-sm font-bold ${isActive ? "text-orange-700 dark:text-orange-300" : "text-zinc-900 dark:text-zinc-200"}`}>{sup.title}</span>
                               {sup.assigned_companies && sup.assigned_companies.length > 0 && (
                                 <span className="text-[10px] text-zinc-500 font-mono">
                                   {sup.assigned_companies.map(c => c.title).join(', ')} <span className="text-orange-500 font-bold ml-1">({totalItems} items)</span>
@@ -484,6 +685,9 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
                             </button>
                           );
                         })}
+                        {filteredSuppliers.length === 0 && (
+                          <div className="py-6 text-center text-xs font-semibold text-zinc-400">No matching suppliers</div>
+                        )}
                       </div>
                     </div>
                   </DialogContent>
@@ -491,40 +695,79 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
               ) : (
                 <Dialog open={isCompanyDialogOpen} onOpenChange={setIsCompanyDialogOpen}>
                   <DialogTrigger asChild>
-                    <button className="flex items-center justify-between bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded-lg h-10 px-4 text-xs font-bold transition-colors w-full text-left shadow-sm">
-                      <span className={selectedCompany ? "text-zinc-900 dark:text-zinc-100" : "text-zinc-700 dark:text-zinc-500"}>
+                    <button
+                      ref={companyTriggerRef}
+                      onKeyDown={handleTargetTabJump}
+                      className="flex items-center justify-between gap-2 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded-lg h-10 px-4 text-xs font-bold transition-colors w-full text-left shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50 focus-visible:border-orange-500"
+                    >
+                      <span className={`truncate ${selectedCompany ? "text-zinc-900 dark:text-zinc-100" : "text-zinc-700 dark:text-zinc-500"}`}>
                         {selectedCompany ? selectedCompany.title : "Select Company..."}
                       </span>
-                      <ChevronDown size={14} className="text-zinc-700 dark:text-zinc-600" />
+                      <span className="flex items-center gap-1.5 shrink-0">
+                        <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[9px] font-mono font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded">
+                          F1
+                        </kbd>
+                        <ChevronDown size={14} className="text-zinc-700 dark:text-zinc-600" />
+                      </span>
                     </button>
                   </DialogTrigger>
-                  <DialogContent className="bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100">
+                  <DialogContent
+                    onKeyDown={handleCompanyDialogKeyDown}
+                    onCloseAutoFocus={(e) => {
+                      if (justPickedTargetRef.current) {
+                        e.preventDefault();
+                        justPickedTargetRef.current = false;
+                      }
+                    }}
+                    className="bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100"
+                  >
                     <DialogHeader>
-                      <DialogTitle className="text-sm font-bold uppercase tracking-widest text-zinc-300">Select Company</DialogTitle>
+                      <DialogTitle className="text-sm font-bold uppercase tracking-widest text-zinc-800 dark:text-zinc-200 flex items-center justify-between">
+                        <span>Select Company</span>
+                        <span className="text-[10px] font-mono font-normal text-zinc-400 lowercase">↑↓ navigate • enter select</span>
+                      </DialogTitle>
                     </DialogHeader>
                     <div className="py-2">
                       <Input 
-                        placeholder="Search..." 
+                        ref={companySearchInputRef}
+                        autoFocus
+                        placeholder="Search company..." 
                         value={companySearch}
                         onChange={e => setCompanySearch(e.target.value)}
-                        className="bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 text-sm h-10 mb-4 focus-visible:ring-orange-500/50"
+                        className="bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 text-sm h-10 mb-3 focus-visible:ring-orange-500/50"
                       />
-                      <div className="max-h-60 overflow-y-auto custom-scrollbar flex flex-col gap-1">
-                        {filteredCompanies.map(comp => (
-                          <button
-                            key={comp.id}
-                            onClick={() => {
-                              setSelectedCompany(comp);
-                              setIsCompanyDialogOpen(false);
-                            }}
-                            className="text-left px-3 py-2.5 rounded-md hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors border border-transparent hover:border-zinc-200 dark:hover:border-zinc-800 flex flex-col gap-1"
-                          >
-                            <span className="text-sm font-bold text-zinc-900 dark:text-zinc-200">{comp.title}</span>
-                            <span className="text-[10px] text-zinc-500 font-mono">
-                              <span className="text-orange-500 font-bold">({comp.items_count || 0} items)</span>
-                            </span>
-                          </button>
-                        ))}
+                      <div className="max-h-64 overflow-y-auto custom-scrollbar flex flex-col gap-1">
+                        {filteredCompanies.map((comp, idx) => {
+                          const isActive = idx === companyActiveIdx;
+                          return (
+                            <button
+                              key={comp.id}
+                              ref={(el) => {
+                                companyOptionRefs.current[idx] = el;
+                              }}
+                              type="button"
+                              onMouseEnter={() => setCompanyActiveIdx(idx)}
+                              onClick={() => {
+                                justPickedTargetRef.current = true;
+                                setSelectedCompany(comp);
+                                setIsCompanyDialogOpen(false);
+                              }}
+                              className={`text-left px-3 py-2.5 rounded-md transition-colors border flex flex-col gap-1 ${
+                                isActive
+                                  ? "bg-orange-50 dark:bg-orange-950/50 border-orange-400 ring-1 ring-orange-400/50"
+                                  : "border-transparent hover:bg-zinc-50 dark:hover:bg-zinc-800 hover:border-zinc-200 dark:hover:border-zinc-800"
+                              }`}
+                            >
+                              <span className={`text-sm font-bold ${isActive ? "text-orange-700 dark:text-orange-300" : "text-zinc-900 dark:text-zinc-200"}`}>{comp.title}</span>
+                              <span className="text-[10px] text-zinc-500 font-mono">
+                                <span className="text-orange-500 font-bold">({comp.items_count || 0} items)</span>
+                              </span>
+                            </button>
+                          );
+                        })}
+                        {filteredCompanies.length === 0 && (
+                          <div className="py-6 text-center text-xs font-semibold text-zinc-400">No matching companies</div>
+                        )}
                       </div>
                     </div>
                   </DialogContent>
@@ -579,15 +822,14 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
               <table className="w-full text-left border-collapse min-w-[1000px]">
                 <thead className="sticky top-0 bg-white dark:bg-zinc-900 z-10 shadow-sm border-b border-zinc-200 dark:border-zinc-800">
                   <tr>
-                    <th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-orange-500 w-[25%]">Product Title</th>
-                    <th className="px-2 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-400 w-[8%]">Full</th>
-                    <th className="px-2 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-400 w-[8%]">Pcs</th>
-                    <th className="px-2 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-400 w-[8%]">B.Full</th>
-                    <th className="px-2 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-400 w-[8%]">B.Pcs</th>
+                    <th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-orange-500 w-[28%]">Product Title</th>
+                    <th className="px-2 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-400 w-[9%]">Full</th>
+                    <th className="px-2 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-400 w-[9%]">Pcs</th>
+                    <th className="px-2 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-400 w-[9%]">M.R.P</th>
                     <th className="px-2 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-400 w-[10%]">Rate</th>
-                    <th className="px-2 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-400 w-[8%]">Disc %</th>
+                    <th className="px-2 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-400 w-[9%]">Disc %</th>
                     <th className="px-2 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-400 w-[10%]">Net Rate</th>
-                    <th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-right text-zinc-900 dark:text-zinc-100 w-[10%]">Subtotal</th>
+                    <th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-right text-zinc-900 dark:text-zinc-100 w-[11%]">Subtotal</th>
                     <th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-500 w-[5%]">Act</th>
                   </tr>
                 </thead>
@@ -642,29 +884,8 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
                             className="h-8 bg-white dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 text-center text-xs focus-visible:ring-orange-500/50 font-mono text-zinc-900 dark:text-zinc-100"
                           />
                         </td>
-                        <td className="px-2 py-2">
-                          <Input 
-                            ref={setCellRef(item.id, "bonus_full")}
-                            type="number" 
-                            min="0"
-                            value={item.input_b_full || ''} 
-                            onFocus={() => selectRow(item)}
-                            onKeyDown={(e) => handleCellKeyDown(e, rowIndex, "bonus_full")}
-                            onChange={e => handleItemChange(item.id, 'input_b_full', e.target.value)}
-                            className="h-8 bg-white dark:bg-zinc-950 border-zinc-200/50 dark:border-zinc-800/50 text-center text-xs focus-visible:ring-zinc-400 dark:focus-visible:ring-zinc-600 font-mono text-zinc-700 dark:text-zinc-500"
-                          />
-                        </td>
-                        <td className="px-2 py-2">
-                          <Input 
-                            ref={setCellRef(item.id, "bonus_pcs")}
-                            type="number" 
-                            min="0"
-                            value={item.input_b_pcs || ''} 
-                            onFocus={() => selectRow(item)}
-                            onKeyDown={(e) => handleCellKeyDown(e, rowIndex, "bonus_pcs")}
-                            onChange={e => handleItemChange(item.id, 'input_b_pcs', e.target.value)}
-                            className="h-8 bg-white dark:bg-zinc-950 border-zinc-200/50 dark:border-zinc-800/50 text-center text-xs focus-visible:ring-zinc-400 dark:focus-visible:ring-zinc-600 font-mono text-zinc-700 dark:text-zinc-500"
-                          />
+                        <td className="px-2 py-2 text-center text-xs font-mono font-semibold text-zinc-700 dark:text-zinc-200">
+                          {Number(item.retail || 0).toFixed(2)}
                         </td>
                         <td className="px-2 py-2 text-center text-xs font-mono text-zinc-500 dark:text-zinc-300">
                           {Number(item.last_purchase_rate || 0).toFixed(2)}
@@ -701,7 +922,7 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
                   })}
                   {orderItems.length === 0 && (
                     <tr>
-                      <td colSpan={10} className="px-4 py-12 text-center text-zinc-700 dark:text-zinc-600 text-xs font-bold uppercase tracking-widest">
+                      <td colSpan={9} className="px-4 py-12 text-center text-zinc-700 dark:text-zinc-600 text-xs font-bold uppercase tracking-widest">
                         {isLoadingItems ? 'Loading items...' : `Select a ${selectionMode === 'supplier' ? 'supplier' : 'company'} and load items to begin`}
                       </td>
                     </tr>
@@ -726,15 +947,19 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
                   onClick={handleSaveOrder}
                   disabled={orderItems.length === 0 || isSaving}
                   size="sm" 
-                  className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black uppercase tracking-widest px-6"
+                  className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black uppercase tracking-widest px-5 gap-2"
                 >
-                  {isSaving ? 'Saving...' : 'Save'}
+                  <span>{isSaving ? 'Saving...' : 'Save'}</span>
+                  <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[9px] font-mono font-bold text-emerald-100 bg-black/20 rounded border border-white/20">
+                    F9
+                  </kbd>
                 </Button>
                 <Button 
+                  ref={selectItemBtnRef}
                   onClick={() => setIsItemManualDialogOpen(true)}
                   variant="outline"
                   size="sm" 
-                  className="h-8 border-orange-500/50 hover:bg-orange-500/10 text-orange-500 text-[10px] font-black uppercase tracking-widest gap-2"
+                  className="h-8 border-orange-500/50 hover:bg-orange-500/10 text-orange-500 text-[10px] font-black uppercase tracking-widest gap-2 focus-visible:ring-2 focus-visible:ring-orange-500/50"
                 >
                   <ListPlus size={14} />
                   Select Item (F2)
@@ -849,53 +1074,89 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
 
           {/* Success Dialog */}
           <Dialog open={showSuccessDialog} onOpenChange={setShowSuccessDialog}>
-            <DialogContent className="bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 sm:max-w-md">
+            <DialogContent className="bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 sm:max-w-lg">
               <DialogHeader>
                 <DialogTitle className="text-emerald-600 dark:text-emerald-500 font-black uppercase tracking-widest text-center text-lg">
                   Order Saved Successfully!
                 </DialogTitle>
               </DialogHeader>
-              <div className="flex flex-col items-center justify-center py-6 gap-6">
+              <div className="flex flex-col items-center justify-center py-5 gap-5">
                 <div className="w-16 h-16 bg-emerald-500/10 text-emerald-500 rounded-full flex items-center justify-center">
                   <Database size={32} />
                 </div>
-                <p className="text-center text-sm text-zinc-700">
-                  Your supplier order has been securely recorded. What would you like to do next?
+                <p className="text-center text-sm text-zinc-700 dark:text-zinc-300">
+                  {createdOrderId
+                    ? `Order #ORD-${String(createdOrderId).padStart(4, '0')} has been securely recorded. What would you like to do next?`
+                    : "Your supplier order has been securely recorded. What would you like to do next?"}
                 </p>
-                <div className="flex flex-col sm:flex-row w-full gap-2 mt-2">
-                  <Button 
-                    onClick={() => {
-                      resetAll();
-                      setShowSuccessDialog(false);
-                    }}
-                    className="flex-1 bg-zinc-100 dark:bg-[#222] hover:bg-zinc-200 dark:hover:bg-[#333] border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 uppercase font-black text-[10px] tracking-widest h-10"
-                  >
-                    Create New
-                  </Button>
-                  <Button 
+                <div className="flex flex-col w-full gap-2.5 mt-1">
+                  <Button
+                    autoFocus
                     onClick={() => {
                       if (createdOrderId) {
-                        window.open(`/admin/supplier-order/${createdOrderId}/print?format=big`, '_blank');
+                        setShowSuccessDialog(false);
+                        router.visit(`/admin/supplier-order/${createdOrderId}/show`);
                       }
                     }}
-                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white uppercase font-black text-[10px] tracking-widest h-10 flex items-center justify-center gap-1.5"
+                    disabled={!createdOrderId}
+                    className="w-full bg-orange-600 hover:bg-orange-700 text-white uppercase font-black text-[11px] tracking-widest h-10 flex items-center justify-center gap-2 shadow-sm"
                   >
-                    <FileText size={14} /> A4 Print
+                    <ExternalLink size={14} /> View Order Details
                   </Button>
-                  <Button 
+                  <div className="grid grid-cols-1 sm:grid-cols-3 w-full gap-2">
+                    <Button 
+                      onClick={() => {
+                        resetAll();
+                        setShowSuccessDialog(false);
+                        scheduleVisibleFocus([supplierTriggerRef, companyTriggerRef], { delayMs: 80 });
+                      }}
+                      className="bg-zinc-100 dark:bg-[#222] hover:bg-zinc-200 dark:hover:bg-[#333] border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 uppercase font-black text-[10px] tracking-widest h-10"
+                    >
+                      Create New
+                    </Button>
+                    <Button 
+                      onClick={() => {
+                        if (createdOrderId) {
+                          window.open(`/admin/supplier-order/${createdOrderId}/print?format=big`, '_blank');
+                        }
+                      }}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white uppercase font-black text-[10px] tracking-widest h-10 flex items-center justify-center gap-1.5"
+                    >
+                      <FileText size={14} /> A4 Print
+                    </Button>
+                    <Button 
+                      onClick={() => {
+                        if (createdOrderId) {
+                          window.open(`/admin/supplier-order/${createdOrderId}/print?format=small`, '_blank');
+                        }
+                      }}
+                      className="bg-sky-600 hover:bg-sky-700 text-white uppercase font-black text-[10px] tracking-widest h-10 flex items-center justify-center gap-1.5"
+                    >
+                      <Printer size={14} /> Thermal Print
+                    </Button>
+                  </div>
+                  <Button
                     onClick={() => {
                       if (createdOrderId) {
-                        window.open(`/admin/supplier-order/${createdOrderId}/print?format=small`, '_blank');
+                        setWaOpen(true);
                       }
                     }}
-                    className="flex-1 bg-purple-600 hover:bg-purple-700 text-white uppercase font-black text-[10px] tracking-widest h-10 flex items-center justify-center gap-1.5"
+                    disabled={!createdOrderId}
+                    className="w-full bg-[#128C7E] hover:bg-[#075E54] text-white uppercase font-black text-[11px] tracking-widest h-10 flex items-center justify-center gap-2 shadow-sm"
                   >
-                    <Printer size={14} /> Thermal Print
+                    <MessageCircle size={14} /> WhatsApp A4 Slip
                   </Button>
                 </div>
               </div>
             </DialogContent>
           </Dialog>
+
+          <WhatsAppSlipModal
+            open={waOpen}
+            onOpenChange={setWaOpen}
+            type="supplier_order"
+            recordId={createdOrderId}
+          />
 
           {/* Manual Item Selection Dialog */}
           <Dialog open={isItemManualDialogOpen} onOpenChange={setIsItemManualDialogOpen}>
@@ -958,22 +1219,23 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
                     <thead className="sticky top-0 bg-white dark:bg-zinc-900 z-10 border-b border-zinc-200 dark:border-zinc-800 shadow-sm">
                       <tr>
                         <th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-zinc-700 dark:text-zinc-500">Item Name</th>
-                        <th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-500 w-[15%]">Last Pur. Rate</th>
-                        <th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-500 w-[20%]">Available Qty</th>
-                        <th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-500 w-[15%]">Re-Order Lvl</th>
-                        <th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-500 w-[15%]">Action</th>
+                        <th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-500 w-[12%]">M.R.P</th>
+                        <th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-500 w-[14%]">Last Pur. Rate</th>
+                        <th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-500 w-[18%]">Available Qty</th>
+                        <th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-500 w-[14%]">Re-Order Lvl</th>
+                        <th className="px-4 py-3 text-[10px] font-black uppercase tracking-widest text-center text-zinc-700 dark:text-zinc-500 w-[14%]">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/50">
                       {isLoadingAllItems ? (
                         <tr>
-                          <td colSpan={5} className="px-4 py-12 text-center text-zinc-500 text-xs font-bold uppercase tracking-widest">
+                          <td colSpan={6} className="px-4 py-12 text-center text-zinc-500 text-xs font-bold uppercase tracking-widest">
                             <span className="animate-pulse">Loading items catalog...</span>
                           </td>
                         </tr>
                       ) : manualDialogFilteredItems.length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="px-4 py-12 text-center text-zinc-700 text-xs font-bold uppercase tracking-widest">
+                          <td colSpan={6} className="px-4 py-12 text-center text-zinc-700 text-xs font-bold uppercase tracking-widest">
                             No items match your company or search criteria
                           </td>
                         </tr>
@@ -987,6 +1249,9 @@ export default function SupplierOrder({ suppliers, companies }: Props) {
                                   <span className="text-xs font-bold text-zinc-900 dark:text-zinc-200">{item.title}</span>
                                   <span className="text-[9px] text-zinc-700 dark:text-zinc-600 font-mono mt-0.5">{item.code} • Pk: {item.packing_qty}</span>
                                 </div>
+                              </td>
+                              <td className="px-4 py-2.5 text-center text-xs font-mono font-semibold text-zinc-700 dark:text-zinc-300">
+                                Rs {Number(item.retail || 0).toFixed(2)}
                               </td>
                               <td className="px-4 py-2.5 text-center text-xs font-mono font-bold text-zinc-700 dark:text-zinc-300">
                                 Rs {Number(item.last_purchase_rate || 0).toFixed(2)}

@@ -11,7 +11,8 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
-import { Eye, Printer, FileText, PackageSearch } from "lucide-react";
+import { Eye, Printer, FileText, PackageSearch, MessageCircle } from "lucide-react";
+import { WhatsAppSlipModal } from "@/components/WhatsApp/WhatsAppSlipModal";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,6 +44,7 @@ interface ListProps {
 
 export default function SupplierOrdersList({ orders }: ListProps) {
   const [search, setSearch] = useState("");
+  const [waOrderId, setWaOrderId] = useState<number | null>(null);
   const { auth } = usePage<any>().props;
   const permissions: string[] = auth?.permissions || [];
   const roles: string[] = auth?.roles || [];
@@ -181,6 +183,19 @@ export default function SupplierOrdersList({ orders }: ListProps) {
                                   </TooltipTrigger>
                                   <TooltipContent side="top"><p className="text-[11px] font-bold">Thermal Print</p></TooltipContent>
                                 </Tooltip>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button 
+                                      onClick={() => setWaOrderId(order.id)}
+                                      size="icon" 
+                                      variant="ghost" 
+                                      className="h-8 w-8 text-[#128C7E] hover:text-[#075E54] hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                                    >
+                                      <MessageCircle size={16} />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent side="top"><p className="text-[11px] font-bold">WhatsApp A4 Slip</p></TooltipContent>
+                                </Tooltip>
                               </div>
                             </TooltipProvider>
                           </TableCell>
@@ -200,6 +215,12 @@ export default function SupplierOrdersList({ orders }: ListProps) {
 
           </div>
         </div>
+        <WhatsAppSlipModal
+          open={waOrderId !== null}
+          onOpenChange={(open) => { if (!open) setWaOrderId(null); }}
+          type="supplier_order"
+          recordId={waOrderId}
+        />
       </SidebarInset>
     </SidebarProvider>
   );

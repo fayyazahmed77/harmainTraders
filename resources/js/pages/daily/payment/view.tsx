@@ -8,9 +8,10 @@ import {
   ArrowLeft, Printer, Download, MapPin, Phone, Mail, Globe,
   Copy, Check, Building2, CreditCard, FileText, TrendingUp,
   Calendar, Hash, User, Banknote, ReceiptText, ChevronRight,
-  AlertCircle, CheckCircle2, XCircle, Clock, Minus
+  AlertCircle, CheckCircle2, XCircle, Clock, Minus, MessageCircle
 } from 'lucide-react';
 import { route } from 'ziggy-js';
+import { WhatsAppSlipModal } from "@/components/WhatsApp/WhatsAppSlipModal";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TYPES
@@ -762,6 +763,7 @@ export default function PaymentView({ payment, groupPayments, mode }: Props) {
   }, [flash, errors]);
   
   const rawPayment = payment || pageProps.payment;
+  const [waOpen, setWaOpen] = useState(false);
   const rawGroupPayments = groupPayments || pageProps.groupPayments || [rawPayment];
 
   const p = mapPayment(rawPayment);
@@ -858,6 +860,15 @@ export default function PaymentView({ payment, groupPayments, mode }: Props) {
 
               {/* Right: Action Buttons */}
               <div className="flex items-center gap-2">
+                {rawPayment?.id && (
+                  <button
+                    onClick={() => setWaOpen(true)}
+                    className="inline-flex items-center gap-1.5 bg-[#128C7E] hover:bg-[#075E54] text-white rounded-xl px-3.5 py-2 text-[12px] font-bold transition-colors shadow-sm"
+                  >
+                    <MessageCircle size={13} strokeWidth={2} />
+                    WhatsApp A4
+                  </button>
+                )}
                 <button
                   onClick={handlePrintA4}
                   className="inline-flex items-center gap-1.5 bg-white dark:bg-[#1e293b] border border-[#e2e8f0] dark:border-[#334155] rounded-xl px-3.5 py-2 text-[12px] font-semibold text-[#475569] dark:text-[#94a3b8] hover:bg-[#f8fafc] dark:hover:bg-[#334155] transition-colors"
@@ -889,6 +900,13 @@ export default function PaymentView({ payment, groupPayments, mode }: Props) {
           </div>
 
         </div>
+
+        <WhatsAppSlipModal
+          open={waOpen}
+          onOpenChange={setWaOpen}
+          type="payment"
+          recordId={rawPayment?.id}
+        />
       </SidebarInset>
     </SidebarProvider>
   );

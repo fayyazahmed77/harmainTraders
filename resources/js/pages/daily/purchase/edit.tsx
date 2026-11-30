@@ -1,10 +1,14 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
     SmartAccountDialog,
     SmartAccountTrigger,
     SmartAccount,
 } from "@/components/SmartAccountSelect";
 import { useInvoiceRowNavigation } from "@/hooks/useInvoiceRowNavigation";
+import {
+    scheduleVisibleFocus,
+    handleTabJump,
+} from "@/hooks/useAutoFocusFlow";
 import ReactSelect from "react-select";
 import { router, usePage } from "@inertiajs/react";
 import axios from "axios";
@@ -18,6 +22,7 @@ import { BreadcrumbItem } from "@/types";
 import { Trash2, Plus, ListRestart, RotateCcw, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Wallet, Save, ListOrdered, CheckCircle2, Printer, ArrowRight, MoreVertical, AlertTriangle, X, Check, Eye, Search, Box, PackageSearch, Receipt, TrendingDown } from "lucide-react";
 import { ItemSelectionDialog } from "./components/ItemSelectionDialog";
 import { PriceUpdateDialog } from "./components/PriceUpdateDialog";
+import { roundTradePrice } from "@/lib/format-utils";
 import { SuccessSummaryDialog } from "./components/SuccessSummaryDialog";
 import { PurchasePaymentDialog } from "./components/PurchasePaymentDialog";
 import { useAppearance } from "@/hooks/use-appearance";
@@ -333,11 +338,25 @@ export default function PurchaseEdit({
     }, [lastScrollY]);
 
     // Header / meta fields
+    const initialSupplier = React.useMemo(() => {
+        if (purchase?.supplier_id && accounts) {
+            return accounts.find(a => Number(a.id) === Number(purchase.supplier_id)) ?? null;
+        }
+        return null;
+    }, [purchase?.supplier_id, accounts]);
+
     const [open, setOpen] = React.useState(false)
     const [date, setDate] = React.useState<Date | undefined>(purchase?.date ? new Date(purchase.date) : new Date())
-    const [markupPercentage, setMarkupPercentage] = useState<string | number>(0);
-    const [creditLimit, setCreditLimit] = useState<number | "">("");
-    const [creditDays, setCreditDays] = useState<number>(0);
+    const [markupPercentage, setMarkupPercentage] = useState<string | number>(
+        () => initialSupplier?.account_category?.percentage ?? (purchase?.supplier as any)?.account_category?.percentage ?? 0
+    );
+    const [creditLimit, setCreditLimit] = useState<number | "">(() => {
+        const cl = initialSupplier?.credit_limit ?? (purchase?.supplier as any)?.credit_limit;
+        return typeof cl === "number" ? cl : cl ? Number(cl) : "";
+    });
+    const [creditDays, setCreditDays] = useState<number>(
+        () => initialSupplier?.aging_days ?? (purchase?.supplier as any)?.aging_days ?? 0
+    );
     const [invoiceNo, setInvoiceNo] = useState<string>(purchase?.invoice ?? nextInvoiceNo);
     const [salesman, setSalesman] = useState<number | null>(purchase?.salesman_id ?? null);
     const [cashCredit, setCashCredit] = useState<string>(purchase?.cash_credit ?? "CREDIT");
@@ -699,6 +718,7 @@ export default function PurchaseEdit({
         setCellRef,
         selectRow,
         handleCellKeyDown,
+        focusRowAtIndex,
     } = useInvoiceRowNavigation({
         rows: rowsWithComputed,
         isModalOpen:
@@ -711,6 +731,23 @@ export default function PurchaseEdit({
             if (row.item_id) handleProductFocus(row.item_id);
         },
     });
+
+    const desktopAccountTriggerRef = useRef<HTMLButtonElement>(null);
+    const mobileAccountTriggerRef = useRef<HTMLButtonElement>(null);
+    const desktopFirstItemBtnRef = useRef<HTMLButtonElement>(null);
+
+    // Edit page auto-focus: focus first item row's Full qty input on load
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            if (rowsWithComputed.some((r) => r.item_id !== null)) {
+                focusRowAtIndex(0, "full");
+            } else {
+                scheduleVisibleFocus([desktopFirstItemBtnRef, desktopAccountTriggerRef, mobileAccountTriggerRef], { delayMs: 0 });
+            }
+        }, 80);
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     // ───────────────────────────────────────────
     // Totals & Invoice summary
@@ -920,8 +957,9 @@ export default function PurchaseEdit({
 
             const netRate = Number((toNumber(r.rate) * (1 - toNumber(r.discPercent) / 100)).toFixed(2));
             const mPercent = toNumber(markupPercentage);
-            const mAmount = Number((netRate * (mPercent / 100)).toFixed(2));
-            const newTP = Number((netRate + mAmount).toFixed(2));
+            const rawMarkup = (netRate * mPercent) / 100;
+            const mAmount = Number(rawMarkup.toFixed(2));
+            const newTP = roundTradePrice(netRate + rawMarkup);
             const currentTP = toNumber(item.trade_price);
 
             // If calculated TP (from Net Rate + markup) differs from current item TP
@@ -998,9 +1036,11 @@ export default function PurchaseEdit({
                             <div className="mt-3">
                                 <label className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest block mb-1">Supplier Party</label>
                                 <SmartAccountTrigger
+                                    ref={mobileAccountTriggerRef}
                                     value={selectedAccountInfo}
                                     onClick={() => setAccountDialogOpen(true)}
                                     onClear={() => handleSelectSupplier(null)}
+                                    onKeyDown={(e) => handleTabJump(e, [desktopFirstItemBtnRef])}
                                     placeholder="Tap to Select Supplier"
                                     className="w-full h-11 border-gray-200 dark:border-gray-800 bg-white/50 dark:bg-black/20 text-sm font-bold rounded-xl"
                                 />
@@ -1076,9 +1116,20 @@ export default function PurchaseEdit({
                             {/* Account Select */}
                             <FieldWrapper label="Select Supplier" className="flex-1 min-w-[160px]">
                                 <SmartAccountTrigger
+                                    ref={desktopAccountTriggerRef}
                                     value={selectedAccountInfo}
                                     onClick={() => setAccountDialogOpen(true)}
                                     onClear={() => handleSelectSupplier(null)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+                                            if (rowsWithComputed.some((r) => r.item_id !== null)) {
+                                                e.preventDefault();
+                                                focusRowAtIndex(0, "full");
+                                            } else {
+                                                handleTabJump(e, [desktopFirstItemBtnRef]);
+                                            }
+                                        }
+                                    }}
                                     placeholder="Select Supplier..."
                                     className="w-full h-10 border-slate-200 hover:border-sky-300 focus:border-sky-500 transition-colors bg-white dark:bg-zinc-900"
                                 />
@@ -1405,8 +1456,9 @@ export default function PurchaseEdit({
                                                                     <div className="col-span-3 h-8 flex items-center">
                                                                         {row.item_id ? (
                                                                             <button
+                                                                                ref={rowIndex === 0 ? desktopFirstItemBtnRef : undefined}
                                                                                 onClick={() => { setActiveRowId(row.id); setItemDialogOpen(true); }}
-                                                                                className="flex flex-col text-left group/item w-full transition-all hover:translate-x-1"
+                                                                                className="flex flex-col text-left group/item w-full transition-all hover:translate-x-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50"
                                                                             >
                                                                                 <div className="flex items-center gap-1.5 min-w-0 w-full">
                                                                                     <span className="text-xs font-black uppercase tracking-tighter truncate dark:text-zinc-100 group-hover/item:text-orange-500 transition-colors">
@@ -1424,8 +1476,9 @@ export default function PurchaseEdit({
                                                                             </button>
                                                                         ) : (
                                                                             <Button
+                                                                                ref={rowIndex === 0 ? desktopFirstItemBtnRef : undefined}
                                                                                 variant="ghost"
-                                                                                className="w-full h-8 px-2 text-[10px] font-black uppercase justify-start rounded-md border-dashed border-zinc-200 dark:border-zinc-800 hover:border-orange-50 dark:hover:bg-orange-950/20 transition-all group-hover:border-orange-200 text-zinc-400"
+                                                                                className="w-full h-8 px-2 text-[10px] font-black uppercase justify-start rounded-md border-dashed border-zinc-200 dark:border-zinc-800 hover:border-orange-50 dark:hover:bg-orange-950/20 focus-visible:ring-2 focus-visible:ring-orange-500/50 focus-visible:border-orange-500 transition-all group-hover:border-orange-200 text-zinc-400"
                                                                                 onClick={() => { setActiveRowId(row.id); setItemDialogOpen(true); }}
                                                                                 disabled={!accountType}
                                                                             >
@@ -2057,6 +2110,13 @@ export default function PurchaseEdit({
                     context="purchase"
                     selectedAccountId={accountType?.value || null}
                     onSelect={(acc) => handleSelectSupplier(acc)}
+                    onAfterSelect={() => {
+                        if (rowsWithComputed.some((r) => r.item_id !== null)) {
+                            setTimeout(() => focusRowAtIndex(0, "full"), 40);
+                        } else {
+                            scheduleVisibleFocus([desktopFirstItemBtnRef]);
+                        }
+                    }}
                     f1Disabled={itemDialogOpen || showPaymentDialog || showPriceDialog || showSuccessDialog}
                 />
 

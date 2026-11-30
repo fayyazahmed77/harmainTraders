@@ -2,6 +2,7 @@
 
 @section('content')
 @php
+    $fmtPct = fn($v) => (abs((float)$v) < 0.005 ? '0%' : rtrim(rtrim(number_format((float)$v, 2, '.', ''), '0'), '.') . '%');
     $invoices = collect($data)->groupBy('sale_id');
 @endphp
 
@@ -44,12 +45,15 @@
                     <th style="width: 20px; border: 1px solid #000;" class="text-center">QP</th>
                     <th style="width: 35px; border: 1px solid #000;" class="text-right">Rate</th>
                     <th style="width: 20px; border: 1px solid #000;" class="text-center">BF</th>
-                    <th style="width: 30px; border: 1px solid #000;" class="text-right">Disc</th>
+                    <th style="width: 30px; border: 1px solid #000;" class="text-right">Disc %</th>
                     <th style="width: 50px; border: 1px solid #000;" class="text-right">Amount</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach($items as $idx => $item)
+                    @php
+                        $discPct = $item['disc_percent'] ?? ($item['amount'] > 0 ? ($item['disc_1'] / $item['amount']) * 100 : 0);
+                    @endphp
                     <tr>
                         <td style="font-size: 7px; text-align: center; border: 1px solid #eee;">{{ $idx + 1 }}</td>
                         <td style="font-size: 8px; font-weight: bold; text-transform: uppercase; padding: 2px; border: 1px solid #eee;">{{ $item['item_name'] }}</td>
@@ -58,7 +62,7 @@
                         <td style="font-size: 7px; text-align: center; border: 1px solid #eee;">{{ (int)$item['qty_pcs'] }}</td>
                         <td style="font-size: 7px; text-align: right; border: 1px solid #eee;">{{ number_format($item['rate'], 1) }}</td>
                         <td style="font-size: 7px; text-align: center; border: 1px solid #eee;">{{ (int)$item['bonus_full'] }}</td>
-                        <td style="font-size: 7px; text-align: right; border: 1px solid #eee;">{{ number_format($item['disc_1'], 1) }}</td>
+                        <td style="font-size: 7px; text-align: right; border: 1px solid #eee;">{{ $fmtPct($discPct) }}</td>
                         <td style="font-size: 8px; font-weight: 900; text-align: right; border: 1px solid #eee;">{{ number_format($item['amount'], 2) }}</td>
                     </tr>
                 @endforeach

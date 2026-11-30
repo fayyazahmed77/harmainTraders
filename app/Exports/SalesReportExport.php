@@ -20,13 +20,15 @@ class SalesReportExport implements FromView, ShouldAutoSize, WithStyles, WithCol
     protected $type;
     protected $params;
     protected $title;
+    protected $activeFilters;
 
-    public function __construct($data, $type, $params = [], $title = '')
+    public function __construct($data, $type, $params = [], $title = '', $activeFilters = [])
     {
         $this->data = $data;
         $this->type = $type;
         $this->params = $params;
         $this->title = $title;
+        $this->activeFilters = $activeFilters;
     }
 
     public function view(): View
@@ -39,6 +41,7 @@ class SalesReportExport implements FromView, ShouldAutoSize, WithStyles, WithCol
         return view($viewPath, [
             'data' => $this->data,
             'params' => $this->params,
+            'activeFilters' => $this->activeFilters,
             'type' => $this->type,
             'title' => $this->title,
             'logo_base64' => null,
@@ -109,14 +112,12 @@ class SalesReportExport implements FromView, ShouldAutoSize, WithStyles, WithCol
             case 'details_wise':
                 return [
                     'F' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-                    'G' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
                     'H' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
                     'I' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
                 ];
             case 'detail':
                 return [
                     'H' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-                    'I' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
                     'J' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
                 ];
             case 'company':
@@ -135,7 +136,6 @@ class SalesReportExport implements FromView, ShouldAutoSize, WithStyles, WithCol
             case 'salesman':
                 return [
                     'C' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-                    'D' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
                     'E' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
                     'F' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
                 ];

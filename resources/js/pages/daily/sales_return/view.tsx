@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { SiteHeader } from "@/components/site-header";
@@ -13,8 +13,10 @@ import {
     Calendar,
     User,
     Building,
-    MoreVertical
+    MoreVertical,
+    MessageCircle
 } from "lucide-react";
+import { WhatsAppSlipModal } from "@/components/WhatsApp/WhatsAppSlipModal";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -76,6 +78,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function View({ returnData }: Props) {
+    const [waOpen, setWaOpen] = useState(false);
     const fmt = (amount: number) =>
         new Intl.NumberFormat("en-PK", { style: "currency", currency: "PKR", minimumFractionDigits: 2 })
             .format(amount).replace("PKR", "").trim();
@@ -151,12 +154,19 @@ export default function View({ returnData }: Props) {
                                         <DropdownMenuItem onClick={() => window.open(`/sales-return/${returnData.id}/pdf`, "_blank")} className="cursor-pointer gap-2.5 text-xs font-bold py-2.5">
                                             <PrinterIcon className="h-4 w-4 text-zinc-700 dark:text-zinc-300" /> Print Credit Note
                                         </DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => setWaOpen(true)} className="cursor-pointer gap-2.5 text-xs font-bold py-2.5 text-emerald-700 dark:text-emerald-400">
+                                            <MessageCircle className="h-4 w-4 text-[#128C7E]" /> WhatsApp A4 Slip
+                                        </DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                             </div>
 
                             {/* Laptop compact */}
                             <div className="hidden md:flex lg:hidden items-center gap-1.5">
+                                <Button onClick={() => setWaOpen(true)}
+                                    className="h-8 px-2.5 text-[11px] font-bold rounded-lg bg-[#128C7E] hover:bg-[#075E54] text-white transition-all shadow-sm flex items-center gap-1.5">
+                                    <MessageCircle className="h-3.5 w-3.5" /> WhatsApp A4
+                                </Button>
                                 <Button variant="outline" onClick={() => window.open(`/sales-return/${returnData.id}/pdf?format=small`, "_blank")}
                                     className="h-8 px-2.5 text-[11px] font-bold rounded-lg border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/80 transition-all shadow-sm flex items-center gap-1.5">
                                     <PrinterIcon className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300" /> Thermal Print
@@ -169,6 +179,10 @@ export default function View({ returnData }: Props) {
 
                             {/* Desktop full */}
                             <div className="hidden lg:flex items-center gap-2">
+                                <Button onClick={() => setWaOpen(true)}
+                                    className="h-10 px-4 text-xs font-bold rounded-xl bg-[#128C7E] hover:bg-[#075E54] text-white transition-all shadow-sm flex items-center gap-2">
+                                    <MessageCircle className="h-4 w-4" /> WhatsApp A4
+                                </Button>
                                 <Button variant="outline" onClick={() => window.open(`/sales-return/${returnData.id}/pdf?format=small`, "_blank")}
                                     className="h-10 px-4 text-xs font-bold rounded-xl border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/80 transition-all shadow-sm flex items-center gap-2">
                                     <PrinterIcon className="h-4 w-4 text-zinc-700 dark:text-zinc-300" /> Thermal Print
@@ -388,6 +402,13 @@ export default function View({ returnData }: Props) {
                     </div>
 
                 </div>
+
+                <WhatsAppSlipModal
+                    open={waOpen}
+                    onOpenChange={setWaOpen}
+                    type="sales_return"
+                    recordId={returnData.id}
+                />
             </SidebarInset>
         </SidebarProvider>
     );

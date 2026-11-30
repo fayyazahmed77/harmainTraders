@@ -560,7 +560,7 @@ class PurchaseController extends Controller implements HasMiddleware
                         );
                         if ($netRate > 0) {
                             $newTradePrice = $netRate + ($netRate * $percentage / 100);
-                            $item->trade_price = round($newTradePrice, 2);
+                            $item->trade_price = $this->roundTradePrice($newTradePrice);
                         }
                     }
 
@@ -623,7 +623,7 @@ class PurchaseController extends Controller implements HasMiddleware
     //edit
     public function edit($id)
     {
-        $purchase = Purchase::with('supplier', 'salesman', 'items')->findOrFail($id);
+        $purchase = Purchase::with('supplier.accountCategory', 'salesman', 'items')->findOrFail($id);
 
         // Load ONLY Instant Checkout splits belonging to this specific purchase (never independent advance vouchers!)
         $purchase->splits = AdvanceAllocationService::getCheckoutSplitsForBill(Purchase::class, $purchase->id, (string) $purchase->invoice);
@@ -1026,7 +1026,7 @@ class PurchaseController extends Controller implements HasMiddleware
                         );
                         if ($netRate > 0) {
                             $newTradePrice = $netRate + ($netRate * $percentage / 100);
-                            $item->trade_price = round($newTradePrice, 2);
+                            $item->trade_price = $this->roundTradePrice($newTradePrice);
                             $item->save();
                         }
                     }
@@ -1347,5 +1347,29 @@ class PurchaseController extends Controller implements HasMiddleware
         }
 
         return $prefix . str_pad($nextNum, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Round trade price using business half-rupee ceiling rule:
+     * - .00 -> exact whole number
+     * - .01 to .49 -> .50
+     * - .50 to .99 -> next whole number (+1)
+     */
+    private function roundTradePrice(float $price): float
+    {
+        if (!is_finite($price) || $price <= 0) {
+            return 0.0;
+        }
+        $cents = (int) round($price * 100);
+        $whole = intdiv($cents, 100);
+        $frac = $cents % 100;
+
+        if ($frac === 0) {
+            return (float) $whole;
+        }
+        if ($frac <= 49) {
+            return $whole + 0.5;
+        }
+        return (float) ($whole + 1);
     }
 }

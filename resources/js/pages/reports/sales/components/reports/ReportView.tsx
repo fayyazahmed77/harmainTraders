@@ -331,16 +331,34 @@ export function ReportView({
         });
     }, [data, sortBy]);
 
+    const isInvoiceBasedReport = ['invoice_details', 'detail', 'bill', 'details_wise'].includes(reportId);
+
+    const recordCount = useMemo(() => {
+        if (reportId === 'invoice_details') {
+            return new Set(data.map((r) => r.sale_id ?? r.inv_no).filter(Boolean)).size;
+        }
+        if (reportId === 'detail') {
+            return new Set(data.map((r) => r.invoice).filter(Boolean)).size;
+        }
+        if (reportId === 'bill') {
+            return new Set(data.map((r) => r.id ?? r.invoice).filter(Boolean)).size;
+        }
+        if (reportId === 'details_wise') {
+            return data.reduce((sum, r) => sum + (Number(r.bill_count) || 0), 0);
+        }
+        return data.length;
+    }, [data, reportId]);
+
     // [ANIMATION] Count-up values
     const animatedTotalSales = useCountUp(totals.amount, 1200, 300);
-    const animatedPoints = useCountUp(data.length, 1000, 100);
-    const animatedAvg = useCountUp(data.length > 0 ? totals.amount / data.length : 0, 1200, 450);
+    const animatedPoints = useCountUp(recordCount, 1000, 100);
+    const animatedAvg = useCountUp(recordCount > 0 ? totals.amount / recordCount : 0, 1200, 450);
 
     const stats = [
         { label: 'Total Sales', value: animatedTotalSales, icon: DollarSign, color: 'text-indigo-600', bg: 'bg-indigo-600/10', isCurrency: true },
-        { label: 'Analytic points', value: Math.floor(animatedPoints), icon: List, color: 'text-blue-600', bg: 'bg-blue-600/10', isCurrency: false },
+        { label: isInvoiceBasedReport ? 'Total Invoices' : 'Analytic points', value: Math.round(animatedPoints), icon: List, color: 'text-blue-600', bg: 'bg-blue-600/10', isCurrency: false },
         { label: 'Active Matrix', value: activeReport.title, icon: BarChart3, color: 'text-emerald-600', bg: 'bg-emerald-600/10', isCurrency: false, isStatic: true },
-        { label: 'Avg / Point', value: animatedAvg, icon: TrendingUp, color: 'text-amber-600', bg: 'bg-amber-600/10', isCurrency: true },
+        { label: isInvoiceBasedReport ? 'Avg / Invoice' : 'Avg / Point', value: animatedAvg, icon: TrendingUp, color: 'text-amber-600', bg: 'bg-amber-600/10', isCurrency: true },
     ];
 
     const criteria = `${params.fromDate} TO ${params.toDate} | DIMENSION: ${activeReport.title}`;

@@ -23,9 +23,9 @@
         }
 
         .receipt-wrapper {
-            width: 64mm;
+            width: 72mm;
             margin: 0 auto;
-            padding-right: 3mm;
+            padding-right: 1mm;
         }
 
         .text-center {
@@ -101,14 +101,24 @@
         .items-table th {
             border-bottom: 1px solid #000;
             padding: 2px 0;
-            font-size: 9px;
+            font-size: 8px;
             text-align: left;
         }
 
         .items-table td {
-            padding: 2px 0;
-            font-size: 9px;
+            padding: 3px 0;
+            font-size: 8px;
             vertical-align: top;
+        }
+
+        .items-table tbody tr.item-row td {
+            padding-top: 3px;
+            padding-bottom: 18px;
+            border-bottom: 1px dashed #666;
+        }
+
+        .items-table tbody tr.item-row:last-child td {
+            border-bottom: none;
         }
 
         .border-top {
@@ -207,26 +217,30 @@
         <table class="items-table">
             <thead>
                 <tr>
-                    <th style="width: 8%; text-align: center;">F</th>
-                    <th style="width: 8%; text-align: center; border-left: 1px solid #000;">P</th>
-                    <th style="width: 45%;">Item(s)</th>
-                    <th style="width: 17%; text-align: right; border-left: 1px solid #000; padding-right: 1mm;">Rate</th>
-                    <th style="width: 22%; text-align: right; border-left: 1px solid #000; padding-right: 1mm;">Amount</th>
+                    <th style="width: 6%; text-align: center;">F</th>
+                    <th style="width: 6%; text-align: center; border-left: 1px solid #000;">P</th>
+                    <th style="width: 31%; padding-left: 1mm;">Item(s)</th>
+                    <th style="width: 12%; text-align: right; border-left: 1px solid #000; padding-right: 0.6mm;">M.R.P</th>
+                    <th style="width: 13%; text-align: right; border-left: 1px solid #000; padding-right: 0.6mm;">Rate</th>
+                    <th style="width: 12%; text-align: right; border-left: 1px solid #000; padding-right: 0.6mm;">Disc %</th>
+                    <th style="width: 20%; text-align: right; border-left: 1px solid #000; padding-right: 0.6mm;">Amount</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach($order->items as $item)
-                <tr>
+                <tr class="item-row">
                     <td class="text-center">{{ (int)$item->qty_full }}</td>
                     <td class="text-center" style="border-left: 1px solid #000;">{{ (int)$item->qty_pcs }}</td>
-                    <td>{{ $item->item->title ?? 'Unknown Item' }}</td>
-                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ $fmtNum($item->net_rate) }}</td>
-                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ $fmtNum($item->subtotal) }}</td>
+                    <td style="padding-left: 1mm;">{{ $item->item->title ?? 'Unknown Item' }}</td>
+                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 0.6mm;">{{ $fmtNum($item->item->retail ?? 0) }}</td>
+                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 0.6mm;">{{ $fmtNum($item->rate ?? $item->net_rate) }}</td>
+                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 0.6mm;">{{ (float)($item->discount_percent ?? 0) > 0 ? $fmtNum($item->discount_percent) . '%' : '0%' }}</td>
+                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 0.6mm;">{{ $fmtNum($item->subtotal) }}</td>
                 </tr>
                 @endforeach
                 @if($order->items->isEmpty())
                 <tr>
-                    <td colspan="5" class="text-center">No items found.</td>
+                    <td colspan="7" class="text-center">No items found.</td>
                 </tr>
                 @endif
             </tbody>
@@ -262,13 +276,13 @@
         <div class="footer-text text-center">
             <div style="border-top: 1px dashed #000; margin: 6px 0;"></div>
             <div style="font-size: 9px; color: #000; margin-bottom: 2px;">
-                Phone: {{ $firm->phone ?? '' }} &nbsp;&middot;&nbsp; Email: {{ $firm->email ?? '' }}
+                Phone: {{ $firm->phone ?? '' }} 
             </div>
             <div style="font-size: 9px; font-weight: bold; color: #000;">
                 Thank you for choosing {{ $firm->name ?? 'us' }}.
             </div>
             <div style="font-size: 7.5px; color: #0a0a0aff; margin-top: 4px; letter-spacing: 0.3px;">
-                Design &amp; Develop by <strong>Aishtycoons</strong> <span style="font-family: DejaVu Sans, serif; font-size: 10px;">&#9829;</span>
+                Design &amp; Develop by <strong>AISH TYCOONS</strong> <span style="font-family: DejaVu Sans, serif; font-size: 10px;">&#9829;</span>
             </div>
         </div>
     </div>

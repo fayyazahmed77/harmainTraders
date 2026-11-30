@@ -384,9 +384,9 @@ export const ItemRegistryDialog: React.FC<ItemRegistryDialogProps> = ({
                 if (hasLoosePcs && pcsInputRef.current) {
                     pcsInputRef.current.focus();
                     pcsInputRef.current.select();
-                } else if (discountInputRef.current) {
-                    discountInputRef.current.focus();
-                    discountInputRef.current.select();
+                } else if (rateInputRef.current) {
+                    rateInputRef.current.focus();
+                    rateInputRef.current.select();
                 }
             }
         }
@@ -406,9 +406,9 @@ export const ItemRegistryDialog: React.FC<ItemRegistryDialogProps> = ({
                 fullInputRef.current?.focus();
                 fullInputRef.current?.select();
             } else {
-                if (discountInputRef.current) {
-                    discountInputRef.current.focus();
-                    discountInputRef.current.select();
+                if (rateInputRef.current) {
+                    rateInputRef.current.focus();
+                    rateInputRef.current.select();
                 }
             }
         }
@@ -475,12 +475,12 @@ export const ItemRegistryDialog: React.FC<ItemRegistryDialogProps> = ({
         } else if (e.key === 'Tab') {
             e.preventDefault();
             if (e.shiftKey) {
-                if (hasLoosePcs && bPcsInputRef.current) {
-                    bPcsInputRef.current.focus();
-                    bPcsInputRef.current.select();
-                } else if (bFullInputRef.current) {
-                    bFullInputRef.current.focus();
-                    bFullInputRef.current.select();
+                if (hasLoosePcs && pcsInputRef.current) {
+                    pcsInputRef.current.focus();
+                    pcsInputRef.current.select();
+                } else {
+                    fullInputRef.current?.focus();
+                    fullInputRef.current?.select();
                 }
             } else {
                 discountInputRef.current?.focus();

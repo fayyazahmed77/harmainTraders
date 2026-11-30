@@ -1,10 +1,14 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   SmartAccountDialog,
   SmartAccountTrigger,
   SmartAccount,
 } from "@/components/SmartAccountSelect";
 import { useInvoiceRowNavigation } from "@/hooks/useInvoiceRowNavigation";
+import {
+  scheduleVisibleFocus,
+  handleTabJump,
+} from "@/hooks/useAutoFocusFlow";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 import { router } from "@inertiajs/react";
@@ -724,6 +728,7 @@ export default function SalesEditPage({ sale, items, accounts, salemans, payment
     setCellRef,
     selectRow,
     handleCellKeyDown,
+    focusRowAtIndex,
   } = useInvoiceRowNavigation({
     rows: rowsWithComputed,
     isModalOpen:
@@ -737,6 +742,23 @@ export default function SalesEditPage({ sale, items, accounts, salemans, payment
       if (row.item_id) setSelectedItemId(row.item_id);
     },
   });
+
+  const desktopAccountTriggerRef = useRef<HTMLButtonElement>(null);
+  const mobileAccountTriggerRef = useRef<HTMLButtonElement>(null);
+  const desktopFirstItemBtnRef = useRef<HTMLButtonElement>(null);
+
+  // Edit page auto-focus: focus first item row's Full qty input on load (fallback to account trigger)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (rowsWithComputed.some((r) => r.item_id !== null)) {
+        focusRowAtIndex(0, "full");
+      } else {
+        scheduleVisibleFocus([desktopFirstItemBtnRef, desktopAccountTriggerRef, mobileAccountTriggerRef], { delayMs: 0 });
+      }
+    }, 80);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const totals = useMemo(() => {
     let gross = 0;
@@ -1016,9 +1038,11 @@ export default function SalesEditPage({ sale, items, accounts, salemans, payment
 
                   <FieldWrapper label="Select Account" className="w-full">
                     <SmartAccountTrigger
+                      ref={mobileAccountTriggerRef}
                       value={selectedAccountInfo}
                       onClick={() => setAccountDialogOpen(true)}
                       onClear={() => handleSelectAccount(null)}
+                      onKeyDown={(e) => handleTabJump(e, [desktopFirstItemBtnRef])}
                       placeholder="Select Customer..."
                       className="w-full h-10 bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800"
                     />
@@ -1135,9 +1159,20 @@ export default function SalesEditPage({ sale, items, accounts, salemans, payment
 
                   <TechLabel label="Select Account" icon={Search} className="space-y-1.5 flex-1 min-w-[170px] xl:min-w-[200px]">
                     <SmartAccountTrigger
+                      ref={desktopAccountTriggerRef}
                       value={selectedAccountInfo}
                       onClick={() => setAccountDialogOpen(true)}
                       onClear={() => handleSelectAccount(null)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+                          if (rowsWithComputed.some((r) => r.item_id !== null)) {
+                            e.preventDefault();
+                            focusRowAtIndex(0, "full");
+                          } else {
+                            handleTabJump(e, [desktopFirstItemBtnRef]);
+                          }
+                        }
+                      }}
                       placeholder="Identify Customer..."
                       className="w-full bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 h-9 text-xs font-bold uppercase"
                     />
@@ -1338,8 +1373,9 @@ export default function SalesEditPage({ sale, items, accounts, salemans, payment
                                 <div className="col-span-4">
                                   {row.item_id ? (
                                     <button
+                                      ref={rowIndex === 0 ? desktopFirstItemBtnRef : undefined}
                                       onClick={() => { setActiveRowId(row.id); setItemDialogOpen(true); }}
-                                      className="flex flex-col text-left group/item w-full"
+                                      className="flex flex-col text-left group/item w-full rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50"
                                     >
                                       <div className="flex items-center gap-1.5 flex-wrap">
                                         <span className={cn(
@@ -1387,8 +1423,9 @@ export default function SalesEditPage({ sale, items, accounts, salemans, payment
                                     </button>
                                   ) : (
                                     <Button
+                                      ref={rowIndex === 0 ? desktopFirstItemBtnRef : undefined}
                                       variant="outline"
-                                      className={`w-full h-8 text-[10px] font-black uppercase justify-start ${PREMIUM_ROUNDING_MD} border-dashed border-zinc-300 dark:border-zinc-700 hover:border-orange-500 transition-colors group-hover:border-orange-200`}
+                                      className={`w-full h-8 text-[10px] font-black uppercase justify-start ${PREMIUM_ROUNDING_MD} border-dashed border-zinc-300 dark:border-zinc-700 hover:border-orange-500 focus-visible:ring-2 focus-visible:ring-orange-500/50 focus-visible:border-orange-500 transition-colors group-hover:border-orange-200`}
                                       onClick={() => { setActiveRowId(row.id); setItemDialogOpen(true); }}
                                       disabled={!accountType}
                                     >
@@ -1991,6 +2028,13 @@ export default function SalesEditPage({ sale, items, accounts, salemans, payment
               context="sale"
               selectedAccountId={accountType?.value || null}
               onSelect={(acc) => handleSelectAccount(acc)}
+              onAfterSelect={() => {
+                if (rowsWithComputed.some((r) => r.item_id !== null)) {
+                  setTimeout(() => focusRowAtIndex(0, "full"), 40);
+                } else {
+                  scheduleVisibleFocus([desktopFirstItemBtnRef]);
+                }
+              }}
               f1Disabled={itemDialogOpen || checkoutDialogOpen || showStockWarning || showLossWarning || showSuccessDialog}
             />
 

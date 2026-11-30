@@ -6,8 +6,10 @@ import {
   Eye, 
   Plus, 
   Layout, 
-  Receipt 
+  Receipt,
+  MessageCircle 
 } from "lucide-react";
+import { WhatsAppSlipModal } from "@/components/WhatsApp/WhatsAppSlipModal";
 import {
   Dialog,
   DialogContent,
@@ -45,6 +47,7 @@ export const SuccessDialog: React.FC<SuccessDialogProps> = ({
   type = 'create'
 }) => {
   const iframeRef = React.useRef<HTMLIFrameElement | null>(null);
+  const [waOpen, setWaOpen] = React.useState(false);
 
   React.useEffect(() => {
     return () => {
@@ -86,6 +89,7 @@ export const SuccessDialog: React.FC<SuccessDialogProps> = ({
   };
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[420px] p-0 overflow-hidden border-none shadow-2xl bg-[#0A0B10] rounded-[2rem]">
         {/* Header Section */}
@@ -197,9 +201,24 @@ export const SuccessDialog: React.FC<SuccessDialogProps> = ({
                     </>
                  )}
               </Button>
+              <Button 
+                onClick={() => setWaOpen(true)}
+                className="col-span-2 h-12 rounded-2xl bg-[#128C7E] hover:bg-[#075E54] text-white font-black uppercase text-[10px] tracking-widest gap-2.5 shadow-lg shadow-emerald-900/30 active:scale-[0.99] transition-all"
+              >
+                 <MessageCircle size={18} />
+                 WhatsApp A4 Slip
+              </Button>
            </div>
         </div>
       </DialogContent>
     </Dialog>
+
+    <WhatsAppSlipModal
+      open={waOpen}
+      onOpenChange={setWaOpen}
+      type="purchase_return"
+      recordId={saleId}
+    />
+    </>
   );
 };

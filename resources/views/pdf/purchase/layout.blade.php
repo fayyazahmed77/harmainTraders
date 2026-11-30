@@ -144,11 +144,46 @@ if ($logo_path) {
             padding: 4px 10px;
         }
         .criteria-row {
-            margin-bottom: 10px;
+            margin-bottom: 6px;
             font-size: 9px;
             font-weight: bold;
             color: #475569;
             text-align: center;
+        }
+        .active-filters-bar {
+            margin: 6px 0 2px 0;
+            padding: 5px 8px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-left: 3px solid #0f172a;
+            font-size: 8px;
+            line-height: 1.6;
+            text-align: left;
+        }
+        .filter-bar-title {
+            font-weight: 900;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-right: 6px;
+        }
+        .filter-pill {
+            display: inline-block;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            padding: 1px 6px;
+            margin: 1px 4px 1px 0;
+            border-radius: 2px;
+        }
+        .filter-pill-label {
+            font-weight: bold;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+        .filter-pill-value {
+            font-weight: 900;
+            color: #0f172a;
+            text-transform: uppercase;
         }
     </style>
 </head>
@@ -168,6 +203,17 @@ if ($logo_path) {
             <div class="criteria-row uppercase">
                 {{ \Carbon\Carbon::parse($params['fromDate'])->format('d M Y') }} TO {{ \Carbon\Carbon::parse($params['toDate'])->format('d M Y') }}
             </div>
+            @if(!empty($activeFilters))
+                <div class="active-filters-bar">
+                    <span class="filter-bar-title">Filters:</span>
+                    @foreach($activeFilters as $filter)
+                        <span class="filter-pill">
+                            <span class="filter-pill-label">{{ $filter['label'] }}:</span>
+                            <span class="filter-pill-value">{{ $filter['value'] }}</span>
+                        </span>
+                    @endforeach
+                </div>
+            @endif
         </div>
     </div>
 

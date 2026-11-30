@@ -475,8 +475,10 @@
                 <div class="amount-words" style="font-size: 11px; font-weight: 700; color: #000000; font-style: italic; margin-top: 4px; line-height: 1.3;">
                     @if($payment->amount_in_words)
                         {{ $payment->amount_in_words }}
-                    @else
+                    @elseif(class_exists(\NumberFormatter::class))
                         {{ \NumberFormatter::create('en', \NumberFormatter::SPELLOUT)->format($totalAmount) }} rupees only
+                    @else
+                        PKR {{ $fmtNum($totalAmount) }} only
                     @endif
                 </div>
                 @if($totalDiscount > 0)

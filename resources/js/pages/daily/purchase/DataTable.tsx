@@ -51,8 +51,10 @@ import {
     ChevronsRight as IconChevronsRight, 
     Clock, 
     AlertCircle,
-    Printer
+    Printer,
+    MessageCircle
 } from "lucide-react";
+import { WhatsAppSlipModal } from "@/components/WhatsApp/WhatsAppSlipModal";
 import { Badge } from "@/components/ui/badge";
 
 import { Button } from "@/components/ui/button";
@@ -115,6 +117,7 @@ export default function DataTable({ data }: DataTableProps) {
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [purchaseToDelete, setPurchaseToDelete] = useState<Purchases | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [waPurchaseId, setWaPurchaseId] = useState<number | null>(null);
 
     const statusMap: Record<string, { color: string; icon: JSX.Element }> = {
         Completed: {
@@ -339,6 +342,13 @@ export default function DataTable({ data }: DataTableProps) {
                                 onClick={() => window.open(`/purchase/${purchase.id}/pdf?format=big`, '_blank')}
                             >
                                 <Printer size={14} className="mr-2" /> Print A4
+                            </DropdownMenuItem>
+
+                            <DropdownMenuItem 
+                                className="font-bold focus:bg-emerald-50 text-emerald-700 dark:text-emerald-400"
+                                onClick={() => setWaPurchaseId(purchase.id)}
+                            >
+                                <MessageCircle size={14} className="mr-2 text-[#128C7E]" /> WhatsApp A4 Slip
                             </DropdownMenuItem>
 
                             <DropdownMenuItem 
@@ -589,6 +599,12 @@ export default function DataTable({ data }: DataTableProps) {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            <WhatsAppSlipModal
+                open={waPurchaseId !== null}
+                onOpenChange={(open) => { if (!open) setWaPurchaseId(null); }}
+                type="purchase"
+                recordId={waPurchaseId}
+            />
         </TooltipProvider>
     );
 }

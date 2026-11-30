@@ -331,6 +331,8 @@ export const ItemSelectionDialog: React.FC<ItemSelectionDialogProps> = ({
     };
 
     // Quantity Input Tab & Key Handlers
+    const hasLoosePcs = toNumber(selectedItemForQty?.packing_qty || 1) > 1;
+
     const handleFullKeyDown = (e: React.KeyboardEvent) => {
         if (e.key === 'Enter') {
             e.preventDefault();
@@ -341,10 +343,17 @@ export const ItemSelectionDialog: React.FC<ItemSelectionDialogProps> = ({
             setTargetRowId(null);
             setEditorMode('add');
             setTimeout(() => searchInputRef.current?.focus(), 50);
-        } else if (e.key === 'Tab' && !e.shiftKey) {
+        } else if (e.key === 'Tab') {
             e.preventDefault();
-            discountInputRef.current?.focus();
-            discountInputRef.current?.select();
+            if (e.shiftKey) {
+                syncButtonRef.current?.focus();
+            } else if (hasLoosePcs && pcsInputRef.current) {
+                pcsInputRef.current.focus();
+                pcsInputRef.current.select();
+            } else if (rateInputRef.current) {
+                rateInputRef.current.focus();
+                rateInputRef.current.select();
+            }
         }
     };
 
@@ -358,10 +367,15 @@ export const ItemSelectionDialog: React.FC<ItemSelectionDialogProps> = ({
             setTargetRowId(null);
             setEditorMode('add');
             setTimeout(() => searchInputRef.current?.focus(), 50);
-        } else if (e.key === 'Tab' && e.shiftKey) {
+        } else if (e.key === 'Tab') {
             e.preventDefault();
-            fullInputRef.current?.focus();
-            fullInputRef.current?.select();
+            if (e.shiftKey) {
+                fullInputRef.current?.focus();
+                fullInputRef.current?.select();
+            } else if (rateInputRef.current) {
+                rateInputRef.current.focus();
+                rateInputRef.current.select();
+            }
         }
     };
 
@@ -375,14 +389,24 @@ export const ItemSelectionDialog: React.FC<ItemSelectionDialogProps> = ({
             setTargetRowId(null);
             setEditorMode('add');
             setTimeout(() => searchInputRef.current?.focus(), 50);
-        } else if (e.key === 'Tab' && e.shiftKey) {
+        } else if (e.key === 'Tab') {
             e.preventDefault();
-            if (pcsInputRef.current) {
-                pcsInputRef.current.focus();
-                pcsInputRef.current.select();
+            if (e.shiftKey) {
+                if (hasLoosePcs && pcsInputRef.current) {
+                    pcsInputRef.current.focus();
+                    pcsInputRef.current.select();
+                } else {
+                    fullInputRef.current?.focus();
+                    fullInputRef.current?.select();
+                }
             } else {
-                fullInputRef.current?.focus();
-                fullInputRef.current?.select();
+                if (hasLoosePcs && bPcsInputRef.current) {
+                    bPcsInputRef.current.focus();
+                    bPcsInputRef.current.select();
+                } else if (rateInputRef.current) {
+                    rateInputRef.current.focus();
+                    rateInputRef.current.select();
+                }
             }
         }
     };
@@ -397,10 +421,15 @@ export const ItemSelectionDialog: React.FC<ItemSelectionDialogProps> = ({
             setTargetRowId(null);
             setEditorMode('add');
             setTimeout(() => searchInputRef.current?.focus(), 50);
-        } else if (e.key === 'Tab' && e.shiftKey) {
+        } else if (e.key === 'Tab') {
             e.preventDefault();
-            bFullInputRef.current?.focus();
-            bFullInputRef.current?.select();
+            if (e.shiftKey) {
+                bFullInputRef.current?.focus();
+                bFullInputRef.current?.select();
+            } else {
+                rateInputRef.current?.focus();
+                rateInputRef.current?.select();
+            }
         }
     };
 
@@ -414,14 +443,19 @@ export const ItemSelectionDialog: React.FC<ItemSelectionDialogProps> = ({
             setTargetRowId(null);
             setEditorMode('add');
             setTimeout(() => searchInputRef.current?.focus(), 50);
-        } else if (e.key === 'Tab' && e.shiftKey) {
+        } else if (e.key === 'Tab') {
             e.preventDefault();
-            if (bPcsInputRef.current) {
-                bPcsInputRef.current.focus();
-                bPcsInputRef.current.select();
+            if (e.shiftKey) {
+                if (hasLoosePcs && pcsInputRef.current) {
+                    pcsInputRef.current.focus();
+                    pcsInputRef.current.select();
+                } else {
+                    fullInputRef.current?.focus();
+                    fullInputRef.current?.select();
+                }
             } else {
-                bFullInputRef.current?.focus();
-                bFullInputRef.current?.select();
+                discountInputRef.current?.focus();
+                discountInputRef.current?.select();
             }
         }
     };
@@ -436,13 +470,14 @@ export const ItemSelectionDialog: React.FC<ItemSelectionDialogProps> = ({
             setTargetRowId(null);
             setEditorMode('add');
             setTimeout(() => searchInputRef.current?.focus(), 50);
-        } else if (e.key === 'Tab' && !e.shiftKey) {
+        } else if (e.key === 'Tab') {
             e.preventDefault();
-            syncButtonRef.current?.focus();
-        } else if (e.key === 'Tab' && e.shiftKey) {
-            e.preventDefault();
-            rateInputRef.current?.focus();
-            rateInputRef.current?.select();
+            if (e.shiftKey) {
+                rateInputRef.current?.focus();
+                rateInputRef.current?.select();
+            } else {
+                syncButtonRef.current?.focus();
+            }
         }
     };
 
@@ -453,10 +488,15 @@ export const ItemSelectionDialog: React.FC<ItemSelectionDialogProps> = ({
             setTargetRowId(null);
             setEditorMode('add');
             setTimeout(() => searchInputRef.current?.focus(), 50);
-        } else if (e.key === 'Tab' && e.shiftKey) {
+        } else if (e.key === 'Tab') {
             e.preventDefault();
-            discountInputRef.current?.focus();
-            discountInputRef.current?.select();
+            if (e.shiftKey) {
+                discountInputRef.current?.focus();
+                discountInputRef.current?.select();
+            } else {
+                fullInputRef.current?.focus();
+                fullInputRef.current?.select();
+            }
         }
     };
 

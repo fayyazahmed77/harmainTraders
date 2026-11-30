@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Head, Link } from "@inertiajs/react";
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
@@ -11,8 +11,9 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
-import { Printer, FileText, ArrowLeft } from "lucide-react";
+import { Printer, FileText, ArrowLeft, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { WhatsAppSlipModal } from "@/components/WhatsApp/WhatsAppSlipModal";
 
 interface OrderItem {
   id: number;
@@ -25,6 +26,7 @@ interface OrderItem {
   item: {
     id: number;
     title: string;
+    retail?: number | string | null;
   };
 }
 
@@ -47,6 +49,8 @@ interface ShowProps {
 }
 
 export default function SupplierOrderShow({ order }: ShowProps) {
+  const [waOpen, setWaOpen] = useState(false);
+
   return (
     <SidebarProvider>
       <Head title={`Order #ORD-${String(order.id).padStart(4, '0')}`} />
@@ -93,6 +97,12 @@ export default function SupplierOrderShow({ order }: ShowProps) {
               </div>
               <div className="flex items-center gap-2">
                 <Button 
+                  onClick={() => setWaOpen(true)}
+                  className="bg-[#128C7E] hover:bg-[#075E54] text-white font-bold tracking-widest uppercase text-xs gap-2 shadow-sm"
+                >
+                  <MessageCircle size={14} /> WhatsApp A4
+                </Button>
+                <Button 
                   onClick={() => window.open(`/admin/supplier-order/${order.id}/print?format=big`, '_blank')}
                   variant="outline"
                   className="border-emerald-600/40 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 font-bold tracking-widest uppercase text-xs gap-2"
@@ -101,7 +111,7 @@ export default function SupplierOrderShow({ order }: ShowProps) {
                 </Button>
                 <Button 
                   onClick={() => window.open(`/admin/supplier-order/${order.id}/print?format=small`, '_blank')}
-                  className="bg-purple-600 hover:bg-purple-700 text-white font-bold tracking-widest uppercase text-xs gap-2 shadow-sm"
+                  className="bg-sky-600 hover:bg-sky-700 text-white font-bold tracking-widest uppercase text-xs gap-2 shadow-sm"
                 >
                   <Printer size={14} /> Thermal Print
                 </Button>
@@ -144,6 +154,7 @@ export default function SupplierOrderShow({ order }: ShowProps) {
                       <th className="px-4 py-3">Product Title</th>
                       <th className="px-4 py-3 text-center">Full</th>
                       <th className="px-4 py-3 text-center">Pcs</th>
+                      <th className="px-4 py-3 text-right">M.R.P</th>
                       <th className="px-4 py-3 text-right">Rate</th>
                       <th className="px-4 py-3 text-right">Disc %</th>
                       <th className="px-4 py-3 text-right">Net Rate</th>
@@ -156,6 +167,7 @@ export default function SupplierOrderShow({ order }: ShowProps) {
                         <td className="px-4 py-3 font-bold text-zinc-900 dark:text-zinc-200">{item.item?.title || 'Unknown Item'}</td>
                         <td className="px-4 py-3 text-center text-zinc-600 dark:text-zinc-400 font-mono">{item.qty_full}</td>
                         <td className="px-4 py-3 text-center text-zinc-600 dark:text-zinc-400 font-mono">{item.qty_pcs}</td>
+                        <td className="px-4 py-3 text-right text-zinc-700 dark:text-zinc-300 font-mono font-semibold">{Number(item.item?.retail || 0).toFixed(2)}</td>
                         <td className="px-4 py-3 text-right text-zinc-600 dark:text-zinc-400 font-mono">{Number(item.rate).toFixed(2)}</td>
                         <td className="px-4 py-3 text-right text-zinc-600 dark:text-zinc-400 font-mono">{Number(item.discount_percent).toFixed(2)}%</td>
                         <td className="px-4 py-3 text-right text-zinc-900 dark:text-zinc-300 font-mono font-bold">{Number(item.net_rate).toFixed(2)}</td>
@@ -164,7 +176,7 @@ export default function SupplierOrderShow({ order }: ShowProps) {
                     ))}
                     {order.items.length === 0 && (
                       <tr>
-                        <td colSpan={7} className="px-4 py-8 text-center text-zinc-400 dark:text-zinc-500">
+                        <td colSpan={8} className="px-4 py-8 text-center text-zinc-400 dark:text-zinc-500">
                           No items found in this order.
                         </td>
                       </tr>
@@ -172,7 +184,7 @@ export default function SupplierOrderShow({ order }: ShowProps) {
                   </tbody>
                   <tfoot className="bg-zinc-50 dark:bg-zinc-950 border-t border-zinc-200 dark:border-zinc-800 font-bold">
                     <tr>
-                      <td colSpan={6} className="px-4 py-3 text-right text-zinc-400 dark:text-zinc-500 uppercase tracking-widest text-[10px]">
+                      <td colSpan={7} className="px-4 py-3 text-right text-zinc-400 dark:text-zinc-500 uppercase tracking-widest text-[10px]">
                         Total Discount
                       </td>
                       <td className="px-4 py-3 text-right text-rose-600 dark:text-red-500 font-mono">
@@ -180,7 +192,7 @@ export default function SupplierOrderShow({ order }: ShowProps) {
                       </td>
                     </tr>
                     <tr>
-                      <td colSpan={6} className="px-4 py-3 text-right text-zinc-700 dark:text-zinc-300 uppercase tracking-widest text-[10px]">
+                      <td colSpan={7} className="px-4 py-3 text-right text-zinc-700 dark:text-zinc-300 uppercase tracking-widest text-[10px]">
                         Grand Total
                       </td>
                       <td className="px-4 py-3 text-right text-emerald-600 dark:text-emerald-500 font-mono text-lg">
@@ -194,6 +206,12 @@ export default function SupplierOrderShow({ order }: ShowProps) {
 
           </div>
         </div>
+        <WhatsAppSlipModal
+          open={waOpen}
+          onOpenChange={setWaOpen}
+          type="supplier_order"
+          recordId={order.id}
+        />
       </SidebarInset>
     </SidebarProvider>
   );
