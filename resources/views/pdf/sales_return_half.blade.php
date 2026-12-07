@@ -303,7 +303,7 @@
 
             <div class="total-row clearfix bold">
                 <span class="total-label">Total Balance :-</span>
-                <span class="total-value">{{ number_format($salesReturn->previous_balance - ($salesReturn->net_total - $salesReturn->extra_discount), 2) }}</span>
+                <span class="total-value">{{ \App\Support\AmountFormatter::format($salesReturn->previous_balance - ($salesReturn->net_total - $salesReturn->extra_discount)) }}</span>
             </div>
 
             <div class="total-row clearfix">
@@ -315,7 +315,7 @@
 
             <div class="total-row clearfix bold">
                 <span class="total-label">Net Receivable :</span>
-                <span class="total-value">{{ number_format($salesReturn->previous_balance - ($salesReturn->net_total - $salesReturn->extra_discount) + $salesReturn->paid_amount, 2) }}</span>
+                <span class="total-value">{{ \App\Support\AmountFormatter::format($salesReturn->previous_balance - ($salesReturn->net_total - $salesReturn->extra_discount) + $salesReturn->paid_amount) }}</span>
             </div>
         </div>
 

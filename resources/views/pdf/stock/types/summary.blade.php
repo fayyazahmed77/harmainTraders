@@ -43,7 +43,7 @@
                         <div style="font-size: 7px; color: #666;">{{ $row['company_name'] }}</div>
                     @endif
                 </td>
-                <td class="text-right">{{ number_format($row['rate'], 2) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format($row['rate']) }}</td>
                 <td class="text-center">{{ $row['packing_qty'] }}</td>
                 <td class="text-right bold" style="color: #4f46e5;">{{ number_format($row['opening_stock'] ?? 0, 0) }}</td>
                 <td class="text-right">{{ number_format($row['in_qty'], 0) }}</td>
@@ -52,7 +52,7 @@
                     {{ number_format($row['balance_qty'], 0) }}
                 </td>
                 @if(isset($params['withAmount']) && $params['withAmount'])
-                    <td class="text-right bold">{{ number_format($row['amount'] ?? 0, 2) }}</td>
+                    <td class="text-right bold">{{ \App\Support\AmountFormatter::format($row['amount'] ?? 0) }}</td>
                 @endif
             </tr>
         @endforeach
@@ -65,7 +65,7 @@
             <td class="text-right">{{ number_format($totalOut, 0) }}</td>
             <td class="text-right" style="color: #059669;">{{ number_format($totalBalance, 0) }}</td>
             @if(isset($params['withAmount']) && $params['withAmount'])
-                <td class="text-right" style="color: #059669;">{{ number_format($totalAmount, 2) }}</td>
+                <td class="text-right" style="color: #059669;">{{ \App\Support\AmountFormatter::format($totalAmount) }}</td>
             @endif
         </tr>
     </tfoot>

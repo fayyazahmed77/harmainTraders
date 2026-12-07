@@ -22,8 +22,8 @@
         <td class="uppercase">{{ $row['account_name'] }}</td>
         <td class="uppercase">{{ $row['product_name'] }}</td>
         <td class="text-center font-black">{{ $row['qty'] }}</td>
-        <td class="text-center">{{ number_format($row['rate'], 2) }}</td>
-        <td class="text-right font-black">{{ number_format($row['amount'], 2) }}</td>
+        <td class="text-center">{{ \App\Support\AmountFormatter::format($row['rate']) }}</td>
+        <td class="text-right font-black">{{ \App\Support\AmountFormatter::format($row['amount']) }}</td>
     </tr>
     @endforeach
 </tbody>
@@ -32,7 +32,7 @@
         <td colspan="5" class="text-center">GRAND TOTALS</td>
         <td class="text-center">{{ number_format($totals['qty'], 0) }}</td>
         <td class="text-center">-</td>
-        <td class="text-right">{{ number_format($totals['amount'], 2) }}</td>
+        <td class="text-right">{{ \App\Support\AmountFormatter::format($totals['amount']) }}</td>
     </tr>
 </tfoot>
 @endsection

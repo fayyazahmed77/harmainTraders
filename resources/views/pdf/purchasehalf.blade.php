@@ -259,8 +259,8 @@
                     <td style="border-left: 1px solid #000;">{{ $item->item->title }}</td>
                     <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ format_rate($item->item->retail ?? $item->retail_price ?? 0) }}</td>
                     <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ format_rate($item->trade_price) }}</td>
-                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ number_format($disc_percent, 2) }}</td>
-                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm; border-right: 1px solid #000;">{{ number_format($item->subtotal - $item->discount, 2) }}</td>
+                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ \App\Support\AmountFormatter::format($disc_percent) }}</td>
+                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm; border-right: 1px solid #000;">{{ \App\Support\AmountFormatter::format($item->subtotal - $item->discount) }}</td>
                 </tr>
                 @endforeach
             </tbody>

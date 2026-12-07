@@ -25,7 +25,7 @@
                 @foreach($row as $key => $value)
                     @if(!str_contains($key, '_id'))
                         <td class="{{ is_numeric($value) ? 'text-right' : '' }}">
-                            {{ is_numeric($value) ? number_format($value, 2) : $value }}
+                            {{ is_numeric($value) ? \App\Support\AmountFormatter::format($value) : $value }}
                         </td>
                     @endif
                 @endforeach

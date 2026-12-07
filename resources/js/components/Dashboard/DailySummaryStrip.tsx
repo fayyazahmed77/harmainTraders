@@ -9,6 +9,7 @@ import {
     LucideIcon
 } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, BarChart, Bar } from 'recharts';
+import { MaskedAmount, PrivacyEyeButton } from "@/components/AmountPrivacy";
 
 interface DailySummary {
     dailySales: number;
@@ -20,6 +21,8 @@ interface DailySummary {
 
 interface DailySummaryStripProps {
     dailySummary: DailySummary;
+    isVisible?: (key: string) => boolean;
+    onToggle?: (key: string) => void;
 }
 
 interface StatItem {
@@ -34,7 +37,7 @@ interface StatItem {
     chartData: { value: number }[];
 }
 
-const DailySummaryStrip: React.FC<DailySummaryStripProps> = ({ dailySummary }) => {
+const DailySummaryStrip: React.FC<DailySummaryStripProps> = ({ dailySummary, isVisible, onToggle }) => {
     const stats: StatItem[] = React.useMemo(() => {
         // Generate stable mock data once
         const generateData = (len: number) => Array.from({ length: len }, () => ({ value: Math.floor(Math.random() * 80) + 20 }));
@@ -117,15 +120,33 @@ const DailySummaryStrip: React.FC<DailySummaryStripProps> = ({ dailySummary }) =
                 >
                     <CardContent className="p-2.5 sm:p-3 relative z-10">
                         <div className="flex items-center justify-between">
-                            <div className="space-y-0.5 min-w-0">
-                                <p className="text-[9px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 truncate">
-                                    {stat.label}
-                                </p>
+                            <div className="space-y-0.5 min-w-0 flex-1">
+                                <div className="flex items-center gap-1">
+                                    <p className="text-[9px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 truncate">
+                                        {stat.label}
+                                    </p>
+                                    {stat.isCurrency && onToggle && (
+                                        <PrivacyEyeButton
+                                            size="xs"
+                                            visible={isVisible ? isVisible(`daily-${index}`) : false}
+                                            onToggle={() => onToggle(`daily-${index}`)}
+                                        />
+                                    )}
+                                </div>
                                 <h3 
                                     className="text-base sm:text-lg font-black leading-none truncate"
                                     style={{ color: stat.color }}
                                 >
-                                    {stat.isCurrency ? formatCurrency(stat.value) : stat.value}
+                                    {stat.isCurrency ? (
+                                        <MaskedAmount
+                                            visible={isVisible ? isVisible(`daily-${index}`) : true}
+                                            mask="Rs ••••"
+                                        >
+                                            {formatCurrency(stat.value)}
+                                        </MaskedAmount>
+                                    ) : (
+                                        stat.value
+                                    )}
                                 </h3>
                                 <p className="text-[8px] font-bold text-gray-400 dark:text-gray-600 uppercase tracking-tighter">
                                     Today

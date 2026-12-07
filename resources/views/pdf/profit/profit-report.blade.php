@@ -40,9 +40,9 @@
                 <td class="font-bold">{{ $row['customer_name'] }}</td>
                 <td class="font-bold uppercase">{{ $row['product_name'] }}</td>
                 <td class="text-right font-black">{{ number_format($row['qty']) }}</td>
-                <td class="text-right font-bold text-muted">{{ number_format($row['sale_rate'], 2) }}</td>
+                <td class="text-right font-bold text-muted">{{ \App\Support\AmountFormatter::format($row['sale_rate']) }}</td>
                 <td class="text-right font-black">{{ number_format($row['revenue']) }}</td>
-                <td class="text-right font-bold text-muted">{{ number_format($row['purchase_rate'], 2) }}</td>
+                <td class="text-right font-bold text-muted">{{ \App\Support\AmountFormatter::format($row['purchase_rate']) }}</td>
                 <td class="text-right font-black">{{ number_format($row['cogs']) }}</td>
             @else
                 @if(in_array($type, ['party', 'salesman', 'company']))
@@ -56,7 +56,7 @@
                 @endif
 
                 <td class="text-right font-black">{{ number_format($row['revenue']) }}</td>
-                <td class="text-right font-bold text-muted">{{ number_format($row['purchase_rate'] ?? 0, 2) }}</td>
+                <td class="text-right font-bold text-muted">{{ \App\Support\AmountFormatter::format($row['purchase_rate'] ?? 0) }}</td>
                 <td class="text-right font-black">{{ number_format($row['cogs']) }}</td>
             @endif
             <td class="text-center font-bold">
@@ -70,7 +70,7 @@
         <td class="text-right font-black">{{ number_format($totals['cogs'] ?? 0) }}</td>
         <td class="text-right font-black">{{ number_format($totals['profit']) }}</td>
         <td class="text-center font-black">
-            {{ number_format($totals['margin'], 2) }}%
+            {{ \App\Support\AmountFormatter::format($totals['margin']) }}%
         </td>
     </tr>
 </tbody>

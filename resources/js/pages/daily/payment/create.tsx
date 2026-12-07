@@ -783,6 +783,22 @@ export default function PaymentVoucher({ accounts, paymentAccounts, messageLines
   const [chequeSelectorOpen, setChequeSelectorOpen] = useState(false);
   const [chequeSearch, setChequeSearch] = useState("");
   const [chequeSelectorTarget, setChequeSelectorTarget] = useState<'single' | number | null>(null);
+  const [selectedChequeIndex, setSelectedChequeIndex] = useState<number>(0);
+  const chequeRowRefs = useRef<(HTMLTableRowElement | null)[]>([]);
+  const customerChequeSearchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setSelectedChequeIndex(0);
+    if (chequeSelectorOpen) {
+      setTimeout(() => customerChequeSearchRef.current?.focus(), 30);
+    }
+  }, [chequeSearch, chequeSelectorOpen]);
+
+  useEffect(() => {
+    if (chequeSelectorOpen && chequeRowRefs.current[selectedChequeIndex]) {
+      chequeRowRefs.current[selectedChequeIndex]?.scrollIntoView({ block: "nearest" });
+    }
+  }, [selectedChequeIndex, chequeSelectorOpen]);
 
   const filteredCustomerCheques = useMemo(() => {
     if (!chequeSearch) return customerCheques;
@@ -1051,10 +1067,11 @@ export default function PaymentVoucher({ accounts, paymentAccounts, messageLines
           rawTypeStr.includes('expense');
         const isCapital = accTypeLower.includes('capital') || rawTypeStr === '9';
         const isDrawings = accTypeLower.includes('drawing') || rawTypeStr === '8';
+        const isOtherIncome = accTypeLower.includes('other income') || rawTypeStr === '16';
         const isAmanat = accTypeLower.includes('amanat') || rawTypeStr === '17';
         const isReserve = accTypeLower.includes('reserve') || rawTypeStr === '18';
 
-        if (isCustomer || isCapital || isAmanat || isReserve) {
+        if (isCustomer || isCapital || isOtherIncome || isAmanat || isReserve) {
           setPaymentType('RECEIPT');
         } else if (isSupplier || isExpense || isDrawings) {
           setPaymentType('PAYMENT');
@@ -1624,7 +1641,7 @@ export default function PaymentVoucher({ accounts, paymentAccounts, messageLines
                                     <div className="text-right">
                                       <span className="text-[9px] font-mono text-zinc-500 dark:text-zinc-400 block tracking-tighter">Balance</span>
                                       <span className={`text-xs font-black tracking-tighter ${typeof (acc as any).current_balance !== 'undefined' ? ((acc as any).current_balance < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400') : 'text-zinc-500'}`}>
-                                        {typeof (acc as any).current_balance !== 'undefined' ? Math.abs((acc as any).current_balance).toLocaleString('en-US', {minimumFractionDigits: 2}) + ((acc as any).current_balance < 0 ? ' CR' : ' DR') : "---"}
+                                        {typeof (acc as any).current_balance !== 'undefined' ? Math.abs((acc as any).current_balance).toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 2}) + ((acc as any).current_balance < 0 ? ' CR' : ' DR') : "---"}
                                       </span>
                                     </div>
                                   </div>
@@ -1641,6 +1658,7 @@ export default function PaymentVoucher({ accounts, paymentAccounts, messageLines
                                           if (name.includes("drawing")) return "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 font-bold";
                                           if (name.includes("amanat")) return "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold";
                                           if (name.includes("reserve")) return "bg-teal-500/10 text-teal-600 dark:text-teal-400 font-bold";
+                                          if (name.includes("other income")) return "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold";
                                           return "text-zinc-400 dark:text-zinc-500 opacity-40";
                                         })()
                                       )}
@@ -1800,14 +1818,14 @@ export default function PaymentVoucher({ accounts, paymentAccounts, messageLines
                                         <div className="text-xs font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
                                           {isBankAccountSelected
                                             ? "Bank Transaction Ready"
-                                            : selectedAccount?.account_type?.name && ['capital', 'drawings', 'amanat payable', 'reserve'].includes(selectedAccount.account_type.name.toLowerCase())
+                                            : selectedAccount?.account_type?.name && ['capital', 'drawings', 'other income', 'amanat payable', 'reserve'].includes(selectedAccount.account_type.name.toLowerCase())
                                             ? `${selectedAccount.account_type.name} Transaction Ready`
                                             : "No Active Invoices"}
                                         </div>
                                         <p className="text-[11px] text-zinc-400 font-bold max-w-[285px] mx-auto leading-relaxed">
                                           {isBankAccountSelected 
                                             ? `This transaction will be recorded directly as a ${paymentType === 'RECEIPT' ? 'withdrawal' : 'deposit'} for the selected Bank Account.`
-                                            : selectedAccount?.account_type?.name && ['capital', 'drawings', 'amanat payable', 'reserve'].includes(selectedAccount.account_type.name.toLowerCase())
+                                            : selectedAccount?.account_type?.name && ['capital', 'drawings', 'other income', 'amanat payable', 'reserve'].includes(selectedAccount.account_type.name.toLowerCase())
                                             ? `This transaction will be posted directly to ${selectedAccount.title} (${selectedAccount.account_type.name}) as a ${paymentType === 'RECEIPT' ? 'receipt (in)' : 'payment (out)'}.`
                                             : "This party has no outstanding invoices. Any payout posted will be registered as an advance / on-account credit."}
                                         </p>
@@ -1847,13 +1865,13 @@ export default function PaymentVoucher({ accounts, paymentAccounts, messageLines
                                       {fmtDate(bill.date)}
                                     </td>
                                     <td className="px-4 py-3 border-b border-zinc-50/50 dark:border-zinc-800/30 text-right text-rose-500">
-                                      <div className="text-[11px] font-mono font-bold">{toNum(bill.discount_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+                                      <div className="text-[11px] font-mono font-bold">{toNum(bill.discount_total || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</div>
                                     </td>
                                     <td className="px-4 py-3 border-b border-zinc-50/50 dark:border-zinc-800/30 text-right text-rose-500">
-                                      <div className="text-[11px] font-mono font-bold">{toNum(bill.return_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+                                      <div className="text-[11px] font-mono font-bold">{toNum(bill.return_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</div>
                                     </td>
                                     <td className="px-4 py-3 border-b border-zinc-50/50 dark:border-zinc-800/30 text-right">
-                                      <div className="text-[11px] font-mono font-black text-zinc-900 dark:text-zinc-100">{toNum(bill.remaining_amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+                                      <div className="text-[11px] font-mono font-black text-zinc-900 dark:text-zinc-100">{toNum(bill.remaining_amount).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</div>
                                     </td>
                                     <td className="px-4 py-2 border-b border-zinc-50/50 dark:border-zinc-800/30 text-right">
                                       <AnimatePresence mode="wait">
@@ -1887,18 +1905,13 @@ export default function PaymentVoucher({ accounts, paymentAccounts, messageLines
                             <div className="text-[9px] font-black text-zinc-700 uppercase tracking-widest">Selected Entries</div>
                             <div className="text-xs font-mono font-black text-zinc-800 dark:text-zinc-200">{selectedBillIds.size} / {unpaidBills.length}</div>
                           </div>
-                          <div className="w-px h-6 bg-zinc-200 dark:bg-zinc-800 self-center" />
-                          <div className="space-y-0.5">
-                            <div className="text-[9px] font-black text-zinc-700 dark:text-zinc-300 uppercase tracking-widest">Billed Outstanding</div>
-                            <div className="text-xs font-mono font-black text-zinc-700 dark:text-zinc-300">Rs {unpaidBills.reduce((s, b) => s + toNum(b.remaining_amount), 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                          </div>
                           {selectedAccountId && (
                             <>
                               <div className="w-px h-6 bg-zinc-200 dark:bg-zinc-800 self-center" />
                               <div className="space-y-0.5">
                                 <div className="text-[9px] font-black text-zinc-700 dark:text-zinc-300 uppercase tracking-widest">Account Balance</div>
                                 <div className={`text-xs font-mono font-black ${currentBalance < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                                  Rs {Math.abs(currentBalance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {balanceOrientation.toUpperCase()}
+                                  Rs {Math.abs(currentBalance).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })} {balanceOrientation.toUpperCase()}
                                 </div>
                               </div>
                             </>
@@ -1928,7 +1941,7 @@ export default function PaymentVoucher({ accounts, paymentAccounts, messageLines
                             <div className="text-right">
                               <div className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">Effective Payout</div>
                               <div className={`text-lg font-mono font-black ${t.text} tracking-tighter`}>
-                                Rs {totalAllocated.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                Rs {totalAllocated.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                               </div>
                             </div>
                             <div className={`w-8 h-8 ${t.gradient} ${PREMIUM_ROUNDING_MD} flex items-center justify-center text-white shadow-lg ${t.gradientShadow}`}>
@@ -2221,7 +2234,7 @@ export default function PaymentVoucher({ accounts, paymentAccounts, messageLines
                               <div className="space-y-0.5">
                                 <div className="text-[9px] font-black text-zinc-700 dark:text-zinc-300 uppercase tracking-widest">Account Balance</div>
                                 <div className={`text-xs font-mono font-black ${currentBalance < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                                  Rs {Math.abs(currentBalance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {balanceOrientation.toUpperCase()}
+                                  Rs {Math.abs(currentBalance).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })} {balanceOrientation.toUpperCase()}
                                 </div>
                               </div>
                             </>
@@ -2612,6 +2625,27 @@ export default function PaymentVoucher({ accounts, paymentAccounts, messageLines
         {/* Cheque Selector Smart Dialog */}
         <Dialog open={chequeSelectorOpen} onOpenChange={setChequeSelectorOpen}>
           <DialogContent
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                e.stopPropagation();
+                if (filteredCustomerCheques.length > 0) {
+                  setSelectedChequeIndex(prev => (prev < filteredCustomerCheques.length - 1 ? prev + 1 : 0));
+                }
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                e.stopPropagation();
+                if (filteredCustomerCheques.length > 0) {
+                  setSelectedChequeIndex(prev => (prev > 0 ? prev - 1 : filteredCustomerCheques.length - 1));
+                }
+              } else if (e.key === "Enter") {
+                if (filteredCustomerCheques.length > 0 && selectedChequeIndex >= 0 && selectedChequeIndex < filteredCustomerCheques.length) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleChequeSelect(filteredCustomerCheques[selectedChequeIndex]);
+                }
+              }
+            }}
             onCloseAutoFocus={(e) => {
               const target = pendingCustomerChequeFocusRef.current;
               pendingCustomerChequeFocusRef.current = null;
@@ -2626,11 +2660,12 @@ export default function PaymentVoucher({ accounts, paymentAccounts, messageLines
             className={`sm:max-w-2xl w-full ${PREMIUM_ROUNDING} border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-0 overflow-hidden shadow-2xl`}
           >
             <DialogHeader className="p-6 border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50">
-              <div className="flex justify-between items-center">
+              <div className="flex justify-between items-center pr-6">
                 <div className="space-y-1 text-left">
                   <span className={`text-[10px] font-black ${t.text} uppercase tracking-[0.4em]`}>Portfolio Selection</span>
                   <DialogTitle className="text-xl font-black text-zinc-900 dark:text-white tracking-tighter uppercase">Customer Cheques In Hand</DialogTitle>
                 </div>
+                <span className="text-[10px] font-mono text-zinc-400 lowercase">use ↑ ↓ to navigate, enter to select</span>
               </div>
             </DialogHeader>
 
@@ -2638,6 +2673,8 @@ export default function PaymentVoucher({ accounts, paymentAccounts, messageLines
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
                 <Input 
+                  ref={customerChequeSearchRef}
+                  autoFocus
                   placeholder="SEARCH CHEQUE #, CUSTOMER OR AMOUNT..." 
                   value={chequeSearch} 
                   onChange={e => setChequeSearch(e.target.value)} 
@@ -2662,7 +2699,8 @@ export default function PaymentVoucher({ accounts, paymentAccounts, messageLines
                       <td colSpan={4} className="py-20 text-center text-zinc-400 font-bold text-[10px] uppercase tracking-widest italic">No matching cheques found</td>
                     </tr>
                   ) : (
-                    filteredCustomerCheques.map((chq: any) => {
+                    filteredCustomerCheques.map((chq: any, idx: number) => {
+                      const isActive = idx === selectedChequeIndex;
                       const isSelectedInCurrent = chequeSelectorTarget === 'single'
                         ? (originalChequeId === chq.id.toString() || (chequeNo && chequeNo === chq.cheque_no))
                         : typeof chequeSelectorTarget === 'number'
@@ -2685,14 +2723,22 @@ export default function PaymentVoucher({ accounts, paymentAccounts, messageLines
                       return (
                         <tr 
                           key={chq.id} 
+                          ref={(el) => {
+                            chequeRowRefs.current[idx] = el;
+                          }}
+                          onMouseEnter={() => setSelectedChequeIndex(idx)}
                           onClick={() => handleChequeSelect(chq)}
                           className={cn(
                             "group cursor-pointer transition-all rounded-lg overflow-hidden border-l-4",
                             isSelectedInCurrent 
-                              ? "bg-orange-500/15 dark:bg-orange-500/25 border-orange-500 font-bold shadow-sm"
-                              : isSelectedInOther
-                                ? "bg-amber-500/10 dark:bg-amber-500/20 border-amber-500 font-bold shadow-sm"
-                                : "border-transparent hover:bg-zinc-100 dark:hover:bg-zinc-900"
+                              ? isActive
+                                ? "bg-orange-500/25 dark:bg-orange-500/35 border-orange-500 font-bold shadow-sm ring-1 ring-orange-400"
+                                : "bg-orange-500/15 dark:bg-orange-500/25 border-orange-500 font-bold shadow-sm"
+                              : isActive
+                                ? "bg-orange-100/90 dark:bg-orange-950/60 border-orange-500 ring-1 ring-orange-400/70 font-bold"
+                                : isSelectedInOther
+                                  ? "bg-amber-500/10 dark:bg-amber-500/20 border-amber-500 font-bold shadow-sm"
+                                  : "border-transparent hover:bg-zinc-100 dark:hover:bg-zinc-900"
                           )}
                         >
                           <td className="px-4 py-3 text-[11px] font-bold text-zinc-900 dark:text-zinc-100 group-hover:pl-5 transition-all">

@@ -83,7 +83,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 export default function View({ purchase }: Props) {
     const [waOpen, setWaOpen] = useState(false);
     const fmt = (amount: number) =>
-        new Intl.NumberFormat("en-PK", { style: "currency", currency: "PKR", minimumFractionDigits: 2 })
+        new Intl.NumberFormat("en-PK", { style: "currency", currency: "PKR", minimumFractionDigits: 0, maximumFractionDigits: 2 })
             .format(amount).replace("PKR", "").trim();
 
     const fmtDate = (d: string | null | undefined) => {

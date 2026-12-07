@@ -384,6 +384,7 @@ export default function AccountReports({
         if (params.contraId && params.contraId !== 'ALL') queryParams.contraId = params.contraId;
         if (params.remarks) queryParams.remarks = params.remarks;
         if (params.sortBy && params.sortBy !== 'INV_DATE') queryParams.sortBy = params.sortBy;
+        if (params.balanceCriteria && params.balanceCriteria !== 'all') queryParams.balanceCriteria = params.balanceCriteria;
         if (reportId !== 'bank_ledger' && params.dateType && params.dateType !== 'invdate') queryParams.dateType = params.dateType;
         if (reportId === 'bank_ledger') {
             if (params.bankFilter && params.bankFilter !== 'ALL') queryParams.bankFilter = params.bankFilter;

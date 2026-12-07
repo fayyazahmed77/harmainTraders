@@ -82,22 +82,22 @@ export function TrialBalance6ColReportView({ data, fromDate, toDate }: TrialBala
                                 <td className="px-4 py-4 text-sm font-display font-bold text-text-primary border-r border-text-primary/5 whitespace-nowrap">{row.title}</td>
                                 <td className="px-4 py-4 text-xs font-bold text-text-secondary text-center border-r border-text-primary/5">{row.type_name}</td>
                                 <td className="px-4 py-4 text-sm text-right border-r border-text-primary/5 text-text-primary">
-                                    {row.opening_dr > 0 ? row.opening_dr.toLocaleString(undefined, { minimumFractionDigits: 2 }) : '-'}
+                                    {row.opening_dr > 0 ? row.opening_dr.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : '-'}
                                 </td>
                                 <td className="px-4 py-4 text-sm text-right border-r border-text-primary/5 text-text-primary">
-                                    {row.opening_cr > 0 ? row.opening_cr.toLocaleString(undefined, { minimumFractionDigits: 2 }) : '-'}
+                                    {row.opening_cr > 0 ? row.opening_cr.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : '-'}
                                 </td>
                                 <td className="px-4 py-4 text-sm text-right border-r border-text-primary/5 text-indigo-600 dark:text-indigo-400 font-black">
-                                    {row.period_dr > 0 ? row.period_dr.toLocaleString(undefined, { minimumFractionDigits: 2 }) : '-'}
+                                    {row.period_dr > 0 ? row.period_dr.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : '-'}
                                 </td>
                                 <td className="px-4 py-4 text-sm text-right border-r border-text-primary/5 text-rose-600 dark:text-rose-400 font-black">
-                                    {row.period_cr > 0 ? row.period_cr.toLocaleString(undefined, { minimumFractionDigits: 2 }) : '-'}
+                                    {row.period_cr > 0 ? row.period_cr.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : '-'}
                                 </td>
                                 <td className="px-4 py-4 text-sm text-right border-r border-text-primary/5 text-emerald-600 dark:text-emerald-400 font-black">
-                                    {row.closing_dr > 0 ? row.closing_dr.toLocaleString(undefined, { minimumFractionDigits: 2 }) : '-'}
+                                    {row.closing_dr > 0 ? row.closing_dr.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : '-'}
                                 </td>
                                 <td className="px-4 py-4 text-sm text-right text-emerald-600 dark:text-emerald-400 font-black">
-                                    {row.closing_cr > 0 ? row.closing_cr.toLocaleString(undefined, { minimumFractionDigits: 2 }) : '-'}
+                                    {row.closing_cr > 0 ? row.closing_cr.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : '-'}
                                 </td>
                             </tr>
                         ))}
@@ -106,22 +106,22 @@ export function TrialBalance6ColReportView({ data, fromDate, toDate }: TrialBala
                         <tr className="font-black">
                             <td colSpan={3} className="px-4 py-4 text-right text-xs font-display uppercase tracking-widest text-text-primary border-r border-text-primary/5">Totals</td>
                             <td className="px-4 py-4 text-sm text-right border-r border-text-primary/5 text-text-primary">
-                                {totals.opening_dr.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                {totals.opening_dr.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                             </td>
                             <td className="px-4 py-4 text-sm text-right border-r border-text-primary/5 text-text-primary">
-                                {totals.opening_cr.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                {totals.opening_cr.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                             </td>
                             <td className="px-4 py-4 text-sm text-right border-r border-text-primary/5 text-indigo-600 dark:text-indigo-400">
-                                {totals.period_dr.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                {totals.period_dr.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                             </td>
                             <td className="px-4 py-4 text-sm text-right border-r border-text-primary/5 text-rose-600 dark:text-rose-400">
-                                {totals.period_cr.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                {totals.period_cr.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                             </td>
                             <td className="px-4 py-4 text-sm text-right border-r border-text-primary/5 text-emerald-600 dark:text-emerald-400 underline underline-offset-4 decoration-2">
-                                {totals.closing_dr.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                {totals.closing_dr.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                             </td>
                             <td className="px-4 py-4 text-sm text-right text-emerald-600 dark:text-emerald-400 underline underline-offset-4 decoration-2">
-                                {totals.closing_cr.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                {totals.closing_cr.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                             </td>
                         </tr>
                     </tfoot>
@@ -135,7 +135,7 @@ export function TrialBalance6ColReportView({ data, fromDate, toDate }: TrialBala
                         "text-2xl font-black font-mono-jet",
                         (totals.closing_dr - totals.closing_cr) >= 0 ? "text-emerald-500" : "text-rose-500"
                     )}>
-                       {Math.abs(totals.closing_dr - totals.closing_cr).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                       {Math.abs(totals.closing_dr - totals.closing_cr).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                        <span className="text-xs ml-2 opacity-60">{(totals.closing_dr - totals.closing_cr) >= 0 ? 'DR' : 'CR'}</span>
                     </div>
                 </div>

@@ -21,7 +21,7 @@
             <td class="text-right font-black {{ $row['profit'] >= 0 ? 'text-emerald' : 'text-rose' }}">{{ number_format($row['profit']) }}</td>
             <td class="text-center">
                 <span class="pill {{ $row['margin'] >= 0 ? '' : 'style="background: #fff1f2; color: #e11d48;"' }}">
-                    {{ number_format($row['margin'], 2) }}%
+                    {{ \App\Support\AmountFormatter::format($row['margin']) }}%
                 </span>
             </td>
         </tr>
@@ -32,7 +32,7 @@
         <td class="text-right">{{ number_format($totals['cogs']) }}</td>
         <td class="text-right {{ $totals['profit'] >= 0 ? 'text-emerald' : 'text-rose' }}">{{ number_format($totals['profit']) }}</td>
         <td class="text-center">
-            <span class="pill" style="background: #4f46e5; color: white;">{{ number_format($totals['margin'], 2) }}%</span>
+            <span class="pill" style="background: #4f46e5; color: white;">{{ \App\Support\AmountFormatter::format($totals['margin']) }}%</span>
         </td>
     </tr>
 </tbody>

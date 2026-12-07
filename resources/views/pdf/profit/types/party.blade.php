@@ -98,12 +98,12 @@
                 <tr>
                     <td class="text-center">{{ $loop->iteration }}</td>
                     <td class="uppercase text-left">{{ $row['name'] }}</td>
-                    <td class="text-right">{{ number_format($row['revenue'], 2) }}</td>
-                    <td class="text-right">{{ number_format($row['cogs'], 2) }}</td>
-                    <td class="text-right">{{ number_format($row['profit'], 2) }}</td>
+                    <td class="text-right">{{ \App\Support\AmountFormatter::format($row['revenue']) }}</td>
+                    <td class="text-right">{{ \App\Support\AmountFormatter::format($row['cogs']) }}</td>
+                    <td class="text-right">{{ \App\Support\AmountFormatter::format($row['profit']) }}</td>
                     <td class="text-center">
                         @if($row['revenue'] > 0)
-                            {{ number_format(($row['profit'] / $row['revenue']) * 100, 2) }}
+                            {{ \App\Support\AmountFormatter::format(($row['profit'] / $row['revenue']) * 100) }}
                         @else
                             0.00
                         @endif
@@ -112,12 +112,12 @@
             @endforeach
             <tr class="total-row">
                 <td colspan="2" class="text-right">GRAND TOTALS</td>
-                <td class="text-right">{{ number_format($totals['revenue'], 2) }}</td>
-                <td class="text-right">{{ number_format($totals['cogs'], 2) }}</td>
-                <td class="text-right">{{ number_format($totals['profit'], 2) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format($totals['revenue']) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format($totals['cogs']) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format($totals['profit']) }}</td>
                 <td class="text-center">
                     @if($totals['revenue'] > 0)
-                        {{ number_format(($totals['profit'] / $totals['revenue']) * 100, 2) }}
+                        {{ \App\Support\AmountFormatter::format(($totals['profit'] / $totals['revenue']) * 100) }}
                     @else
                         0.00
                     @endif

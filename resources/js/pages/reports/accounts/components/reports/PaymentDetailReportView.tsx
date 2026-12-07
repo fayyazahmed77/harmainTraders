@@ -87,10 +87,10 @@ export function PaymentDetailReportView({ data }: PaymentDetailReportViewProps) 
                                         </span>
                                     </TableCell>
                                     <TableCell className="text-right py-1.5 px-2 text-[11px] font-mono-jet font-black text-text-primary">
-                                        {item.amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                        {item.amount.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                     </TableCell>
                                     <TableCell className="text-right py-1.5 px-2 text-[11px] font-mono-jet font-bold text-text-muted">
-                                        {item.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                        {item.balance.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                     </TableCell>
                                     <TableCell className="pr-6 py-1.5 px-2 text-[10px] font-bold text-text-muted italic">
                                         {item.remarks}
@@ -117,7 +117,7 @@ export function PaymentDetailReportView({ data }: PaymentDetailReportViewProps) 
                         <span className="text-[8px] font-display font-black text-text-muted uppercase tracking-widest mb-1">Total Distributed Volume</span>
                         <p className="text-base font-mono-jet font-black tracking-tighter text-text-primary">
                             <span className="text-[10px] font-medium opacity-30 mr-1.5 font-sans">PKR</span>
-                            {totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                            {totalAmount.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                         </p>
                     </div>
                 </div>

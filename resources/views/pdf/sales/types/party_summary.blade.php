@@ -30,7 +30,7 @@
                 <td style="font-size: 8px; text-align: center; border: 0.5px solid #eee;">{{ (int)$row['qty_pcs'] }}</td>
                 <td style="font-size: 8px; text-align: right; border: 0.5px solid #eee;">{{ number_format($row['gross_amount'], 1) }}</td>
                 <td style="font-size: 8px; text-align: right; color: #666; border: 0.5px solid #eee;">{{ $fmtPct($discPct) }}</td>
-                <td style="font-size: 8px; font-weight: 900; text-align: right; border: 0.5px solid #eee;">{{ number_format($row['net_amount'], 2) }}</td>
+                <td style="font-size: 8px; font-weight: 900; text-align: right; border: 0.5px solid #eee;">{{ \App\Support\AmountFormatter::format($row['net_amount']) }}</td>
             </tr>
         @endforeach
     </tbody>
@@ -39,9 +39,9 @@
             <td colspan="2" class="text-right uppercase" style="font-size: 8px; padding: 6px;">Total Volumes</td>
             <td style="text-align: center; border: 0.5px solid #eee;">{{ (int)collect($data)->sum('qty_full') }}</td>
             <td style="text-align: center; border: 0.5px solid #eee;">{{ (int)collect($data)->sum('qty_pcs') }}</td>
-            <td style="text-align: right; border: 0.5px solid #eee;">{{ number_format(collect($data)->sum('gross_amount'), 2) }}</td>
+            <td style="text-align: right; border: 0.5px solid #eee;">{{ \App\Support\AmountFormatter::format(collect($data)->sum('gross_amount')) }}</td>
             <td style="text-align: right; border: 0.5px solid #eee;">{{ $fmtPct($totalDiscBase > 0 ? ($totalDiscAmt / $totalDiscBase) * 100 : 0) }}</td>
-            <td style="text-align: right; font-size: 10px; border: 0.5px solid #eee;">{{ number_format(collect($data)->sum('net_amount'), 2) }}</td>
+            <td style="text-align: right; font-size: 10px; border: 0.5px solid #eee;">{{ \App\Support\AmountFormatter::format(collect($data)->sum('net_amount')) }}</td>
         </tr>
     </tfoot>
 </table>

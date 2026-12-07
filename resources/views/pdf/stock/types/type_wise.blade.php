@@ -55,7 +55,7 @@
                             <div style="font-size: 7px; color: #666;">{{ $row['company_name'] }}</div>
                         @endif
                     </td>
-                    <td class="text-right">{{ number_format($row['rate'], 2) }}</td>
+                    <td class="text-right">{{ \App\Support\AmountFormatter::format($row['rate']) }}</td>
                     <td class="text-center">{{ $row['packing_qty'] }}</td>
                     <td class="text-right">{{ number_format($row['in_qty'], 0) }}</td>
                     <td class="text-right">{{ number_format($row['out_qty'], 0) }}</td>

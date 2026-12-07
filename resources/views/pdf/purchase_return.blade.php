@@ -440,7 +440,7 @@ $logo_base64 = 'data:image/' . $logo_type . ';base64,' . base64_encode($logo_dat
                     </tr>
                     <tr style="font-size: 12px;">
                         <td class="label">TOTAL BALANCE :-</td>
-                        <td class="value">{{ number_format($purchaseReturn->previous_balance - ($purchaseReturn->net_total - $purchaseReturn->extra_discount), 2) }}</td>
+                        <td class="value">{{ \App\Support\AmountFormatter::format($purchaseReturn->previous_balance - ($purchaseReturn->net_total - $purchaseReturn->extra_discount)) }}</td>
                     </tr>
                     <tr>
                         <td class="label">Cash Received :-</td>
@@ -451,7 +451,7 @@ $logo_base64 = 'data:image/' . $logo_type . ';base64,' . base64_encode($logo_dat
                     </tr>
                     <tr style="font-size: 12px; font-weight: bold;">
                         <td class="label">NET OUTSTANDING :</td>
-                        <td class="value">{{ number_format($purchaseReturn->previous_balance - ($purchaseReturn->net_total - $purchaseReturn->extra_discount) + $purchaseReturn->paid_amount, 2) }}</td>
+                        <td class="value">{{ \App\Support\AmountFormatter::format($purchaseReturn->previous_balance - ($purchaseReturn->net_total - $purchaseReturn->extra_discount) + $purchaseReturn->paid_amount) }}</td>
                     </tr>
                 </table>
             </div>

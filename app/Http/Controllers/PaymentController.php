@@ -917,7 +917,7 @@ class PaymentController extends Controller implements HasMiddleware
             ->whereHas('accountType', function ($q) {
                 $q->whereIn('name', [
                     'Customers', 'Supplier', 'Expense', 'Other', 'Bank',
-                    'AMANAT PAYABLE', 'RESERVE', 'Drawings', 'Capital'
+                    'OTHER INCOME', 'AMANAT PAYABLE', 'RESERVE', 'Drawings', 'Capital'
                 ]);
             })
             ->get();
@@ -1090,8 +1090,8 @@ class PaymentController extends Controller implements HasMiddleware
             }
 
             $type = strtolower($account->accountType->name ?? '');
-            $isCreditNormal = in_array($type, ['supplier', 'capital', 'amanat payable', 'reserve'])
-                || in_array((int)$account->type, [6, 9, 17, 18]);
+            $isCreditNormal = in_array($type, ['supplier', 'capital', 'other income', 'amanat payable', 'reserve'])
+                || in_array((int)$account->type, [6, 9, 16, 17, 18]);
             $orientation = $isCreditNormal ? 'cr' : 'dr';
 
             // Calculate Unpaid Billed Balance (Sum of remaining amounts on invoices)
@@ -1170,7 +1170,7 @@ class PaymentController extends Controller implements HasMiddleware
                     $totalBalance = 0;
                     $advancePaid = abs($netLedgerBalance);
                 }
-            } elseif (in_array($type, ['capital', 'amanat payable', 'reserve'])) {
+            } elseif (in_array($type, ['capital', 'other income', 'amanat payable', 'reserve'])) {
                 $receiptsQuery = $account->partyPayments()->where('type', 'RECEIPT')
                     ->where(function($q) {
                         $q->whereNotIn('cheque_status', ['Canceled', 'Returned'])->orWhereNull('cheque_status');

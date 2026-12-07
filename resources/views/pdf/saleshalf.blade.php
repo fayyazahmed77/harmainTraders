@@ -259,8 +259,8 @@
                     <td style="border-left: 1px solid #000;">{{ $item->item->title }}</td>
                     <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ format_rate($item->item->retail ?? $item->retail_price) }}</td>
                     <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ format_rate($item->trade_price) }}</td>
-                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ number_format($disc_percent, 2) }}</td>
-                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm; border-right: 1px solid #000;">{{ number_format($item->subtotal - $item->discount, 2) }}</td>
+                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ \App\Support\AmountFormatter::format($disc_percent) }}</td>
+                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm; border-right: 1px solid #000;">{{ \App\Support\AmountFormatter::format($item->subtotal - $item->discount) }}</td>
                 </tr>
                 @endforeach
             </tbody>
@@ -277,17 +277,17 @@
 
             <div class="total-row clearfix">
                 <span class="total-label">Courier Charges :-</span>
-                <span class="total-value">{{ number_format($sale->courier_charges ?? 0, 2) }}</span>
+                <span class="total-value">{{ \App\Support\AmountFormatter::format($sale->courier_charges ?? 0) }}</span>
             </div>
            @if($sale->extra_discount > 0)
             <div class="total-row clearfix">
                 <span class="total-label">Extra Discount :-</span>
-                <span class="total-value">{{ number_format($sale->extra_discount, 2) }}</span>
+                <span class="total-value">{{ \App\Support\AmountFormatter::format($sale->extra_discount) }}</span>
             </div>
             @endif
             <div class="total-row clearfix bold">
                 <span class="total-label">Total Rs. :-</span>
-                <span class="total-value">{{ number_format($sale->net_total - $sale->extra_discount, 2) }}</span>
+                <span class="total-value">{{ \App\Support\AmountFormatter::format($sale->net_total - $sale->extra_discount) }}</span>
             </div>
 
             
@@ -303,14 +303,14 @@
 
             <div class="total-row clearfix">
                 <span class="total-label">Previous Balance :-</span>
-                <span class="total-value">{{ number_format($prev_balance, 2) }}</span>
+                <span class="total-value">{{ \App\Support\AmountFormatter::format($prev_balance) }}</span>
             </div>
 
             <div class="dashed-bottom" style="margin: 2px 0;"></div>
 
             <div class="total-row clearfix bold">
                 <span class="total-label">Total Balance :-</span>
-                <span class="total-value">{{ number_format(($sale->net_total - $sale->extra_discount) + $prev_balance, 2) }}</span>
+                <span class="total-value">{{ \App\Support\AmountFormatter::format(($sale->net_total - $sale->extra_discount) + $prev_balance) }}</span>
             </div>
 
             @php
@@ -322,18 +322,18 @@
             @if($applied_advance > 0.005)
             <div class="total-row clearfix">
                 <span class="total-label">Advance Adjusted :-</span>
-                <span class="total-value">{{ number_format($applied_advance, 2) }}</span>
+                <span class="total-value">{{ \App\Support\AmountFormatter::format($applied_advance) }}</span>
             </div>
             @if($cash_received > 0.005)
             <div class="total-row clearfix">
                 <span class="total-label">Cash Received :-</span>
-                <span class="total-value">{{ number_format($cash_received, 2) }}</span>
+                <span class="total-value">{{ \App\Support\AmountFormatter::format($cash_received) }}</span>
             </div>
             @endif
             @else
             <div class="total-row clearfix">
                 <span class="total-label">Cash Received :-</span>
-                <span class="total-value">{{ number_format($sale->paid_amount, 2) }}</span>
+                <span class="total-value">{{ \App\Support\AmountFormatter::format($sale->paid_amount) }}</span>
             </div>
             @endif
 
@@ -348,7 +348,7 @@
             @endphp
             <div class="total-row clearfix bold">
                 <span class="total-label">Total Receivable :</span>
-                <span class="total-value">{{ number_format($display_receivable, 2) }}</span>
+                <span class="total-value">{{ \App\Support\AmountFormatter::format($display_receivable) }}</span>
             </div>
         </div>
 

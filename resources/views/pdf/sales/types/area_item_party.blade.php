@@ -27,7 +27,7 @@
                 </td>
                 <td colspan="3" class="text-right" style="padding: 4px 8px;">
                     <span style="font-size: 6px; color: #666; text-transform: uppercase;">Total:</span>
-                    <strong style="font-size: 10px;">{{ number_format($items->sum('amount'), 2) }}</strong>
+                    <strong style="font-size: 10px;">{{ \App\Support\AmountFormatter::format($items->sum('amount')) }}</strong>
                 </td>
             </tr>
             @foreach($items as $row)
@@ -42,7 +42,7 @@
                     <td style="font-size: 8px; font-weight: bold; text-align: center; border: 0.5px solid #eee;">{{ (int)$row['qty_full'] }}</td>
                     <td style="font-size: 8px; text-align: center; border: 0.5px solid #eee;">{{ (int)$row['qty_pcs'] }}</td>
                     <td style="font-size: 8px; text-align: right; border: 0.5px solid #eee;">{{ number_format($row['rate'], 1) }}</td>
-                    <td style="font-size: 8px; font-weight: 900; text-align: right; border: 0.5px solid #eee;">{{ number_format($row['amount'], 2) }}</td>
+                    <td style="font-size: 8px; font-weight: 900; text-align: right; border: 0.5px solid #eee;">{{ \App\Support\AmountFormatter::format($row['amount']) }}</td>
                 </tr>
             @endforeach
         @endforeach
@@ -50,7 +50,7 @@
     <tfoot>
         <tr style="border-top: 2px solid #000; font-weight: 900;">
             <td colspan="6" class="text-right uppercase" style="font-size: 8px; padding: 6px;">Consolidated Net Volume</td>
-            <td class="text-right" style="font-size: 10px; padding: 6px;">{{ number_format(collect($data)->sum('amount'), 2) }}</td>
+            <td class="text-right" style="font-size: 10px; padding: 6px;">{{ \App\Support\AmountFormatter::format(collect($data)->sum('amount')) }}</td>
         </tr>
     </tfoot>
 </table>

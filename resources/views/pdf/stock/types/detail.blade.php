@@ -20,7 +20,7 @@
         @foreach($data as $row)
             @php
                 $profitClass = $row['profit_loss'] >= 0 ? 'text-success' : 'text-danger';
-                $profitText = $row['profit_loss'] != 0 ? number_format($row['profit_loss'], 2) : '-';
+                $profitText = $row['profit_loss'] != 0 ? \App\Support\AmountFormatter::format($row['profit_loss']) : '-';
                 $invColor = ($row['type'] === 'sale') ? '#059669' : (($row['type'] === 'purchase') ? '#2563eb' : (($row['type'] === 'opening') ? '#d97706' : '#dc2626'));
                 $rowBg = ($row['type'] === 'opening') ? 'background-color: #fef3c7; font-weight: 500;' : '';
             @endphp
@@ -38,11 +38,11 @@
                     @endif
                 </td>
                 <td style="padding: 5px; border: 1px solid #ddd;">{{ $row['item_name'] }}</td>
-                <td style="padding: 5px; text-align: right; border: 1px solid #ddd;">{{ number_format($row['rate'], 2) }}</td>
+                <td style="padding: 5px; text-align: right; border: 1px solid #ddd;">{{ \App\Support\AmountFormatter::format($row['rate']) }}</td>
                 <td style="padding: 5px; text-align: right; border: 1px solid #ddd;">{{ $row['in_fmt'] ?? ($row['in_qty'] > 0 ? number_format($row['in_qty'], 0) : '-') }}</td>
                 <td style="padding: 5px; text-align: right; border: 1px solid #ddd;">{{ $row['out_fmt'] ?? ($row['out_qty'] > 0 ? number_format($row['out_qty'], 0) : '-') }}</td>
                 <td style="padding: 5px; text-align: right; border: 1px solid #ddd; font-weight: bold;">{{ $row['balance_fmt'] ?? number_format($row['balance'], 0) }}</td>
-                <td style="padding: 5px; text-align: right; border: 1px solid #ddd;">{{ number_format($row['amount'], 2) }}</td>
+                <td style="padding: 5px; text-align: right; border: 1px solid #ddd;">{{ \App\Support\AmountFormatter::format($row['amount']) }}</td>
                 <td class="{{ $profitClass }}" style="padding: 5px; text-align: right; border: 1px solid #ddd; font-weight: bold;">
                     {{ $profitText }}
                 </td>

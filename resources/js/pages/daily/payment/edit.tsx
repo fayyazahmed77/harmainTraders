@@ -826,6 +826,22 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
   const [chequeSelectorOpen, setChequeSelectorOpen] = useState(false);
   const [chequeSearch, setChequeSearch] = useState("");
   const [chequeSelectorTarget, setChequeSelectorTarget] = useState<'single' | number | null>(null);
+  const [selectedChequeIndex, setSelectedChequeIndex] = useState<number>(0);
+  const chequeRowRefs = useRef<(HTMLTableRowElement | null)[]>([]);
+  const customerChequeSearchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setSelectedChequeIndex(0);
+    if (chequeSelectorOpen) {
+      setTimeout(() => customerChequeSearchRef.current?.focus(), 30);
+    }
+  }, [chequeSearch, chequeSelectorOpen]);
+
+  useEffect(() => {
+    if (chequeSelectorOpen && chequeRowRefs.current[selectedChequeIndex]) {
+      chequeRowRefs.current[selectedChequeIndex]?.scrollIntoView({ block: "nearest" });
+    }
+  }, [selectedChequeIndex, chequeSelectorOpen]);
 
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
   const [selectedBillForDetail, setSelectedBillForDetail] = useState<Bill | null>(null);
@@ -1073,10 +1089,11 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
             rawTypeStr.includes('expense');
           const isCapital = accTypeLower.includes('capital') || rawTypeStr === '9';
           const isDrawings = accTypeLower.includes('drawing') || rawTypeStr === '8';
+          const isOtherIncome = accTypeLower.includes('other income') || rawTypeStr === '16';
           const isAmanat = accTypeLower.includes('amanat') || rawTypeStr === '17';
           const isReserve = accTypeLower.includes('reserve') || rawTypeStr === '18';
 
-          if (isCustomer || isCapital || isAmanat || isReserve) {
+          if (isCustomer || isCapital || isOtherIncome || isAmanat || isReserve) {
             setPaymentType('RECEIPT');
           } else if (isSupplier || isExpense || isDrawings) {
             setPaymentType('PAYMENT');
@@ -1621,7 +1638,7 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
                                   <div className="text-right">
                                     <span className="text-[9px] font-mono text-zinc-500 dark:text-zinc-400 block tracking-tighter">Balance</span>
                                     <span className={`text-xs font-black tracking-tighter ${typeof (acc as any).current_balance !== 'undefined' ? ((acc as any).current_balance < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400') : 'text-zinc-500'}`}>
-                                      {typeof (acc as any).current_balance !== 'undefined' ? Math.abs((acc as any).current_balance).toLocaleString('en-US', {minimumFractionDigits: 2}) + ((acc as any).current_balance < 0 ? ' CR' : ' DR') : "---"}
+                                      {typeof (acc as any).current_balance !== 'undefined' ? Math.abs((acc as any).current_balance).toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 2}) + ((acc as any).current_balance < 0 ? ' CR' : ' DR') : "---"}
                                     </span>
                                   </div>
                                 </div>
@@ -1638,6 +1655,7 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
                                         if (name.includes("drawing")) return "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 font-bold";
                                         if (name.includes("amanat")) return "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold";
                                         if (name.includes("reserve")) return "bg-teal-500/10 text-teal-600 dark:text-teal-400 font-bold";
+                                        if (name.includes("other income")) return "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold";
                                         return "text-zinc-400 dark:text-zinc-500 opacity-40";
                                       })()
                                     )}
@@ -1811,13 +1829,13 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
                                       {fmtDate(bill.date)}
                                     </td>
                                     <td className="px-4 py-3 border-b border-zinc-50/50 dark:border-zinc-800/30 text-right text-rose-500">
-                                      <div className="text-[11px] font-mono font-bold">{toNum(bill.discount_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+                                      <div className="text-[11px] font-mono font-bold">{toNum(bill.discount_total || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</div>
                                     </td>
                                     <td className="px-4 py-3 border-b border-zinc-50/50 dark:border-zinc-800/30 text-right text-rose-500">
-                                      <div className="text-[11px] font-mono font-bold">{toNum(bill.return_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+                                      <div className="text-[11px] font-mono font-bold">{toNum(bill.return_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</div>
                                     </td>
                                     <td className="px-4 py-3 border-b border-zinc-50/50 dark:border-zinc-800/30 text-right">
-                                      <div className="text-[11px] font-mono font-black text-zinc-900 dark:text-zinc-100">{toNum(bill.remaining_amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+                                      <div className="text-[11px] font-mono font-black text-zinc-900 dark:text-zinc-100">{toNum(bill.remaining_amount).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</div>
                                     </td>
                                     <td className="px-4 py-2 border-b border-zinc-50/50 dark:border-zinc-800/30 text-right">
                                       <AnimatePresence mode="wait">
@@ -1851,18 +1869,13 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
                             <div className="text-[9px] font-black text-zinc-700 uppercase tracking-widest">Selected Entries</div>
                             <div className="text-xs font-mono font-black text-zinc-700">{selectedBillIds.size} / {unpaidBills.length}</div>
                           </div>
-                          <div className="w-px h-6 bg-zinc-200 dark:bg-zinc-800 self-center" />
-                          <div className="space-y-0.5">
-                            <div className="text-[9px] font-black text-zinc-700 dark:text-zinc-300 uppercase tracking-widest">Billed Outstanding</div>
-                            <div className="text-xs font-mono font-black text-zinc-700 dark:text-zinc-300">Rs {unpaidBills.reduce((s, b) => s + toNum(b.remaining_amount), 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                          </div>
                           {selectedAccountId && (
                             <>
                               <div className="w-px h-6 bg-zinc-200 dark:bg-zinc-800 self-center" />
                               <div className="space-y-0.5">
                                 <div className="text-[9px] font-black text-zinc-700 dark:text-zinc-300 uppercase tracking-widest">Account Balance</div>
                                 <div className={`text-xs font-mono font-black ${currentBalance < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                                  Rs {Math.abs(currentBalance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {balanceOrientation.toUpperCase()}
+                                  Rs {Math.abs(currentBalance).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })} {balanceOrientation.toUpperCase()}
                                 </div>
                               </div>
                             </>
@@ -1892,7 +1905,7 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
                             <div className="text-right">
                               <div className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">Effective Payout</div>
                               <div className={`text-lg font-mono font-black ${t.text} tracking-tighter`}>
-                                Rs {totalAllocated.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                Rs {totalAllocated.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                               </div>
                             </div>
                             <div className={`w-8 h-8 ${t.gradient} ${PREMIUM_ROUNDING_MD} flex items-center justify-center text-white shadow-lg ${t.gradientShadow}`}>
@@ -2163,7 +2176,7 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
                               <div className="space-y-0.5">
                                 <div className="text-[9px] font-black text-zinc-700 dark:text-zinc-300 uppercase tracking-widest">Account Balance</div>
                                 <div className={`text-xs font-mono font-black ${currentBalance < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                                  Rs {Math.abs(currentBalance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {balanceOrientation.toUpperCase()}
+                                  Rs {Math.abs(currentBalance).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })} {balanceOrientation.toUpperCase()}
                                 </div>
                               </div>
                             </>
@@ -2519,12 +2532,38 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
 
         {/* Customer Cheque Selector Modal */}
         <Dialog open={chequeSelectorOpen} onOpenChange={setChequeSelectorOpen}>
-          <DialogContent className="sm:max-w-2xl p-0 border-zinc-300 dark:border-zinc-700 shadow-2xl overflow-hidden rounded-2xl">
+          <DialogContent
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                e.stopPropagation();
+                if (filteredCustomerCheques.length > 0) {
+                  setSelectedChequeIndex(prev => (prev < filteredCustomerCheques.length - 1 ? prev + 1 : 0));
+                }
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                e.stopPropagation();
+                if (filteredCustomerCheques.length > 0) {
+                  setSelectedChequeIndex(prev => (prev > 0 ? prev - 1 : filteredCustomerCheques.length - 1));
+                }
+              } else if (e.key === "Enter") {
+                if (filteredCustomerCheques.length > 0 && selectedChequeIndex >= 0 && selectedChequeIndex < filteredCustomerCheques.length) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleChequeSelect(filteredCustomerCheques[selectedChequeIndex]);
+                }
+              }
+            }}
+            className="sm:max-w-2xl p-0 border-zinc-300 dark:border-zinc-700 shadow-2xl overflow-hidden rounded-2xl"
+          >
             <DialogHeader className="p-4 border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900">
-              <DialogTitle className="text-sm font-bold uppercase tracking-widest text-zinc-800 dark:text-zinc-100">Select Cheque In Hand</DialogTitle>
+              <div className="flex justify-between items-center pr-6">
+                <DialogTitle className="text-sm font-bold uppercase tracking-widest text-zinc-800 dark:text-zinc-100">Select Cheque In Hand</DialogTitle>
+                <span className="text-[10px] font-mono text-zinc-400 lowercase">use ↑ ↓ to navigate, enter to select</span>
+              </div>
               <DialogDescription className="sr-only">Choose a cheque received from customers that is currently in hand</DialogDescription>
               <div className="pt-2">
-                <Input placeholder="SEARCH CHEQUE NO OR CUSTOMER..." value={chequeSearch} onChange={e => setChequeSearch(e.target.value)} className={`h-10 text-xs font-mono uppercase bg-white dark:bg-zinc-950 border-zinc-200 dark:border-zinc-700 ${PREMIUM_ROUNDING_MD}`} />
+                <Input ref={customerChequeSearchRef} autoFocus placeholder="SEARCH CHEQUE NO OR CUSTOMER..." value={chequeSearch} onChange={e => setChequeSearch(e.target.value)} className={`h-10 text-xs font-mono uppercase bg-white dark:bg-zinc-950 border-zinc-200 dark:border-zinc-700 ${PREMIUM_ROUNDING_MD}`} />
               </div>
             </DialogHeader>
 
@@ -2544,11 +2583,25 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
                       <td colSpan={4} className="py-20 text-center text-zinc-400 font-bold text-[10px] uppercase tracking-widest italic">No matching cheques found</td>
                     </tr>
                   ) : (
-                    filteredCustomerCheques.map((chq: any) => (
+                    filteredCustomerCheques.map((chq: any, idx: number) => {
+                      const isActive = idx === selectedChequeIndex;
+                      const isSelected = originalChequeId === chq.id.toString() || splitPayments.some(p => p.original_cheque_id === chq.id.toString());
+                      return (
                       <tr 
                         key={chq.id} 
+                        ref={(el) => {
+                          chequeRowRefs.current[idx] = el;
+                        }}
+                        onMouseEnter={() => setSelectedChequeIndex(idx)}
                         onClick={() => handleChequeSelect(chq)}
-                        className={`group cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-all rounded-lg overflow-hidden ${originalChequeId === chq.id.toString() || splitPayments.some(p => p.original_cheque_id === chq.id.toString()) ? 'bg-zinc-50 dark:bg-zinc-900' : ''}`}
+                        className={cn(
+                          "group cursor-pointer transition-all rounded-lg overflow-hidden border-l-4",
+                          isActive
+                            ? "bg-orange-100/90 dark:bg-orange-950/60 border-orange-500 ring-1 ring-orange-400/70 font-bold"
+                            : isSelected
+                              ? "bg-zinc-50 dark:bg-zinc-900 border-orange-400/50"
+                              : "border-transparent hover:bg-zinc-50 dark:hover:bg-zinc-900"
+                        )}
                       >
                         <td className="px-4 py-3 text-[11px] font-bold text-zinc-900 dark:text-zinc-100 group-hover:pl-5 transition-all">{chq.customer_name}</td>
                         <td className="px-4 py-3 text-[11px] font-mono font-black text-zinc-500">{chq.cheque_no}</td>
@@ -2557,7 +2610,8 @@ export default function PaymentEdit({ payment, accounts, paymentAccounts, messag
                         </td>
                         <td className="px-4 py-3 text-center text-[10px] font-mono text-zinc-400 font-bold uppercase">{fmtDate(chq.cheque_date)}</td>
                       </tr>
-                    ))
+                      );
+                    })
                   )}
                 </tbody>
               </table>

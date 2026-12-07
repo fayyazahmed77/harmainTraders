@@ -12,7 +12,7 @@ if (file_exists($logo_path)) {
 }
 
 function f($num) {
-    return number_format($num, 2);
+    return \App\Support\AmountFormatter::format($num);
 }
 function n($num) {
     return number_format($num);

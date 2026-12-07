@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { formatAmount } from "@/lib/format-utils";
 import {
     Box,
     Search,
@@ -663,12 +664,12 @@ export const ItemRegistryDialog: React.FC<ItemRegistryDialogProps> = ({
                                                     <div className="col-span-2 text-center">
                                                         <div className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
                                                             <span className="text-[9px] text-zinc-700 mr-1">Rs</span>
-                                                            {toNumber(item.trade_price).toFixed(2)}
+                                                            {formatAmount(toNumber(item.trade_price))}
                                                         </div>
                                                     </div>
                                                     <div className="col-span-2 flex justify-center">
                                                         <div className="px-3 py-1 rounded-md border border-orange-200 dark:border-orange-500/20 bg-orange-50/50 dark:bg-orange-500/10 text-orange-600 dark:text-orange-400 font-black italic shadow-xs text-xs">
-                                                            <span className="text-[9px] opacity-70 not-italic mr-0.5">Rs</span>{tpVal.toFixed(2)}
+                                                            <span className="text-[9px] opacity-70 not-italic mr-0.5">Rs</span>{formatAmount(tpVal)}
                                                         </div>
                                                     </div>
                                                     <div className="col-span-1 text-center font-mono text-xs font-semibold text-zinc-700 dark:text-zinc-400">
@@ -706,8 +707,8 @@ export const ItemRegistryDialog: React.FC<ItemRegistryDialogProps> = ({
                                                         </div>
                                                         <div className="text-[10px] text-zinc-500 dark:text-zinc-400 flex flex-wrap items-center gap-x-1 gap-y-0.5 mt-0.5">
                                                             <span>#{item.id} |</span>
-                                                            <span>Active Rate: <span className="font-bold text-orange-600 dark:text-orange-400">Rs {tpVal.toFixed(2)}</span> |</span>
-                                                            <span>Trade Price: <span className="font-bold text-zinc-700 dark:text-zinc-300">Rs {toNumber(item.trade_price).toFixed(2)}</span> |</span>
+                                                            <span>Active Rate: <span className="font-bold text-orange-600 dark:text-orange-400">Rs {formatAmount(tpVal)}</span> |</span>
+                                                            <span>Trade Price: <span className="font-bold text-zinc-700 dark:text-zinc-300">Rs {formatAmount(toNumber(item.trade_price))}</span> |</span>
                                                             <span>Stock: <span className={stock > 0 ? "font-bold text-emerald-600 dark:text-emerald-400" : stock < 0 ? "font-bold text-rose-600 dark:text-rose-400" : "font-bold text-zinc-500"}>{packing > 1 ? `${full}F / ${pcs}P` : `${stock} Units`} {stock < 0 ? '(Deficit)' : ''}</span></span>
                                                         </div>
                                                     </div>
@@ -783,7 +784,7 @@ export const ItemRegistryDialog: React.FC<ItemRegistryDialogProps> = ({
                                                     {isDialogLoss && (
                                                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800 text-[9px] font-black uppercase tracking-wider shrink-0">
                                                             <AlertTriangle size={9} />
-                                                            At Loss (Cost Rs {dialogPurchasePrice.toFixed(2)})
+                                                            At Loss (Cost Rs {formatAmount(dialogPurchasePrice)})
                                                         </span>
                                                     )}
                                                 </div>
@@ -795,7 +796,7 @@ export const ItemRegistryDialog: React.FC<ItemRegistryDialogProps> = ({
                                                     {selectedItemForQty.title}
                                                 </h3>
                                                 <div className="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono sm:hidden truncate">
-                                                    Cost: Rs {dialogPurchasePrice.toFixed(2)} | Rate: Rs {dialogRate}
+                                                    Cost: Rs {formatAmount(dialogPurchasePrice)} | Rate: Rs {dialogRate}
                                                 </div>
                                             </div>
                                             <button

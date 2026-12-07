@@ -157,7 +157,7 @@ export const PaymentSuccessDialog: React.FC<PaymentSuccessDialogProps> = ({
               <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest block">Settlement Amount</span>
               <div className={`text-xl font-mono font-black ${theme.text} items-center flex gap-1 justify-end leading-none`}>
                 <span className="text-xs opacity-50 font-bold">Rs</span>
-                {(data?.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {(data?.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
               </div>
             </div>
           </div>

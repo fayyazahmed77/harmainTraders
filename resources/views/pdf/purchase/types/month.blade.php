@@ -38,24 +38,24 @@
         <tr>
             <td class="text-center">{{ $idx + 1 }}</td>
             <td class="uppercase wrap-text">{{ $row['account_name'] }}</td>
-            <td class="text-right">{{ number_format($row['gross_amount'], 2) }}</td>
+            <td class="text-right">{{ \App\Support\AmountFormatter::format($row['gross_amount']) }}</td>
             <td class="text-right" style="color: #e11d48;">{{ $fmtPct($discPct) }}</td>
-            <td class="text-right" style="color: #d97706;">{{ number_format($row['tax_amount'], 2) }}</td>
-            <td class="text-right font-black">{{ number_format($row['total_amount'], 2) }}</td>
-            <td class="text-right font-bold" style="color: #059669;">{{ number_format($row['paid_amount'], 2) }}</td>
-            <td class="text-right font-black" style="color: #dc2626;">{{ number_format($row['balance'], 2) }}</td>
+            <td class="text-right" style="color: #d97706;">{{ \App\Support\AmountFormatter::format($row['tax_amount']) }}</td>
+            <td class="text-right font-black">{{ \App\Support\AmountFormatter::format($row['total_amount']) }}</td>
+            <td class="text-right font-bold" style="color: #059669;">{{ \App\Support\AmountFormatter::format($row['paid_amount']) }}</td>
+            <td class="text-right font-black" style="color: #dc2626;">{{ \App\Support\AmountFormatter::format($row['balance']) }}</td>
         </tr>
         @endforeach
     </tbody>
     <tfoot>
         <tr class="total-row" style="background-color: #ecfdf5;">
             <td colspan="2" class="text-center" style="font-size: 9px;">{{ strtoupper($first['month_name']) }} TOTALS</td>
-            <td class="text-right" style="font-size: 9px;">{{ number_format($monthGross, 2) }}</td>
+            <td class="text-right" style="font-size: 9px;">{{ \App\Support\AmountFormatter::format($monthGross) }}</td>
             <td class="text-right" style="font-size: 9px;">{{ $fmtPct($monthGross > 0 ? ($monthDisc / $monthGross) * 100 : 0) }}</td>
-            <td class="text-right" style="font-size: 9px;">{{ number_format($accounts->sum('tax_amount'), 2) }}</td>
-            <td class="text-right font-black" style="font-size: 9px;">{{ number_format($monthTotal, 2) }}</td>
-            <td class="text-right" style="font-size: 9px; color: #059669;">{{ number_format($accounts->sum('paid_amount'), 2) }}</td>
-            <td class="text-right" style="font-size: 9px; color: #dc2626;">{{ number_format($accounts->sum('balance'), 2) }}</td>
+            <td class="text-right" style="font-size: 9px;">{{ \App\Support\AmountFormatter::format($accounts->sum('tax_amount')) }}</td>
+            <td class="text-right font-black" style="font-size: 9px;">{{ \App\Support\AmountFormatter::format($monthTotal) }}</td>
+            <td class="text-right" style="font-size: 9px; color: #059669;">{{ \App\Support\AmountFormatter::format($accounts->sum('paid_amount')) }}</td>
+            <td class="text-right" style="font-size: 9px; color: #dc2626;">{{ \App\Support\AmountFormatter::format($accounts->sum('balance')) }}</td>
         </tr>
     </tfoot>
     {{-- Spacer --}}

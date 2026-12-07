@@ -10,6 +10,7 @@ import DataTable from "./DataTable";
 import PurchaseSummary from "./PurchaseSummary";
 import PurchaseFilters from "./PurchaseFilters";
 import { SuccessSummaryDialog } from "./components/SuccessSummaryDialog";
+import { usePagePrivacy, PrivacyEyeButton } from "@/components/AmountPrivacy";
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: "Purchase", href: "/purchase" },
@@ -75,6 +76,7 @@ interface Props {
 export default function Index({ purchases, summary, filters, suppliers, isLimited }: Props) {
     const { props } = usePage();
     const { flash } = props as any;
+    const { allVisible, isVisible, toggleOne, toggleAll } = usePagePrivacy();
     const lastOpenedRef = React.useRef<string | null>(null);
     const [showSuccessDialog, setShowSuccessDialog] = React.useState(false);
     const [successData, setSuccessData] = React.useState<any>(null);
@@ -107,12 +109,24 @@ export default function Index({ purchases, summary, filters, suppliers, isLimite
                                 View and manage all items bought from suppliers.
                             </p>
                         </div>
-                        <Button onClick={() => router.visit("/purchase/create")}>
-                            <Plus className="mr-2" /> New Purchase
-                        </Button>
+                        <div className="flex items-center gap-2">
+                            <PrivacyEyeButton
+                                variant="pill"
+                                visible={allVisible}
+                                onToggle={toggleAll}
+                            />
+                            <Button onClick={() => router.visit("/purchase/create")}>
+                                <Plus className="mr-2" /> New Purchase
+                            </Button>
+                        </div>
                     </div>
 
-                    <PurchaseSummary summary={summary} purchases={purchases} />
+                    <PurchaseSummary
+                        summary={summary}
+                        purchases={purchases}
+                        isVisible={isVisible}
+                        onToggle={toggleOne}
+                    />
 
                     <PurchaseFilters filters={filters} suppliers={suppliers} />
 

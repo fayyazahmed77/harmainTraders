@@ -70,19 +70,19 @@
     <div class="summary-cards">
         <div class="card">
             <div class="card-label">Opening Balance</div>
-            <div class="card-value">RS {{ number_format($opening_balance, 2) }}</div>
+            <div class="card-value">RS {{ \App\Support\AmountFormatter::format($opening_balance) }}</div>
         </div>
         <div class="card">
             <div class="card-label">Profit Credits</div>
-            <div class="card-value pos">+RS {{ number_format($transactions->where('type', 'profit_credit')->sum('amount'), 2) }}</div>
+            <div class="card-value pos">+RS {{ \App\Support\AmountFormatter::format($transactions->where('type', 'profit_credit')->sum('amount')) }}</div>
         </div>
         <div class="card">
             <div class="card-label">Withdrawals</div>
-            <div class="card-value neg">-RS {{ number_format($transactions->where('type', 'withdrawal')->sum('amount'), 2) }}</div>
+            <div class="card-value neg">-RS {{ \App\Support\AmountFormatter::format($transactions->where('type', 'withdrawal')->sum('amount')) }}</div>
         </div>
         <div class="card" style="background: #e7f5ff; border-color: #a5d8ff;">
             <div class="card-label">Closing Balance</div>
-            <div class="card-value">RS {{ number_format($transactions->last()?->balance_after ?? $opening_balance, 2) }}</div>
+            <div class="card-value">RS {{ \App\Support\AmountFormatter::format($transactions->last()?->balance_after ?? $opening_balance) }}</div>
         </div>
         <div class="clear"></div>
     </div>
@@ -103,7 +103,7 @@
                 <td>OPENING</td>
                 <td>Balance Brought Forward</td>
                 <td class="text-right">-</td>
-                <td class="text-right">{{ number_format($opening_balance, 2) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format($opening_balance) }}</td>
             </tr>
             @foreach($transactions as $tx)
                 <tr>
@@ -111,9 +111,9 @@
                     <td><span style="font-size: 8px; font-weight: bold;">{{ strtoupper($tx->type) }}</span></td>
                     <td>{{ $tx->narration }}</td>
                     <td class="text-right {{ in_array($tx->type, ['profit_credit', 'capital_in', 'reinvestment']) ? 'pos' : 'neg' }}">
-                        {{ in_array($tx->type, ['profit_credit', 'capital_in', 'reinvestment']) ? '+' : '-' }}{{ number_format($tx->amount, 2) }}
+                        {{ in_array($tx->type, ['profit_credit', 'capital_in', 'reinvestment']) ? '+' : '-' }}{{ \App\Support\AmountFormatter::format($tx->amount) }}
                     </td>
-                    <td class="text-right" style="font-weight: bold;">{{ number_format($tx->balance_after, 2) }}</td>
+                    <td class="text-right" style="font-weight: bold;">{{ \App\Support\AmountFormatter::format($tx->balance_after) }}</td>
                 </tr>
             @endforeach
             <tr class="balance-row">
@@ -121,7 +121,7 @@
                 <td>CLOSING</td>
                 <td>Balance Carried Forward</td>
                 <td class="text-right">-</td>
-                <td class="text-right">{{ number_format($transactions->last()?->balance_after ?? $opening_balance, 2) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format($transactions->last()?->balance_after ?? $opening_balance) }}</td>
             </tr>
         </tbody>
     </table>

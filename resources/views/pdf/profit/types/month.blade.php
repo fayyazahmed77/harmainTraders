@@ -36,13 +36,13 @@
         <tr>
             <td class="text-center">{{ $loop->iteration }}</td>
             <td class="uppercase text-left font-bold">{{ $row['month'] }}</td>
-            <td class="text-right">{{ number_format($row['revenue'], 2) }}</td>
-            <td class="text-right">{{ number_format($row['cogs'], 2) }}</td>
-            <td class="text-right font-black">{{ number_format($row['profit'], 2) }}</td>
-            <td class="text-center font-bold">{{ number_format($row['margin'], 2) }}</td>
+            <td class="text-right">{{ \App\Support\AmountFormatter::format($row['revenue']) }}</td>
+            <td class="text-right">{{ \App\Support\AmountFormatter::format($row['cogs']) }}</td>
+            <td class="text-right font-black">{{ \App\Support\AmountFormatter::format($row['profit']) }}</td>
+            <td class="text-center font-bold">{{ \App\Support\AmountFormatter::format($row['margin']) }}</td>
             <td class="text-right">{{ number_format($row['expense'] ?? 0, 0) }}</td>
-            <td class="text-right font-black">{{ number_format($row['net_profit'] ?? 0, 2) }}</td>
-            <td class="text-center font-bold">{{ number_format($row['net_margin'] ?? 0, 2) }}</td>
+            <td class="text-right font-black">{{ \App\Support\AmountFormatter::format($row['net_profit'] ?? 0) }}</td>
+            <td class="text-center font-bold">{{ \App\Support\AmountFormatter::format($row['net_margin'] ?? 0) }}</td>
         </tr>
     @endforeach
     
@@ -52,13 +52,13 @@
     @endphp
     <tr class="total-row">
         <td colspan="2" class="text-right font-black" style="padding-right: 20px;">Total</td>
-        <td class="text-right font-black">{{ number_format($calc_rev, 2) }}</td>
-        <td class="text-right font-black">{{ number_format($calc_cogs, 2) }}</td>
-        <td class="text-right font-black">{{ number_format($calc_prof, 2) }}</td>
-        <td class="text-center font-black">{{ number_format($tot_margin, 2) }}</td>
+        <td class="text-right font-black">{{ \App\Support\AmountFormatter::format($calc_rev) }}</td>
+        <td class="text-right font-black">{{ \App\Support\AmountFormatter::format($calc_cogs) }}</td>
+        <td class="text-right font-black">{{ \App\Support\AmountFormatter::format($calc_prof) }}</td>
+        <td class="text-center font-black">{{ \App\Support\AmountFormatter::format($tot_margin) }}</td>
         <td class="text-right font-black">{{ number_format($calc_exp, 0) }}</td>
-        <td class="text-right font-black">{{ number_format($calc_net, 2) }}</td>
-        <td class="text-center font-black">{{ number_format($tot_net_margin, 2) }}</td>
+        <td class="text-right font-black">{{ \App\Support\AmountFormatter::format($calc_net) }}</td>
+        <td class="text-center font-black">{{ \App\Support\AmountFormatter::format($tot_net_margin) }}</td>
     </tr>
 </tbody>
 @endsection

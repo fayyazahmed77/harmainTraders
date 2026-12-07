@@ -853,7 +853,11 @@ class ReportBuilder
         }
 
         if (isset($params['noteHead']) && $params['noteHead'] !== 'ALL') {
-            $query->where('note_head', $params['noteHead']);
+            if (is_numeric($params['noteHead'])) {
+                $query->where('category', $params['noteHead']);
+            } else {
+                $query->where('note_head', $params['noteHead']);
+            }
         }
 
         if (isset($params['nature']) && $params['nature'] !== 'ALL') {
@@ -2824,7 +2828,16 @@ class ReportBuilder
      */
     public function summary($toDate = null, $filters = [])
     {
-        return $this->aggregateAccountBalances($toDate, 'all', $filters);
+        $criteria = strtolower($filters['balanceCriteria'] ?? 'all');
+        $filterType = in_array($criteria, ['debit', 'credit', 'all']) ? $criteria : 'all';
+
+        // Include Cash/Bank/Cheque accounts when user explicitly selects an Account or an Asset Acc Type
+        $accId = $filters['account_id'] ?? $filters['accountId'] ?? null;
+        $selectedType = $filters['type'] ?? null;
+        $explicitAssetSelection = ($accId && $accId !== 'ALL')
+            || ($selectedType && $selectedType !== 'ALL' && in_array((int)$selectedType, [1, 2, 14]));
+
+        return $this->aggregateAccountBalances($toDate, $filterType, $filters, !$explicitAssetSelection);
     }
 
     public function trialBalance($toDate = null, $filters = [])
@@ -3209,14 +3222,30 @@ class ReportBuilder
 
         // 1. Fetch relevant accounts
         $accountQuery = Account::with('accountType');
-            
+
+        $accId = $filters['account_id'] ?? $filters['accountId'] ?? null;
+        if ($accId && $accId !== 'ALL') {
+            $accountQuery->where('id', $accId);
+        }
+
         if ($excludeAssets) {
             $accountQuery->whereNotIn('type', [1, 2, 14]); // Exclude Cash/Bank/Cheque
         }
 
         $this->applyAccountFilters($accountQuery, $filters);
 
+        $searchTerm = trim((string)($filters['remarks'] ?? ''));
+        if ($searchTerm !== '') {
+            $accountQuery->where(function ($q) use ($searchTerm) {
+                $q->where('title', 'like', "%{$searchTerm}%")
+                  ->orWhere('code', 'like', "%{$searchTerm}%");
+            });
+        }
+
         $accounts = $accountQuery->get();
+        if ($accounts->isEmpty()) {
+            return collect([]);
+        }
         $accountIds = $accounts->pluck('id')->toArray();
 
         // 2. Aggregate Transactions in bulk to avoid N+1 issues
@@ -3228,11 +3257,17 @@ class ReportBuilder
             $purchasesQuery->where('firm_id', $filters['firmId']);
         }
 
-        $sales = $salesQuery->select('customer_id', DB::raw('SUM(net_total) as total'))->groupBy('customer_id')->pluck('total', 'customer_id');
-        $purchases = $purchasesQuery->select('supplier_id', DB::raw('SUM(net_total) as total'))->groupBy('supplier_id')->pluck('total', 'supplier_id');
+        $sales = $salesQuery->select('customer_id', DB::raw('SUM(net_total - COALESCE(extra_discount, 0)) as total'))->groupBy('customer_id')->pluck('total', 'customer_id');
+        $purchases = $purchasesQuery->select('supplier_id', DB::raw('SUM(net_total - COALESCE(extra_discount, 0)) as total'))->groupBy('supplier_id')->pluck('total', 'supplier_id');
 
-        $paymentsRecQuery = Payment::whereIn('account_id', $accountIds)->where('date', '<=', $toDate)->where('type', 'RECEIPT')->where('cheque_status', '!=', 'Canceled');
-        $paymentsPaidQuery = Payment::whereIn('account_id', $accountIds)->where('date', '<=', $toDate)->where('type', 'PAYMENT')->where('cheque_status', '!=', 'Canceled');
+        $paymentsRecQuery = Payment::whereIn('account_id', $accountIds)->where('date', '<=', $toDate)->where('type', 'RECEIPT')
+            ->where(function ($q) {
+                $q->whereNotIn('cheque_status', ['Canceled', 'Cancelled', 'Returned'])->orWhereNull('cheque_status');
+            });
+        $paymentsPaidQuery = Payment::whereIn('account_id', $accountIds)->where('date', '<=', $toDate)->where('type', 'PAYMENT')
+            ->where(function ($q) {
+                $q->whereNotIn('cheque_status', ['Canceled', 'Cancelled', 'Returned'])->orWhereNull('cheque_status');
+            });
 
         if (isset($filters['contraId']) && $filters['contraId'] !== 'ALL') {
             $paymentsRecQuery->where('payment_account_id', $filters['contraId']);
@@ -3243,26 +3278,28 @@ class ReportBuilder
         $paymentsPaid = $paymentsPaidQuery->select('account_id', DB::raw('SUM(amount + discount) as total'))->groupBy('account_id')->pluck('total', 'account_id');
 
         $salesReturns = SalesReturn::whereIn('customer_id', $accountIds)->where('date', '<=', $toDate)
-            ->select('customer_id', DB::raw('SUM(net_total) as total'))->groupBy('customer_id')->pluck('total', 'customer_id');
+            ->select('customer_id', DB::raw('SUM(net_total - COALESCE(extra_discount, 0)) as total'))->groupBy('customer_id')->pluck('total', 'customer_id');
             
         $purchaseReturns = PurchaseReturn::whereIn('supplier_id', $accountIds)->where('date', '<=', $toDate)
-            ->select('supplier_id', DB::raw('SUM(net_total) as total'))->groupBy('supplier_id')->pluck('total', 'supplier_id');
+            ->select('supplier_id', DB::raw('SUM(net_total - COALESCE(extra_discount, 0)) as total'))->groupBy('supplier_id')->pluck('total', 'supplier_id');
 
         $assetPayments = collect([]);
         if (!$excludeAssets) {
             $assetPaymentsQuery = DB::table('payments')
                 ->whereIn('payment_account_id', $accountIds)
                 ->where('date', '<=', $toDate)
-                ->where('cheque_status', '!=', 'Canceled')
+                ->where(function ($q) {
+                    $q->whereNotIn('cheque_status', ['Canceled', 'Cancelled', 'Returned'])->orWhereNull('cheque_status');
+                })
                 ->where(function($q) {
                     $q->whereNotIn('payment_method', ['Cheque', 'Online'])
                       ->orWhereNull('cheque_status')
                       ->orWhere('cheque_status', '')
-                      ->orWhereIn('cheque_status', ['Clear', 'Cleared', 'In Hand', 'Distributed']);
+                      ->orWhereIn('cheque_status', ['Clear', 'Cleared', 'In Hand', 'Distributed', 'Deposit', 'Withdrawal', 'Pending']);
                 });
 
             if (isset($filters['contraId']) && $filters['contraId'] !== 'ALL') {
-                $assetPaymentsQuery->where('payment_account_id', $filters['contraId']);
+                $assetPaymentsQuery->where('account_id', $filters['contraId']);
             }
 
             $assetPayments = $assetPaymentsQuery->groupBy('payment_account_id')
@@ -3296,48 +3333,62 @@ class ReportBuilder
                 //   Customers: returns +OB for DR-type, -OB for CR-type
                 $signedOb = $acc->getSignedOpeningBalance();
 
-                $isCrNormal = in_array((int)$acc->type, [6, 9, 17, 18])
-                    || in_array(strtolower($acc->accountType->name ?? ''), ['supplier', 'capital', 'amanat payable', 'reserve']);
+                $isCrNormal = in_array((int)$acc->type, [6, 9, 16, 17, 18])
+                    || in_array(strtolower($acc->accountType->name ?? ''), ['supplier', 'capital', 'other income', 'amanat payable', 'reserve']);
 
-                if ($isCrNormal) { // CR-normal (Supplier)
+                if ($isCrNormal) { // CR-normal (Supplier / Capital / Other Income / Reserve / Amanat)
                     $bal = $signedOb + ($cr - $dr);
                     if ($bal >= 0) { $debit = 0; $credit = $bal; }
                     else { $debit = abs($bal); $credit = 0; }
-                } else { // DR-normal (Customer / Other)
+                } else { // DR-normal (Customer / Expense / Other)
                     $bal = $signedOb + ($dr - $cr);
                     if ($bal >= 0) { $debit = $bal; $credit = 0; }
                     else { $debit = 0; $credit = abs($bal); }
                 }
             }
 
+            $typeName = strtoupper($acc->accountType->name ?? 'ACCOUNT');
             if ($filterType === 'debit' && round($debit, 2) > 0) {
                 $results[] = [
                     'id' => $id,
+                    'code' => $acc->code,
                     'title' => $acc->title,
-                    'type_name' => str_replace('s', '', strtoupper($acc->accountType->name ?? 'Account')),
+                    'type_name' => $typeName,
                     'debit' => round($debit, 2),
                     'credit' => 0
                 ];
             } elseif ($filterType === 'credit' && round($credit, 2) > 0) {
                 $results[] = [
                     'id' => $id,
+                    'code' => $acc->code,
                     'title' => $acc->title,
-                    'type_name' => str_replace('s', '', strtoupper($acc->accountType->name ?? 'Account')),
+                    'type_name' => $typeName,
                     'debit' => 0,
                     'credit' => round($credit, 2)
                 ];
             } elseif ($filterType === 'all' && (round($debit, 2) > 0 || round($credit, 2) > 0)) {
                 $results[] = [
                     'id' => $id,
+                    'code' => $acc->code,
                     'title' => $acc->title,
-                    'type_name' => str_replace('s', '', strtoupper($acc->accountType->name ?? 'Account')),
+                    'type_name' => $typeName,
                     'debit' => round($debit, 2),
                     'credit' => round($credit, 2)
                 ];
             }
         }
 
-        return collect($results)->sortBy('title')->values();
+        $collection = collect($results);
+        $sortBy = strtoupper((string)($filters['sortBy'] ?? ''));
+        if ($sortBy === 'DEBIT_DESC') {
+            return $collection->sortByDesc('debit')->values();
+        } elseif ($sortBy === 'CREDIT_DESC') {
+            return $collection->sortByDesc('credit')->values();
+        } elseif ($sortBy === 'TYPE') {
+            return $collection->sortBy([['type_name', 'asc'], ['title', 'asc']])->values();
+        }
+
+        return $collection->sortBy('title')->values();
     }
 
     /**

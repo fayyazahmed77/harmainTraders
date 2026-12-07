@@ -6,6 +6,7 @@ import {
     DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { formatAmount } from "@/lib/format-utils";
 import { AlertTriangle, X, Check } from "lucide-react";
 
 interface PriceUpdateInfo {
@@ -68,28 +69,26 @@ export const PriceUpdateDialog: React.FC<PriceUpdateDialogProps> = ({
                                         <div className="text-[10px] text-gray-400 font-medium">ID: #{upd.item_id}</div>
                                     </td>
                                     <td className="py-3 px-2 text-center">
-                                        <span className="text-xs font-bold text-gray-700 dark:text-gray-300">Rs {(upd.net_rate ?? (upd.new_trade_price - upd.markup_amount)).toFixed(2)}</span>
+                                        <span className="text-xs font-bold text-gray-700 dark:text-gray-300">Rs {formatAmount(upd.net_rate ?? (upd.new_trade_price - upd.markup_amount))}</span>
                                     </td>
                                     <td className="py-3 px-2 text-center">
-                                        <span className="text-xs font-semibold text-gray-500 line-through">Rs {upd.old_trade_price.toFixed(2)}</span>
+                                        <span className="text-xs font-semibold text-gray-500 line-through">Rs {formatAmount(upd.old_trade_price)}</span>
                                     </td>
                                     <td className="py-3 px-2 text-center">
                                         <div className="inline-flex flex-col items-center">
                                             <span className="text-xs font-bold text-orange-600 dark:text-orange-400">{upd.markup_percent}%</span>
-                                            <span className="text-[9px] text-gray-400">+{upd.markup_amount.toFixed(2)}</span>
+                                            <span className="text-[9px] text-gray-400">+{formatAmount(upd.markup_amount)}</span>
                                         </div>
                                     </td>
                                     <td className="py-3 px-2 text-center">
                                         <div className="inline-flex items-center gap-1.5 justify-center bg-orange-100 dark:bg-orange-900/30 px-2 py-1 rounded-lg border border-orange-200/50 dark:border-orange-800/30">
                                             <span className="text-xs font-black text-orange-700 dark:text-orange-300">
-                                                Rs {Number.isInteger(upd.new_trade_price)
-                                                    ? upd.new_trade_price.toLocaleString()
-                                                    : upd.new_trade_price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                Rs {formatAmount(upd.new_trade_price)}
                                             </span>
                                         </div>
                                     </td>
                                     <td className="py-3 px-2 text-center font-bold text-xs text-slate-600 dark:text-slate-400">
-                                        Rs {upd.retail_price.toFixed(2)}
+                                        Rs {formatAmount(upd.retail_price)}
                                     </td>
                                 </tr>
                             ))}

@@ -348,17 +348,17 @@ export default function UnpaidBills({
 
                                                     {/* Net Total */}
                                                     <TableCell className="font-mono text-xs text-right font-semibold text-zinc-900 dark:text-zinc-100">
-                                                        {inv.net_total.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                                        {inv.net_total.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                                     </TableCell>
 
                                                     {/* Paid Amount */}
                                                     <TableCell className="font-mono text-xs text-right text-zinc-500 dark:text-zinc-400">
-                                                        {inv.paid_amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                                        {inv.paid_amount.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                                     </TableCell>
 
                                                     {/* Remaining */}
                                                     <TableCell className="font-mono text-xs text-right font-bold text-orange-600 dark:text-orange-400">
-                                                        {inv.remaining_amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                                        {inv.remaining_amount.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                                     </TableCell>
 
                                                     {/* Status */}

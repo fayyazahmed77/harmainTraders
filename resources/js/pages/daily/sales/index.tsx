@@ -10,6 +10,7 @@ import DataTable from "./DataTable";
 import { Plus, Info } from "lucide-react";
 import { router, usePage } from "@inertiajs/react";
 import { SuccessDialog } from "./components/SuccessDialog";
+import { usePagePrivacy, PrivacyEyeButton } from "@/components/AmountPrivacy";
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: "Sales", href: "/sales" },
@@ -79,6 +80,7 @@ interface Props {
 export default function Index({ sales, summary, filters, customers, isLimited }: Props) {
     const { props } = usePage();
     const { flash } = props as any;
+    const { allVisible, isVisible, toggleOne, toggleAll } = usePagePrivacy();
     const lastOpenedRef = React.useRef<string | null>(null);
     const [showSuccessDialog, setShowSuccessDialog] = React.useState(false);
     const [successData, setSuccessData] = React.useState<any>(null);
@@ -110,14 +112,26 @@ export default function Index({ sales, summary, filters, customers, isLimited }:
                                 View sales performance, returns, and manage invoices.
                             </p>
                         </div>
-                        <Button
-                            onClick={() => router.visit("/sales/create")}
-                        >
-                            <Plus className="mr-2" /> New Sale
-                        </Button>
+                        <div className="flex items-center gap-2">
+                            <PrivacyEyeButton
+                                variant="pill"
+                                visible={allVisible}
+                                onToggle={toggleAll}
+                            />
+                            <Button
+                                onClick={() => router.visit("/sales/create")}
+                            >
+                                <Plus className="mr-2" /> New Sale
+                            </Button>
+                        </div>
                     </div>
 
-                    <SalesSummary summary={summary} sales={sales} />
+                    <SalesSummary
+                        summary={summary}
+                        sales={sales}
+                        isVisible={isVisible}
+                        onToggle={toggleOne}
+                    />
 
                     <SalesFilters filters={filters} customers={customers} />
 

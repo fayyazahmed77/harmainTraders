@@ -176,16 +176,16 @@ if (file_exists($logo_path)) {
                         <td class="text-center">{{ $index + 1 }}</td>
                         <td class="font-bold">{{ strtoupper($row['title']) }}</td>
                         <td class="text-center">{{ $row['type_name'] }}</td>
-                        <td class="text-right">{{ $row['debit'] > 0 ? number_format($row['debit'], 2) : '' }}</td>
-                        <td class="text-right">{{ $row['credit'] > 0 ? number_format($row['credit'], 2) : '' }}</td>
+                        <td class="text-right">{{ $row['debit'] > 0 ? \App\Support\AmountFormatter::format($row['debit']) : '' }}</td>
+                        <td class="text-right">{{ $row['credit'] > 0 ? \App\Support\AmountFormatter::format($row['credit']) : '' }}</td>
                     </tr>
                 @endforeach
             </tbody>
             <tfoot>
                 <tr class="summary-row">
                     <td colspan="3" class="text-right">TOTAL</td>
-                    <td class="text-right">{{ number_format($totalDebit, 2) }}</td>
-                    <td class="text-right">{{ number_format($totalCredit, 2) }}</td>
+                    <td class="text-right">{{ \App\Support\AmountFormatter::format($totalDebit) }}</td>
+                    <td class="text-right">{{ \App\Support\AmountFormatter::format($totalCredit) }}</td>
                 </tr>
             </tfoot>
         </table>

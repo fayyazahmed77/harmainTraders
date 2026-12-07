@@ -46,17 +46,17 @@
                         <div style="font-size: 7px; color: #666;">{{ $row['company_name'] }}</div>
                     @endif
                 </td>
-                <td class="text-right">{{ number_format($row['rate'], 2) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format($row['rate']) }}</td>
                 <td class="text-center">{{ $row['packing_qty'] }}</td>
                 <td class="text-right bold text-danger">{{ number_format($row['balance_qty'], 0) }}</td>
-                <td class="text-right bold">{{ number_format($auditValue, 2) }}</td>
+                <td class="text-right bold">{{ \App\Support\AmountFormatter::format($auditValue) }}</td>
             </tr>
         @endforeach
     </tbody>
     <tfoot>
         <tr style="background-color: #f9fafb; font-weight: bold;">
             <td colspan="5" class="text-right" style="padding: 10px; font-size: 10px; color: #e11d48;">TOTAL NEGATIVE VALUATION (ABSOLUTE)</td>
-            <td class="text-right" style="padding: 10px; font-size: 12px; color: #e11d48;">{{ number_format($totalAuditValue, 2) }}</td>
+            <td class="text-right" style="padding: 10px; font-size: 12px; color: #e11d48;">{{ \App\Support\AmountFormatter::format($totalAuditValue) }}</td>
         </tr>
     </tfoot>
 </table>

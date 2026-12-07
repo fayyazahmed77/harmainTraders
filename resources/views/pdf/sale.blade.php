@@ -532,9 +532,9 @@ $firm_logo_base64 = 'data:image/' . $f_type . ';base64,' . base64_encode($f_data
                         <td class="text-left">{{ $item->item->title }}</td>
                         <td>{{ number_format($item->item->retail ?? 0, 0) }}</td>
                         <td>{{ number_format($item->trade_price, 0) }}</td>
-                        <td>{{ number_format($disc_percent > 0 ? $disc_percent : 0, 2) }}</td>
-                        <td>{{ number_format($after_disc_rate, 2) }}</td>
-                        <td class="text-right">{{ number_format($item->subtotal - $item->discount, 2) }}</td>
+                        <td>{{ \App\Support\AmountFormatter::format($disc_percent > 0 ? $disc_percent : 0) }}</td>
+                        <td>{{ \App\Support\AmountFormatter::format($after_disc_rate) }}</td>
+                        <td class="text-right">{{ \App\Support\AmountFormatter::format($item->subtotal - $item->discount) }}</td>
                     </tr>
                     @endforeach
                 </tbody>
@@ -556,7 +556,7 @@ $firm_logo_base64 = 'data:image/' . $f_type . ';base64,' . base64_encode($f_data
 
             <div class="footer-center">
                 <div style="font-weight: bold; margin-top: 0px; font-size: 10px;">
-                    Discount Amount : &nbsp; {{ number_format($sale->discount_total, 2) }}
+                    Discount Amount : &nbsp; {{ \App\Support\AmountFormatter::format($sale->discount_total) }}
                 </div>
             </div>
 
@@ -567,20 +567,20 @@ $firm_logo_base64 = 'data:image/' . $f_type . ';base64,' . base64_encode($f_data
                         <!-- Courier Charges -->
                         <tr>
                             <td class="label">Courier Charges :-</td>
-                            <td class="value">{{ number_format($sale->courier_charges ?? 0, 2) }}</td>
+                            <td class="value">{{ \App\Support\AmountFormatter::format($sale->courier_charges ?? 0) }}</td>
                         </tr>
                        
                         <!-- Extra Discount -->
                         @if($sale->extra_discount > 0)
                         <tr>
                             <td class="label">Extra Discount :-</td>
-                            <td class="value">{{ number_format($sale->extra_discount, 2) }}</td>
+                            <td class="value">{{ \App\Support\AmountFormatter::format($sale->extra_discount) }}</td>
                         </tr>
                         @endif
                          <!-- Total Rs. (Net of current invoice) -->
                         <tr>
                             <td class="label">Total Rs. :-</td>
-                            <td class="value">{{ number_format($sale->net_total - $sale->extra_discount, 2) }}</td>
+                            <td class="value">{{ \App\Support\AmountFormatter::format($sale->net_total - $sale->extra_discount) }}</td>
                         </tr>
                         <!-- Previous Balance -->
                         @php
@@ -593,7 +593,7 @@ $firm_logo_base64 = 'data:image/' . $f_type . ';base64,' . base64_encode($f_data
                         @endphp
                         <tr>
                             <td class="label">Previous Balance :-</td>
-                            <td class="value">{{ number_format($prev_balance, 2) }}</td>
+                            <td class="value">{{ \App\Support\AmountFormatter::format($prev_balance) }}</td>
                         </tr>
                         <!-- Divider Line -->
                         <tr>
@@ -603,7 +603,7 @@ $firm_logo_base64 = 'data:image/' . $f_type . ';base64,' . base64_encode($f_data
                         <!-- Total Balance -->
                         <tr>
                             <td class="label">Total Balance :-</td>
-                            <td class="value">{{ number_format(($sale->net_total - $sale->extra_discount) + $prev_balance, 2) }}</td>
+                            <td class="value">{{ \App\Support\AmountFormatter::format(($sale->net_total - $sale->extra_discount) + $prev_balance) }}</td>
                         </tr>
                         <!-- Advance Adjusted / Cash Received -->
                         @php
@@ -615,18 +615,18 @@ $firm_logo_base64 = 'data:image/' . $f_type . ';base64,' . base64_encode($f_data
                         @if($applied_advance > 0.005)
                         <tr>
                             <td class="label">Advance Adjusted :-</td>
-                            <td class="value">{{ number_format($applied_advance, 2) }}</td>
+                            <td class="value">{{ \App\Support\AmountFormatter::format($applied_advance) }}</td>
                         </tr>
                         @if($cash_received > 0.005)
                         <tr>
                             <td class="label">Cash Received :-</td>
-                            <td class="value">{{ number_format($cash_received, 2) }}</td>
+                            <td class="value">{{ \App\Support\AmountFormatter::format($cash_received) }}</td>
                         </tr>
                         @endif
                         @else
                         <tr>
                             <td class="label">Cash Received :-</td>
-                            <td class="value">{{ number_format($sale->paid_amount, 2) }}</td>
+                            <td class="value">{{ \App\Support\AmountFormatter::format($sale->paid_amount) }}</td>
                         </tr>
                         @endif
                         <!-- Divider Line -->
@@ -644,7 +644,7 @@ $firm_logo_base64 = 'data:image/' . $f_type . ';base64,' . base64_encode($f_data
                         @endphp
                         <tr>
                             <td class="label">Total Receivable :</td>
-                            <td class="value">{{ number_format($display_receivable, 2) }}</td>
+                            <td class="value">{{ \App\Support\AmountFormatter::format($display_receivable) }}</td>
                         </tr>
                     </table>
                 </div>

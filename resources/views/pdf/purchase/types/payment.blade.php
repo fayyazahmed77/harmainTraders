@@ -19,18 +19,18 @@
         <td class="uppercase text-center">{{ $row['area_name'] ?? '---' }}</td>
         <td class="uppercase wrap-text">{{ $row['account_name'] }}</td>
         <td class="text-center">{{ $row['contact'] ?? '---' }}</td>
-        <td class="text-right">{{ number_format($row['total_purchase'], 2) }}</td>
-        <td class="text-right font-bold" style="color: #059669;">{{ number_format($row['total_payment'], 2) }}</td>
-        <td class="text-right font-black" style="color: #dc2626;">{{ number_format($row['balance'], 2) }}</td>
+        <td class="text-right">{{ \App\Support\AmountFormatter::format($row['total_purchase']) }}</td>
+        <td class="text-right font-bold" style="color: #059669;">{{ \App\Support\AmountFormatter::format($row['total_payment']) }}</td>
+        <td class="text-right font-black" style="color: #dc2626;">{{ \App\Support\AmountFormatter::format($row['balance']) }}</td>
     </tr>
     @endforeach
 </tbody>
 <tfoot>
     <tr class="total-row">
         <td colspan="4" class="text-center">GRAND TOTALS</td>
-        <td class="text-right">{{ number_format(collect($data)->sum('total_purchase'), 2) }}</td>
-        <td class="text-right">{{ number_format(collect($data)->sum('total_payment'), 2) }}</td>
-        <td class="text-right">{{ number_format(collect($data)->sum('balance'), 2) }}</td>
+        <td class="text-right">{{ \App\Support\AmountFormatter::format(collect($data)->sum('total_purchase')) }}</td>
+        <td class="text-right">{{ \App\Support\AmountFormatter::format(collect($data)->sum('total_payment')) }}</td>
+        <td class="text-right">{{ \App\Support\AmountFormatter::format(collect($data)->sum('balance')) }}</td>
     </tr>
 </tfoot>
 @endsection

@@ -22,7 +22,7 @@ import { BreadcrumbItem } from "@/types";
 import { Trash2, Plus, ListRestart, RotateCcw, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Wallet, Save, ListOrdered, CheckCircle2, Printer, ArrowRight, MoreVertical, AlertTriangle, X, Check, Eye, Search, Box, PackageSearch, Receipt, TrendingDown } from "lucide-react";
 import { ItemSelectionDialog } from "./components/ItemSelectionDialog";
 import { PriceUpdateDialog } from "./components/PriceUpdateDialog";
-import { roundTradePrice } from "@/lib/format-utils";
+import { roundTradePrice, formatAmount } from "@/lib/format-utils";
 import { SuccessSummaryDialog } from "./components/SuccessSummaryDialog";
 import { PurchasePaymentDialog } from "./components/PurchasePaymentDialog";
 import { useAppearance } from "@/hooks/use-appearance";
@@ -1522,7 +1522,7 @@ export default function Purchase({
                                                                     <div className="col-span-1 relative">
                                                                         <Input
                                                                             className={`h-8 px-1 text-center ${isHighRate ? "border-red-500 bg-red-50 dark:bg-red-950/20 text-red-700 dark:text-red-400 font-bold" : "bg-secondary/20"}`}
-                                                                            value={(toNumber(row.rate) * (1 - toNumber(row.discPercent) / 100)).toFixed(2)}
+                                                                            value={formatAmount(toNumber(row.rate) * (1 - toNumber(row.discPercent) / 100))}
                                                                             readOnly
                                                                             onClick={() => row.item_id && handleProductFocus(row.item_id)}
                                                                         />
@@ -1544,7 +1544,7 @@ export default function Purchase({
                                                                     <div className="col-span-1">
                                                                         <Input
                                                                             className="h-8 px-1 text-right font-bold text-orange-600 bg-orange-50/10"
-                                                                            value={((row.amount - (row.amount * toNumber(row.discPercent) / 100)) || 0).toFixed(2)}
+                                                                            value={formatAmount((row.amount - (row.amount * toNumber(row.discPercent) / 100)) || 0)}
                                                                             readOnly
                                                                             onClick={() => row.item_id && handleProductFocus(row.item_id)}
                                                                         />
@@ -1613,7 +1613,7 @@ export default function Purchase({
                                                     <div className="flex items-baseline gap-1">
                                                         <span className="text-[10px] font-bold text-zinc-400">Rs</span>
                                                         <span className="text-lg font-black text-zinc-800 dark:text-zinc-100 leading-none">
-                                                            {totals.gross.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                                            {totals.gross.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                                         </span>
                                                     </div>
                                                 </div>
@@ -1624,7 +1624,7 @@ export default function Purchase({
                                                     <div className="flex items-baseline gap-1">
                                                         <span className="text-[10px] font-bold text-orange-400">Rs</span>
                                                         <span className="text-lg font-black text-orange-600 dark:text-orange-400 leading-none">
-                                                            {(totals.gross - totals.discTotal).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                                            {(totals.gross - totals.discTotal).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                                         </span>
                                                     </div>
                                                 </div>
@@ -1651,11 +1651,11 @@ export default function Purchase({
                                         <div className="space-y-2.5">
                                             <div className="flex items-center justify-between text-[11px] font-bold">
                                                 <span className="text-zinc-500">Gross Total</span>
-                                                <span className="text-zinc-900 dark:text-zinc-200">Rs {totals.gross.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                                                <span className="text-zinc-900 dark:text-zinc-200">Rs {totals.gross.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</span>
                                             </div>
                                             <div className="flex items-center justify-between text-[11px] font-bold">
                                                 <span className="text-red-500">Disc Amount</span>
-                                                <span className="text-red-600 dark:text-red-400">-Rs {totals.discTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                                                <span className="text-red-600 dark:text-red-400">-Rs {totals.discTotal.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</span>
                                             </div>
                                             <div className="flex flex-col gap-1.5 pt-1">
                                                 <div className="flex items-center justify-between text-[11px] font-bold text-blue-600 dark:text-blue-400">
@@ -1682,7 +1682,7 @@ export default function Purchase({
                                             {totals.previousBalance > 0 && (
                                                 <div className="flex items-center justify-between text-[11px] font-bold pt-1">
                                                     <span className="text-zinc-500">Previous Balance</span>
-                                                    <span className="text-zinc-900 dark:text-zinc-200">Rs {totals.previousBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                                                    <span className="text-zinc-900 dark:text-zinc-200">Rs {totals.previousBalance.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</span>
                                                 </div>
                                             )}
                                         </div>
@@ -1742,7 +1742,7 @@ export default function Purchase({
                                             </span>
                                             <div className="text-3xl font-black leading-none drop-shadow-md text-white">
                                                 <span className="text-xs font-bold mr-1 italic">Rs</span>
-                                                {totals.netSettlement.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                                {totals.netSettlement.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                             </div>
                                         </div>
 

@@ -18,7 +18,7 @@
                     </td>
                     <td style="border: none; text-align: right; padding: 2px;">
                         <span style="font-size: 6px; color: #666; text-transform: uppercase;">Total Sales</span><br>
-                        <strong style="font-size: 10px;">{{ number_format($items->sum('amount'), 2) }}</strong>
+                        <strong style="font-size: 10px;">{{ \App\Support\AmountFormatter::format($items->sum('amount')) }}</strong>
                     </td>
                 </tr>
             </table>
@@ -47,7 +47,7 @@
                         <td style="font-size: 8px; font-weight: bold; text-align: center; border: 1px solid #eee;">{{ (int)$row['qty_full'] }}</td>
                         <td style="font-size: 8px; text-align: center; border: 1px solid #eee;">{{ (int)$row['qty_pcs'] }}</td>
                         <td style="font-size: 8px; text-align: right; border: 1px solid #eee;">{{ number_format($row['rate'], 1) }}</td>
-                        <td style="font-size: 8px; font-weight: 900; text-align: right; border: 1px solid #eee;">{{ number_format($row['amount'], 2) }}</td>
+                        <td style="font-size: 8px; font-weight: 900; text-align: right; border: 1px solid #eee;">{{ \App\Support\AmountFormatter::format($row['amount']) }}</td>
                     </tr>
                 @endforeach
             </tbody>

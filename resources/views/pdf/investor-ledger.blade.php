@@ -58,14 +58,14 @@
             <td width="32%">
                 <div class="stats-box">
                     <div class="stats-label">Current Capital Balance</div>
-                    <div class="stats-value">PKR {{ number_format($investor->capitalAccount->current_capital, 2) }}</div>
+                    <div class="stats-value">PKR {{ \App\Support\AmountFormatter::format($investor->capitalAccount->current_capital) }}</div>
                 </div>
             </td>
             <td width="2%"></td>
             <td width="32%">
                 <div class="stats-box">
                     <div class="stats-label">Ownership Stake</div>
-                    <div class="stats-value">{{ number_format($investor->capitalAccount->ownership_percentage, 2) }}%</div>
+                    <div class="stats-value">{{ \App\Support\AmountFormatter::format($investor->capitalAccount->ownership_percentage) }}%</div>
                 </div>
             </td>
             <td width="2%"></td>
@@ -99,10 +99,10 @@
                     </td>
                     <td class="text-right {{ in_array($tx->transaction_type, ['capital_in', 'profit_credit']) ? 'amount-pos' : 'amount-neg' }}">
                         {{ in_array($tx->transaction_type, ['capital_in', 'profit_credit']) ? '+' : '-' }}
-                        {{ number_format($tx->amount, 2) }}
+                        {{ \App\Support\AmountFormatter::format($tx->amount) }}
                     </td>
                     <td class="text-right" style="font-weight: bold;">
-                        {{ number_format($tx->balance_after, 2) }}
+                        {{ \App\Support\AmountFormatter::format($tx->balance_after) }}
                     </td>
                 </tr>
             @endforeach

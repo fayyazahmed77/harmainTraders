@@ -6,6 +6,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { formatAmount } from "@/lib/format-utils";
 import { AlertTriangle, TrendingDown, X, Check } from "lucide-react";
 
 export interface LossWarningItem {
@@ -83,7 +84,7 @@ export const LossWarningDialog: React.FC<LossWarningDialogProps> = ({
                     </td>
                     <td className="py-3 px-2 text-center">
                       <div className="text-xs font-bold font-mono text-zinc-800 dark:text-zinc-200">
-                        Rs {item.purchase_price.toFixed(2)}
+                        Rs {formatAmount(item.purchase_price)}
                       </div>
                       <div className="text-[9px] font-bold uppercase text-zinc-400">
                         {item.purchase_source}
@@ -92,12 +93,12 @@ export const LossWarningDialog: React.FC<LossWarningDialogProps> = ({
                     <td className="py-3 px-2 text-center">
                       <div className="inline-flex items-center justify-center bg-rose-100 dark:bg-rose-900/40 px-2 py-0.5 rounded-md border border-rose-200 dark:border-rose-800">
                         <span className="text-xs font-black font-mono text-rose-700 dark:text-rose-300">
-                          Rs {item.effective_rate.toFixed(2)}
+                          Rs {formatAmount(item.effective_rate)}
                         </span>
                       </div>
                       {item.disc_percent > 0 && (
                         <div className="text-[9px] text-zinc-400 font-mono mt-0.5">
-                          Rate {item.rate.toFixed(2)} (-{item.disc_percent}%)
+                          Rate {formatAmount(item.rate)} (-{item.disc_percent}%)
                         </div>
                       )}
                     </td>
@@ -105,7 +106,7 @@ export const LossWarningDialog: React.FC<LossWarningDialogProps> = ({
                       <span className="text-xs font-black font-mono text-rose-600 dark:text-rose-400">
                         {isBreakEven
                           ? "Break-even (Rs 0.00)"
-                          : `-Rs ${Math.abs(diff).toFixed(2)}`}
+                          : `-Rs ${formatAmount(Math.abs(diff))}`}
                       </span>
                     </td>
                   </tr>

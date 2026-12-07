@@ -37,21 +37,21 @@
             <tr>
                 <td style="text-align: center; border: 0.5px solid #000; padding: 3px; font-size: 8px;">{{ $idx + 1 }}</td>
                 <td style="border: 0.5px solid #000; padding: 3px; font-size: 9px; font-weight: bold; text-transform: uppercase;">{{ $row['salesman_name'] }}</td>
-                <td style="text-align: right; border: 0.5px solid #000; padding: 3px; font-size: 8px;">{{ number_format($row['gross'], 2) }}</td>
+                <td style="text-align: right; border: 0.5px solid #000; padding: 3px; font-size: 8px;">{{ \App\Support\AmountFormatter::format($row['gross']) }}</td>
                 <td style="text-align: right; border: 0.5px solid #000; padding: 3px; font-size: 8px; color: #666;">{{ $fmtPct($discPct) }}</td>
-                <td style="text-align: right; border: 0.5px solid #000; padding: 3px; font-size: 9px; font-weight: bold;">{{ number_format($row['amount'], 2) }}</td>
-                <td style="text-align: right; border: 0.5px solid #000; padding: 3px; font-size: 9px;">{{ number_format($row['recovery'], 2) }}</td>
-                <td style="text-align: right; border: 0.5px solid #000; padding: 3px; font-size: 8px;">{{ number_format($row['percentage'], 2) }}%</td>
+                <td style="text-align: right; border: 0.5px solid #000; padding: 3px; font-size: 9px; font-weight: bold;">{{ \App\Support\AmountFormatter::format($row['amount']) }}</td>
+                <td style="text-align: right; border: 0.5px solid #000; padding: 3px; font-size: 9px;">{{ \App\Support\AmountFormatter::format($row['recovery']) }}</td>
+                <td style="text-align: right; border: 0.5px solid #000; padding: 3px; font-size: 8px;">{{ \App\Support\AmountFormatter::format($row['percentage']) }}%</td>
             </tr>
         @endforeach
     </tbody>
     <tfoot>
         <tr style="border-top: 2px solid #000; font-weight: bold; background-color: #f8f8f8;">
             <td colspan="2" style="text-align: right; border: 1px solid #000; padding: 5px; text-transform: uppercase; font-size: 10px;">Total</td>
-            <td style="text-align: right; border: 1px solid #000; padding: 5px; font-size: 9px;">{{ number_format($totals['gross'], 2) }}</td>
+            <td style="text-align: right; border: 1px solid #000; padding: 5px; font-size: 9px;">{{ \App\Support\AmountFormatter::format($totals['gross']) }}</td>
             <td style="text-align: right; border: 1px solid #000; padding: 5px; font-size: 9px;">{{ $fmtPct($totals['disc_base'] > 0 ? ($totals['discount'] / $totals['disc_base']) * 100 : 0) }}</td>
-            <td style="text-align: right; border: 1px solid #000; padding: 5px; font-size: 10px;">{{ number_format($totals['amount'], 2) }}</td>
-            <td style="text-align: right; border: 1px solid #000; padding: 5px; font-size: 10px;">{{ number_format($totals['recovery'], 2) }}</td>
+            <td style="text-align: right; border: 1px solid #000; padding: 5px; font-size: 10px;">{{ \App\Support\AmountFormatter::format($totals['amount']) }}</td>
+            <td style="text-align: right; border: 1px solid #000; padding: 5px; font-size: 10px;">{{ \App\Support\AmountFormatter::format($totals['recovery']) }}</td>
             <td style="text-align: right; border: 1px solid #000; padding: 5px; font-size: 9px;">100.00%</td>
         </tr>
     </tfoot>

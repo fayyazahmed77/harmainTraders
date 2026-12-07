@@ -33,14 +33,14 @@
                 <td class="text-center">{{ $idx + 1 }}</td>
                 <td class="text-center">{{ $row['code'] }}</td>
                 <td class="bold uppercase">{{ $row['item_name'] }}</td>
-                @if($showTP) <td class="text-right bold">{{ number_format($row['trade_price'], 2) }}</td> @endif
-                @if($showPT2) <td class="text-right">{{ number_format($row['pt2'], 2) }}</td> @endif
-                @if($showPT3) <td class="text-right">{{ number_format($row['pt3'], 2) }}</td> @endif
-                @if($showPT4) <td class="text-right">{{ number_format($row['pt4'], 2) }}</td> @endif
-                @if($showPT5) <td class="text-right">{{ number_format($row['pt5'], 2) }}</td> @endif
-                @if($showPT6) <td class="text-right">{{ number_format($row['pt6'], 2) }}</td> @endif
-                @if($showPT7) <td class="text-right">{{ number_format($row['pt7'], 2) }}</td> @endif
-                @if($showRetail) <td class="text-right bold" style="color: #059669;">{{ number_format($row['retail'], 2) }}</td> @endif
+                @if($showTP) <td class="text-right bold">{{ \App\Support\AmountFormatter::format($row['trade_price']) }}</td> @endif
+                @if($showPT2) <td class="text-right">{{ \App\Support\AmountFormatter::format($row['pt2']) }}</td> @endif
+                @if($showPT3) <td class="text-right">{{ \App\Support\AmountFormatter::format($row['pt3']) }}</td> @endif
+                @if($showPT4) <td class="text-right">{{ \App\Support\AmountFormatter::format($row['pt4']) }}</td> @endif
+                @if($showPT5) <td class="text-right">{{ \App\Support\AmountFormatter::format($row['pt5']) }}</td> @endif
+                @if($showPT6) <td class="text-right">{{ \App\Support\AmountFormatter::format($row['pt6']) }}</td> @endif
+                @if($showPT7) <td class="text-right">{{ \App\Support\AmountFormatter::format($row['pt7']) }}</td> @endif
+                @if($showRetail) <td class="text-right bold" style="color: #059669;">{{ \App\Support\AmountFormatter::format($row['retail']) }}</td> @endif
             </tr>
         @endforeach
     </tbody>

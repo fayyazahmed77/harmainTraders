@@ -23,7 +23,7 @@
                 </td>
                 <td class="text-right" style="padding: 4px 8px;">
                     <span style="font-size: 7px; color: #666; text-transform: uppercase;">Sub Total:</span>
-                    <strong style="font-size: 10px;">{{ number_format($items->sum('amount'), 2) }}</strong>
+                    <strong style="font-size: 10px;">{{ \App\Support\AmountFormatter::format($items->sum('amount')) }}</strong>
                 </td>
             </tr>
             @foreach($items as $row)
@@ -31,7 +31,7 @@
                 <tr>
                     <td style="text-align: center; font-size: 8px; border: 0.5px solid #eee;">{{ $globalIdx }}</td>
                     <td style="text-transform: uppercase; font-size: 9px; border: 0.5px solid #eee;">{{ $row['account_title'] }}</td>
-                    <td class="text-right" style="font-size: 9px; border: 0.5px solid #eee;">{{ number_format($row['amount'], 2) }}</td>
+                    <td class="text-right" style="font-size: 9px; border: 0.5px solid #eee;">{{ \App\Support\AmountFormatter::format($row['amount']) }}</td>
                 </tr>
             @endforeach
         @endforeach
@@ -39,7 +39,7 @@
     <tfoot>
         <tr style="border-top: 2px solid #000; font-weight: 900;">
             <td colspan="2" class="text-right uppercase" style="font-size: 9px; padding: 6px;">Total Aggregated Sales</td>
-            <td class="text-right" style="font-size: 11px; padding: 6px;">{{ number_format(collect($data)->sum('amount'), 2) }}</td>
+            <td class="text-right" style="font-size: 11px; padding: 6px;">{{ \App\Support\AmountFormatter::format(collect($data)->sum('amount')) }}</td>
         </tr>
     </tfoot>
 </table>

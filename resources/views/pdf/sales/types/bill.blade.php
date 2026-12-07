@@ -22,16 +22,16 @@
                 <div style="font-size: 8px; font-weight: bold; text-transform: uppercase;">{{ $row['customer_name'] }}</div>
                 <div style="font-size: 6px; color: #666; text-transform: uppercase;">{{ $row['salesman_name'] }}</div>
             </td>
-            <td style="text-align: right; font-size: 8px; font-weight: bold; border: 0.5px solid #eee;">{{ number_format($row['amount'], 2) }}</td>
-            <td style="text-align: right; font-size: 8px; border: 0.5px solid #eee;">{{ number_format($row['paid_amount'], 2) }}</td>
+            <td style="text-align: right; font-size: 8px; font-weight: bold; border: 0.5px solid #eee;">{{ \App\Support\AmountFormatter::format($row['amount']) }}</td>
+            <td style="text-align: right; font-size: 8px; border: 0.5px solid #eee;">{{ \App\Support\AmountFormatter::format($row['paid_amount']) }}</td>
         </tr>
         @endforeach
     </tbody>
     <tfoot>
         <tr style="border-top: 2px solid #000; font-weight: 900;">
             <td colspan="4" class="text-right uppercase" style="font-size: 9px; padding: 6px;">Total Summarized Volume</td>
-            <td class="text-right" style="font-size: 11px; padding: 6px;">{{ number_format(collect($data)->sum('amount'), 2) }}</td>
-            <td class="text-right" style="font-size: 11px; padding: 6px;">{{ number_format(collect($data)->sum('paid_amount'), 2) }}</td>
+            <td class="text-right" style="font-size: 11px; padding: 6px;">{{ \App\Support\AmountFormatter::format(collect($data)->sum('amount')) }}</td>
+            <td class="text-right" style="font-size: 11px; padding: 6px;">{{ \App\Support\AmountFormatter::format(collect($data)->sum('paid_amount')) }}</td>
         </tr>
     </tfoot>
 </table>

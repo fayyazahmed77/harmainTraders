@@ -217,9 +217,9 @@ $logo_base64 = 'data:image/' . $logo_type . ';base64,' . base64_encode($logo_dat
                     <td>{{ $item->pack_ctn }}</td>
                     <td>{{ $item->loos_ctn }}</td>
                 @else
-                    <td>{{ number_format($item->price, 2) }}</td>
+                    <td>{{ \App\Support\AmountFormatter::format($item->price) }}</td>
                 @endif
-                <td>{{ number_format($item->mrp, 2) }}</td>
+                <td>{{ \App\Support\AmountFormatter::format($item->mrp) }}</td>
                 <td>{{ $item->scheme }}</td>
             </tr>
             @endforeach

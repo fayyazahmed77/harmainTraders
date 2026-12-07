@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { format, subDays, isSameDay } from 'date-fns';
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { MaskedAmount, PrivacyEyeButton } from "@/components/AmountPrivacy";
 
 const PurchaseWeeklyChart = lazy(() => import('./components/PurchaseWeeklyChart'));
 
@@ -24,11 +25,15 @@ interface SummaryProps {
         count: number;
     };
     purchases: Purchase[];
+    isVisible?: (key: string) => boolean;
+    onToggle?: (key: string) => void;
 }
 
 const PREMIUM_ROUNDING = "rounded-2xl";
 
-export default function PurchaseSummary({ summary, purchases }: SummaryProps) {
+export default function PurchaseSummary({ summary, purchases, isVisible, onToggle }: SummaryProps) {
+    const totalVisible = isVisible ? isVisible("purchase-total") : false;
+    const paymentVisible = isVisible ? isVisible("purchase-payment") : false;
     const formatCurrency = (amount: number) => {
         return new Intl.NumberFormat("en-PK", {
             minimumFractionDigits: 0,
@@ -142,12 +147,23 @@ export default function PurchaseSummary({ summary, purchases }: SummaryProps) {
                 {/* HERO BLOCK: Commitment */}
                 <div className="min-w-0 flex flex-col bg-orange-500/5 rounded-[0.5rem] p-4 xl:p-5 border border-orange-500/10 relative overflow-hidden group">
                     <div className="absolute -top-10 -right-10 h-32 w-32 bg-orange-500/10 rounded-full blur-3xl opacity-60 group-hover:scale-150 transition-transform duration-1000"></div>
-                    <div className="h-7 w-7 rounded-lg bg-orange-500 text-white flex items-center justify-center shadow-md mb-3 relative z-10 font-black italic text-xs">
-                        Σ
+                    <div className="flex items-center justify-between mb-3 relative z-10">
+                        <div className="h-7 w-7 rounded-lg bg-orange-500 text-white flex items-center justify-center shadow-md font-black italic text-xs">
+                            Σ
+                        </div>
+                        {onToggle && (
+                            <PrivacyEyeButton
+                                visible={totalVisible}
+                                onToggle={() => onToggle("purchase-total")}
+                            />
+                        )}
                     </div>
                     <p className="text-[9px] xl:text-[10px] font-black text-orange-500/70 uppercase tracking-[0.15em] mb-1">Total Purchases</p>
                     <h3 className="text-2xl xl:text-3xl font-black text-foreground tracking-tight leading-none mb-3 uppercase truncate">
-                        Rs {formatCurrency(summary.total_purchase)}
+                        Rs{" "}
+                        <MaskedAmount visible={totalVisible}>
+                            {formatCurrency(summary.total_purchase)}
+                        </MaskedAmount>
                     </h3>
                     <div className="mt-auto space-y-2 relative z-10">
                         <div className="flex items-center justify-between px-0.5">
@@ -167,8 +183,16 @@ export default function PurchaseSummary({ summary, purchases }: SummaryProps) {
                 <div className={`min-w-0 flex flex-col rounded-[0.5rem] p-4 xl:p-5 border transition-all duration-500 ${theme.card}`}>
                     <div className="flex items-center justify-between mb-3">
                         <p className={`text-[9px] xl:text-[10px] font-black uppercase tracking-[0.15em] ${theme.textMuted}`}>Payment Summary</p>
-                        <div className={`h-7 w-7 rounded-lg flex items-center justify-center shadow-sm ${theme.icon}`}>
-                            <RefreshCcw className="h-4 w-4" />
+                        <div className="flex items-center gap-1.5">
+                            {onToggle && (
+                                <PrivacyEyeButton
+                                    visible={paymentVisible}
+                                    onToggle={() => onToggle("purchase-payment")}
+                                />
+                            )}
+                            <div className={`h-7 w-7 rounded-lg flex items-center justify-center shadow-sm ${theme.icon}`}>
+                                <RefreshCcw className="h-4 w-4" />
+                            </div>
                         </div>
                     </div>
 
@@ -193,15 +217,21 @@ export default function PurchaseSummary({ summary, purchases }: SummaryProps) {
                         <div className="flex-1 w-full min-w-0 space-y-1.5">
                             <div className={`flex justify-between border-b pb-1 ${theme.border}`}>
                                 <span className="text-[8px] xl:text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Paid</span>
-                                <span className="text-[11px] xl:text-xs font-black text-foreground font-mono tracking-tighter italic">Rs {formatCurrency(summary.total_paid)}</span>
+                                <span className="text-[11px] xl:text-xs font-black text-foreground font-mono tracking-tighter italic">
+                                    Rs <MaskedAmount visible={paymentVisible}>{formatCurrency(summary.total_paid)}</MaskedAmount>
+                                </span>
                             </div>
                             <div className={`flex justify-between border-b pb-1 ${theme.border}`}>
                                 <span className="text-[8px] xl:text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Returns</span>
-                                <span className="text-[11px] xl:text-xs font-black text-foreground font-mono tracking-tighter italic">Rs {formatCurrency(summary.total_returns)}</span>
+                                <span className="text-[11px] xl:text-xs font-black text-foreground font-mono tracking-tighter italic">
+                                    Rs <MaskedAmount visible={paymentVisible}>{formatCurrency(summary.total_returns)}</MaskedAmount>
+                                </span>
                             </div>
                             <div className="flex justify-between pt-0.5">
                                 <span className="text-[8px] xl:text-[9px] font-bold text-muted-foreground uppercase tracking-widest leading-none">Remaining</span>
-                                <span className="text-xs xl:text-sm font-black text-rose-500 font-mono tracking-tighter italic">Rs {formatCurrency(summary.total_unpaid)}</span>
+                                <span className="text-xs xl:text-sm font-black text-rose-500 font-mono tracking-tighter italic">
+                                    Rs <MaskedAmount visible={paymentVisible}>{formatCurrency(summary.total_unpaid)}</MaskedAmount>
+                                </span>
                             </div>
                         </div>
                     </div>

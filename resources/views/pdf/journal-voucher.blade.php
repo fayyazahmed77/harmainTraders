@@ -391,7 +391,7 @@
                     <td><strong>DEBIT (Dr)</strong></td>
                     <td>{{ $payment->account ? ($payment->account->code ?? '-') : '-' }}</td>
                     <td><strong>{{ $payment->account ? $payment->account->title : 'N/A' }}</strong></td>
-                    <td class="text-right"><strong>PKR {{ number_format($payment->amount, 2) }}</strong></td>
+                    <td class="text-right"><strong>PKR {{ \App\Support\AmountFormatter::format($payment->amount) }}</strong></td>
                     <td class="text-right">-</td>
                 </tr>
                 <!-- Credit Entry -->
@@ -400,14 +400,14 @@
                     <td>{{ $receipt->account ? ($receipt->account->code ?? '-') : '-' }}</td>
                     <td><strong>{{ $receipt->account ? $receipt->account->title : 'N/A' }}</strong></td>
                     <td class="text-right">-</td>
-                    <td class="text-right"><strong>PKR {{ number_format($receipt->amount, 2) }}</strong></td>
+                    <td class="text-right"><strong>PKR {{ \App\Support\AmountFormatter::format($receipt->amount) }}</strong></td>
                 </tr>
             </tbody>
             <tfoot>
                 <tr>
                     <td colspan="3"><strong>Total Balanced</strong></td>
-                    <td class="text-right"><strong>PKR {{ number_format($payment->amount, 2) }}</strong></td>
-                    <td class="text-right"><strong>PKR {{ number_format($receipt->amount, 2) }}</strong></td>
+                    <td class="text-right"><strong>PKR {{ \App\Support\AmountFormatter::format($payment->amount) }}</strong></td>
+                    <td class="text-right"><strong>PKR {{ \App\Support\AmountFormatter::format($receipt->amount) }}</strong></td>
                 </tr>
             </tfoot>
         </table>
@@ -424,7 +424,7 @@
                     @elseif(class_exists(\NumberFormatter::class))
                         {{ ucfirst(\NumberFormatter::create('en', \NumberFormatter::SPELLOUT)->format($receipt->amount)) }} Rupees Only
                     @else
-                        PKR {{ number_format($receipt->amount, 2) }}
+                        PKR {{ \App\Support\AmountFormatter::format($receipt->amount) }}
                     @endif
                 </div>
             </div>
@@ -458,7 +458,7 @@
                                     <tr>
                                         <td>{{ $billRef }}</td>
                                         <td>{{ $billTypeLabel }}</td>
-                                        <td class="text-right">PKR {{ number_format($alloc->amount, 2) }}</td>
+                                        <td class="text-right">PKR {{ \App\Support\AmountFormatter::format($alloc->amount) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -490,7 +490,7 @@
                                     <tr>
                                         <td>{{ $billRef }}</td>
                                         <td>{{ $billTypeLabel }}</td>
-                                        <td class="text-right">PKR {{ number_format($alloc->amount, 2) }}</td>
+                                        <td class="text-right">PKR {{ \App\Support\AmountFormatter::format($alloc->amount) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>

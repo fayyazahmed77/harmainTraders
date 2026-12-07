@@ -88,6 +88,16 @@ class ItemsController extends Controller implements HasMiddleware
             'type',
             'trade_price',
             'retail',
+            'retail_tp_diff',
+            'discount',
+            'pt2',
+            'pt3',
+            'pt4',
+            'pt5',
+            'pt6',
+            'pt7',
+            'scheme',
+            'scheme2',
             'stock_1',
             'stock_2',
             'reorder_level',
@@ -757,11 +767,59 @@ class ItemsController extends Controller implements HasMiddleware
         $validated = $request->validate([
             'stock_1' => 'required|integer|min:0',
             'stock_2' => 'required|integer|min:0',
+            'trade_price' => 'sometimes|required|numeric|min:0',
+            'retail' => 'sometimes|required|numeric|min:0',
+            'retail_tp_diff' => 'nullable|numeric',
+            'discount' => 'nullable|numeric',
+            'pt2' => 'nullable|numeric',
+            'pt3' => 'nullable|numeric',
+            'pt4' => 'nullable|numeric',
+            'pt5' => 'nullable|numeric',
+            'pt6' => 'nullable|numeric',
+            'pt7' => 'nullable|numeric',
+            'scheme' => 'nullable|string|max:255',
+            'scheme2' => 'nullable|string|max:255',
         ]);
 
         $item->stock_1 = (int)$validated['stock_1'];
         $item->stock_2 = (int)$validated['stock_2'];
+
+        $financialFields = [
+            'trade_price',
+            'retail',
+            'retail_tp_diff',
+            'discount',
+            'pt2',
+            'pt3',
+            'pt4',
+            'pt5',
+            'pt6',
+            'pt7',
+            'scheme',
+            'scheme2',
+        ];
+
+        foreach ($financialFields as $field) {
+            if (array_key_exists($field, $validated)) {
+                $item->{$field} = $validated[$field];
+            }
+        }
+
         $item->save();
+
+        // Sync active live offers safely if any pricing tier changed
+        $priceFields = ['trade_price', 'retail', 'pt2', 'pt3', 'pt4', 'pt5', 'pt6', 'pt7'];
+        $hasPriceChanged = false;
+        foreach ($priceFields as $field) {
+            if ($item->wasChanged($field)) {
+                $hasPriceChanged = true;
+                break;
+            }
+        }
+
+        if ($hasPriceChanged) {
+            app(OfferListSyncService::class)->syncItemPricesForActiveOffers($item);
+        }
 
         // Attach updated real-time balances for this item
         $collection = collect([$item]);
@@ -771,11 +829,11 @@ class ItemsController extends Controller implements HasMiddleware
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => "Opening stock for {$item->title} updated successfully.",
+                'message' => "Item {$item->title} updated successfully.",
                 'item' => $updatedItem,
             ]);
         }
 
-        return redirect()->back()->with('success', "Opening stock for {$item->title} updated successfully.");
+        return redirect()->back()->with('success', "Item {$item->title} updated successfully.");
     }
 }

@@ -13,6 +13,7 @@ import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 import { router } from "@inertiajs/react";
 import { Button } from "@/components/ui/button";
+import { formatAmount } from "@/lib/format-utils";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -1304,7 +1305,7 @@ export default function SalesEditPage({ sale, items, accounts, salemans, payment
                                       )}
                                       {row.isLoss && (
                                         <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-300 text-[8px] font-black uppercase tracking-wider">
-                                          At Loss (Cost Rs {row.purchasePrice.toFixed(2)})
+                                          At Loss (Cost Rs {formatAmount(row.purchasePrice)})
                                         </span>
                                       )}
                                     </div>
@@ -1487,7 +1488,7 @@ export default function SalesEditPage({ sale, items, accounts, salemans, payment
                                         : "text-zinc-900 bg-zinc-20 dark:bg-zinc-900 border-zinc-100 dark:border-zinc-800"
                                     )}
                                   >
-                                    {row.effectiveRate.toFixed(2)}
+                                    {formatAmount(row.effectiveRate)}
                                   </div>
                                 </div>
                                 <div className="col-span-1 flex items-center justify-end gap-2 pr-2">

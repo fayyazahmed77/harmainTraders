@@ -3,6 +3,7 @@ import { SiteHeader } from "@/components/site-header"
 import DailySummaryStrip from "@/components/Dashboard/DailySummaryStrip"
 import FundsPieChart from "@/components/Dashboard/FundsPieChart"
 import SalesRecoveriesChart from "@/components/Dashboard/SalesRecoveriesChart"
+import { usePagePrivacy, PrivacyEyeButton, MaskedAmount } from "@/components/AmountPrivacy"
 import {
     SidebarInset,
     SidebarProvider,
@@ -92,6 +93,7 @@ interface DashboardProps {
 }
 
 export default function DashboardPage({ dailySummary, stats, totalReceivable, totalPayable, financialPosition, orderChartData, fundsData, salesRecoveries, postDateCheques, stockItems, stockSummary, recentCustomers, recentPurchases, recentTransactions }: DashboardProps) {
+    const { allVisible, isVisible, toggleOne, toggleAll } = usePagePrivacy();
 
     const formatCurrency = (amount: number) => {
         return new Intl.NumberFormat("en-PK", {
@@ -109,6 +111,8 @@ export default function DashboardPage({ dailySummary, stats, totalReceivable, to
         {
             title: `Total Revenue (${stats.currentMonthName || "Month"})`,
             value: formatCurrency(stats.totalSalesMonth),
+            isCurrency: true,
+            privacyKey: "monthly-revenue",
             icon: DollarSign,
             color: "orange",
             chartData: Array.from({ length: 20 }, (_, i) => ({ value: Math.random() * 100 + 50 })),
@@ -161,8 +165,22 @@ export default function DashboardPage({ dailySummary, stats, totalReceivable, to
                 <SiteHeader />
                 <div className="flex flex-1 flex-col p-3 sm:p-4 md:p-6 space-y-4 sm:space-y-6 bg-gray-50 dark:bg-gray-950 min-w-0">
 
+                    {/* Privacy Controls Bar */}
+                    <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-400 dark:text-zinc-500">
+                            Executive Overview
+                        </span>
+                        <PrivacyEyeButton
+                            variant="pill"
+                            visible={allVisible}
+                            onToggle={toggleAll}
+                            showLabel="Show All Amounts"
+                            hideLabel="Hide All Amounts"
+                        />
+                    </div>
+
                     {/* Daily Summary Strip */}
-                    <DailySummaryStrip dailySummary={dailySummary} />
+                    <DailySummaryStrip dailySummary={dailySummary} isVisible={isVisible} onToggle={toggleOne} />
 
                     {/* Financial Position: Total Receivable, Total Payable & Total Capital */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
@@ -177,6 +195,11 @@ export default function DashboardPage({ dailySummary, stats, totalReceivable, to
                                             <p className="text-xs font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                                                 Total Receivable
                                             </p>
+                                            <PrivacyEyeButton
+                                                size="xs"
+                                                visible={isVisible("receivable")}
+                                                onToggle={() => toggleOne("receivable")}
+                                            />
                                         </div>
                                         <Deferred data="financialPosition" fallback={
                                             <div className="h-9 flex items-center mt-1">
@@ -184,7 +207,9 @@ export default function DashboardPage({ dailySummary, stats, totalReceivable, to
                                             </div>
                                         }>
                                             <h3 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-zinc-100 tracking-tight mt-1 truncate">
-                                                {formatCurrency(financialPosition?.totalReceivable ?? stats.totalReceivable ?? totalReceivable ?? 0)}
+                                                <MaskedAmount visible={isVisible("receivable")} mask="Rs ••••••">
+                                                    {formatCurrency(financialPosition?.totalReceivable ?? stats.totalReceivable ?? totalReceivable ?? 0)}
+                                                </MaskedAmount>
                                             </h3>
                                         </Deferred>
                                         <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 font-medium">
@@ -222,6 +247,11 @@ export default function DashboardPage({ dailySummary, stats, totalReceivable, to
                                             <p className="text-xs font-black uppercase tracking-wider text-rose-700 dark:text-rose-400">
                                                 Total Payable
                                             </p>
+                                            <PrivacyEyeButton
+                                                size="xs"
+                                                visible={isVisible("payable")}
+                                                onToggle={() => toggleOne("payable")}
+                                            />
                                         </div>
                                         <Deferred data="financialPosition" fallback={
                                             <div className="h-9 flex items-center mt-1">
@@ -229,7 +259,9 @@ export default function DashboardPage({ dailySummary, stats, totalReceivable, to
                                             </div>
                                         }>
                                             <h3 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-zinc-100 tracking-tight mt-1 truncate">
-                                                {formatCurrency(financialPosition?.totalPayable ?? stats.totalPayable ?? totalPayable ?? 0)}
+                                                <MaskedAmount visible={isVisible("payable")} mask="Rs ••••••">
+                                                    {formatCurrency(financialPosition?.totalPayable ?? stats.totalPayable ?? totalPayable ?? 0)}
+                                                </MaskedAmount>
                                             </h3>
                                         </Deferred>
                                         <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 font-medium">
@@ -267,6 +299,11 @@ export default function DashboardPage({ dailySummary, stats, totalReceivable, to
                                             <p className="text-xs font-black uppercase tracking-wider text-blue-700 dark:text-blue-400">
                                                 Total Capital (Equity)
                                             </p>
+                                            <PrivacyEyeButton
+                                                size="xs"
+                                                visible={isVisible("capital")}
+                                                onToggle={() => toggleOne("capital")}
+                                            />
                                         </div>
                                         <Deferred data="financialPosition" fallback={
                                             <div className="h-9 flex items-center mt-1">
@@ -274,7 +311,9 @@ export default function DashboardPage({ dailySummary, stats, totalReceivable, to
                                             </div>
                                         }>
                                             <h3 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-zinc-100 tracking-tight mt-1 truncate">
-                                                {formatCurrency(financialPosition?.totalCapital ?? 0)}
+                                                <MaskedAmount visible={isVisible("capital")} mask="Rs ••••••">
+                                                    {formatCurrency(financialPosition?.totalCapital ?? 0)}
+                                                </MaskedAmount>
                                             </h3>
                                         </Deferred>
                                         <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 font-medium">
@@ -309,8 +348,25 @@ export default function DashboardPage({ dailySummary, stats, totalReceivable, to
                                 <CardContent className="p-4 sm:p-6">
                                     <div className="flex items-start justify-between mb-4">
                                         <div className="min-w-0 flex-1 mr-2">
-                                            <p className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 truncate">{card.title}</p>
-                                            <h3 className="text-xl sm:text-2xl font-bold text-sidebar-primary mt-1 truncate">{card.value}</h3>
+                                            <div className="flex items-center gap-1.5">
+                                                <p className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 truncate">{card.title}</p>
+                                                {"isCurrency" in card && card.isCurrency && card.privacyKey && (
+                                                    <PrivacyEyeButton
+                                                        size="xs"
+                                                        visible={isVisible(card.privacyKey)}
+                                                        onToggle={() => toggleOne(card.privacyKey!)}
+                                                    />
+                                                )}
+                                            </div>
+                                            <h3 className="text-xl sm:text-2xl font-bold text-sidebar-primary mt-1 truncate">
+                                                {"isCurrency" in card && card.isCurrency && card.privacyKey ? (
+                                                    <MaskedAmount visible={isVisible(card.privacyKey)} mask="Rs ••••••">
+                                                        {card.value}
+                                                    </MaskedAmount>
+                                                ) : (
+                                                    card.value
+                                                )}
+                                            </h3>
                                         </div>
                                         <div className="p-2 bg-sidebar-primary/10 rounded-lg shrink-0">
                                             <card.icon className="w-5 h-5 text-sidebar-primary" />
@@ -364,7 +420,11 @@ export default function DashboardPage({ dailySummary, stats, totalReceivable, to
                         </Card>
 
                         {/* Available Funds */}
-                        <FundsPieChart fundsData={fundsData} />
+                        <FundsPieChart
+                            fundsData={fundsData}
+                            visible={isVisible("funds")}
+                            onToggle={() => toggleOne("funds")}
+                        />
                     </div>
                     
                     {/* Full-width Tabbed Section */}

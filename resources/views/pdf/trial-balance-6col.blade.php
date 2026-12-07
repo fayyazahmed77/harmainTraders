@@ -180,24 +180,24 @@ if (file_exists($logo_path)) {
                     <td class="text-center">{{ $row['code'] }}</td>
                     <td class="font-bold whitespace-nowrap">{{ $row['title'] }}</td>
                     <td class="text-center">{{ $row['type_name'] }}</td>
-                    <td class="text-right">{{ $row['opening_dr'] > 0 ? number_format($row['opening_dr'], 2) : '-' }}</td>
-                    <td class="text-right">{{ $row['opening_cr'] > 0 ? number_format($row['opening_cr'], 2) : '-' }}</td>
-                    <td class="text-right bg-grey">{{ $row['period_dr'] > 0 ? number_format($row['period_dr'], 2) : '-' }}</td>
-                    <td class="text-right bg-grey">{{ $row['period_cr'] > 0 ? number_format($row['period_cr'], 2) : '-' }}</td>
-                    <td class="text-right">{{ $row['closing_dr'] > 0 ? number_format($row['closing_dr'], 2) : '-' }}</td>
-                    <td class="text-right">{{ $row['closing_cr'] > 0 ? number_format($row['closing_cr'], 2) : '-' }}</td>
+                    <td class="text-right">{{ $row['opening_dr'] > 0 ? \App\Support\AmountFormatter::format($row['opening_dr']) : '-' }}</td>
+                    <td class="text-right">{{ $row['opening_cr'] > 0 ? \App\Support\AmountFormatter::format($row['opening_cr']) : '-' }}</td>
+                    <td class="text-right bg-grey">{{ $row['period_dr'] > 0 ? \App\Support\AmountFormatter::format($row['period_dr']) : '-' }}</td>
+                    <td class="text-right bg-grey">{{ $row['period_cr'] > 0 ? \App\Support\AmountFormatter::format($row['period_cr']) : '-' }}</td>
+                    <td class="text-right">{{ $row['closing_dr'] > 0 ? \App\Support\AmountFormatter::format($row['closing_dr']) : '-' }}</td>
+                    <td class="text-right">{{ $row['closing_cr'] > 0 ? \App\Support\AmountFormatter::format($row['closing_cr']) : '-' }}</td>
                 </tr>
             @endforeach
         </tbody>
         <tfoot>
             <tr class="totals-row">
                 <td colspan="3" class="text-right">TOTALS</td>
-                <td class="text-right">{{ number_format($totals['opening_dr'], 2) }}</td>
-                <td class="text-right">{{ number_format($totals['opening_cr'], 2) }}</td>
-                <td class="text-right">{{ number_format($totals['period_dr'], 2) }}</td>
-                <td class="text-right">{{ number_format($totals['period_cr'], 2) }}</td>
-                <td class="text-right">{{ number_format($totals['closing_dr'], 2) }}</td>
-                <td class="text-right">{{ number_format($totals['closing_cr'], 2) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format($totals['opening_dr']) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format($totals['opening_cr']) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format($totals['period_dr']) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format($totals['period_cr']) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format($totals['closing_dr']) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format($totals['closing_cr']) }}</td>
             </tr>
         </tfoot>
     </table>

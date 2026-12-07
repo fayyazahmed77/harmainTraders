@@ -37,8 +37,9 @@ import {
     ChevronsLeft,
     ChevronsRight,
     Scale,
+    DollarSign,
 } from "lucide-react";
-import { OpeningStockReconciliationDialog } from "./OpeningStockReconciliationDialog";
+import { OpeningStockReconciliationDialog, QuickEditTab } from "./OpeningStockReconciliationDialog";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -56,6 +57,16 @@ interface Item {
     category: { id: number; name: string };
     trade_price: string;
     retail: string;
+    retail_tp_diff?: string | number | null;
+    discount?: string | number | null;
+    pt2?: string | number | null;
+    pt3?: string | number | null;
+    pt4?: string | number | null;
+    pt5?: string | number | null;
+    pt6?: string | number | null;
+    pt7?: string | number | null;
+    scheme?: string | null;
+    scheme2?: string | null;
     stock_1: string | number;
     stock_2: string | number;
     opening_stock_1?: number;
@@ -89,6 +100,7 @@ export function DataTable({ data }: DataTableProps) {
     const [openDeleteDialog, setOpenDeleteDialog] = React.useState(false);
     const [selectedItem, setSelectedItem] = React.useState<Item | null>(null);
     const [reconcileItem, setReconcileItem] = React.useState<Item | null>(null);
+    const [reconcileInitialTab, setReconcileInitialTab] = React.useState<QuickEditTab>("stock");
     const [openReconcileDialog, setOpenReconcileDialog] = React.useState(false);
 
     React.useEffect(() => {
@@ -101,8 +113,9 @@ export function DataTable({ data }: DataTableProps) {
         );
     };
 
-    const handleOpenReconcile = (item: Item) => {
+    const handleOpenReconcile = (item: Item, tab: QuickEditTab = "stock") => {
         setReconcileItem(item);
+        setReconcileInitialTab(tab);
         setOpenReconcileDialog(true);
     };
 
@@ -152,7 +165,10 @@ export function DataTable({ data }: DataTableProps) {
             accessorKey: "trade_price",
             header: "Trade Price",
             cell: ({ row }) => (
-                <div className="font-semibold text-[13px]">
+                <div
+                    title="Click to edit Financial Matrix"
+                    className="font-semibold text-[13px] text-zinc-900 dark:text-zinc-100 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+                >
                     Rs. {Number(row.original.trade_price).toFixed(2)}
                 </div>
             )
@@ -161,7 +177,10 @@ export function DataTable({ data }: DataTableProps) {
             accessorKey: "retail",
             header: "Retail Price",
             cell: ({ row }) => (
-                <div className="font-semibold text-[13px]">
+                <div
+                    title="Click to edit Financial Matrix"
+                    className="font-semibold text-[13px] text-zinc-900 dark:text-zinc-100 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+                >
                     Rs. {Number(row.original.retail).toFixed(2)}
                 </div>
             )
@@ -291,9 +310,13 @@ export function DataTable({ data }: DataTableProps) {
                         </DropdownMenuTrigger>
 
                         <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => handleOpenReconcile(item)}>
+                            <DropdownMenuItem onClick={() => handleOpenReconcile(item, "stock")}>
                                 <Scale className="w-4 h-4 mr-2 text-amber-500" />
                                 Reconcile Opening Stock
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleOpenReconcile(item, "financial")}>
+                                <DollarSign className="w-4 h-4 mr-2 text-emerald-500" />
+                                Financial Matrix
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => router.visit(`/items/${item.id}/show`)}>
                                 View
@@ -330,10 +353,11 @@ export function DataTable({ data }: DataTableProps) {
     return (
         <div className="w-full">
 
-            {/* ✅ Smart Opening Stock Reconciliation Modal */}
+            {/* ✅ Smart Opening Stock & Financial Matrix Modal */}
             <OpeningStockReconciliationDialog
                 item={reconcileItem}
                 open={openReconcileDialog}
+                initialTab={reconcileInitialTab}
                 onOpenChange={setOpenReconcileDialog}
                 onSuccess={handleItemReconciled}
             />
@@ -384,7 +408,7 @@ export function DataTable({ data }: DataTableProps) {
                                 <TableRow 
                                     key={row.id}
                                     className="cursor-pointer hover:bg-amber-50/50 dark:hover:bg-amber-950/20 transition-colors"
-                                    onClick={() => handleOpenReconcile(row.original)}
+                                    onClick={() => handleOpenReconcile(row.original, "stock")}
                                 >
                                     {row.getVisibleCells().map((cell) => (
                                         <TableCell 
@@ -393,6 +417,9 @@ export function DataTable({ data }: DataTableProps) {
                                             onClick={(e) => {
                                                 if (cell.column.id === 'actions' || cell.column.id === 'is_active') {
                                                     e.stopPropagation();
+                                                } else if (cell.column.id === 'trade_price' || cell.column.id === 'retail') {
+                                                    e.stopPropagation();
+                                                    handleOpenReconcile(row.original, "financial");
                                                 }
                                             }}
                                         >

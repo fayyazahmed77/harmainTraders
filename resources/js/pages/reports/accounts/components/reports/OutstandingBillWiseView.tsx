@@ -173,7 +173,7 @@ export function OutstandingBillWiseView({ data }: OutstandingBillWiseViewProps) 
                                                                 </div>
 
                                                                 <div className="flex items-center gap-3 text-xs text-slate-600 dark:text-zinc-400 mt-0.5">
-                                                                    <span>Ledger Balance: <strong className="text-slate-900 dark:text-zinc-100 font-mono">₨ {Math.abs(currentBal).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {item.party_summary?.party_type === 'receivable' ? (currentBal >= 0 ? 'DR' : 'CR') : (currentBal >= 0 ? 'CR' : 'DR')}</strong></span>
+                                                                    <span>Ledger Balance: <strong className="text-slate-900 dark:text-zinc-100 font-mono">₨ {Math.abs(currentBal).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })} {item.party_summary?.party_type === 'receivable' ? (currentBal >= 0 ? 'DR' : 'CR') : (currentBal >= 0 ? 'CR' : 'DR')}</strong></span>
                                                                 </div>
                                                             </div>
                                                         </div>
@@ -184,7 +184,7 @@ export function OutstandingBillWiseView({ data }: OutstandingBillWiseViewProps) 
                                                                 <div className="flex flex-col items-start xl:items-end">
                                                                     <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Un-Due</span>
                                                                     <span className="text-xs font-mono font-bold text-slate-900 dark:text-zinc-100">
-                                                                        ₨ {item.party_summary.party_un_due_amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                                                        ₨ {item.party_summary.party_un_due_amount.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                                                     </span>
                                                                 </div>
 
@@ -194,7 +194,7 @@ export function OutstandingBillWiseView({ data }: OutstandingBillWiseViewProps) 
                                                                         "text-xs font-mono font-bold",
                                                                         item.party_summary.party_due_amount > 0 ? "text-rose-600 font-black" : "text-slate-500"
                                                                     )}>
-                                                                        ₨ {item.party_summary.party_due_amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                                                        ₨ {item.party_summary.party_due_amount.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                                                     </span>
                                                                 </div>
 
@@ -288,19 +288,19 @@ export function OutstandingBillWiseView({ data }: OutstandingBillWiseViewProps) 
                                             {/* Bill Amount */}
                                             <TableCell className="px-3 py-2.5 text-right font-mono text-xs font-semibold text-slate-900 dark:text-zinc-100">
                                                 <span className={item.bill_amt < 0 ? "text-emerald-600 dark:text-emerald-400" : ""}>
-                                                    {item.bill_amt.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                    {item.bill_amt.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                                 </span>
                                             </TableCell>
 
                                             {/* Settled / Paid */}
                                             <TableCell className="px-3 py-2.5 text-right font-mono text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                                                {item.paid > 0.005 ? item.paid.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-'}
+                                                {item.paid > 0.005 ? item.paid.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : '-'}
                                             </TableCell>
 
                                             {/* Outstanding Remaining */}
                                             <TableCell className="px-3 py-2.5 text-right font-mono text-xs font-bold">
                                                 <span className={item.remaining < 0 ? "text-emerald-600 dark:text-emerald-400" : "text-slate-900 dark:text-zinc-100"}>
-                                                    {item.remaining.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                    {item.remaining.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                                 </span>
                                             </TableCell>
 
@@ -314,7 +314,7 @@ export function OutstandingBillWiseView({ data }: OutstandingBillWiseViewProps) 
                                                             ? "bg-indigo-100 text-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300"
                                                             : "bg-amber-100 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300")
                                                 )}>
-                                                    {item.balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                    {item.balance.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                                 </span>
                                             </TableCell>
                                         </TableRow>
@@ -348,7 +348,7 @@ export function OutstandingBillWiseView({ data }: OutstandingBillWiseViewProps) 
                     ? "text-emerald-500 bg-emerald-500/10 border-emerald-500/20" 
                     : "text-amber-500 bg-amber-500/10 border-amber-500/20";
                 let netLabel = isNetDebitSupplier ? "Net Advance (Debit Balance)" : "Net Outstanding";
-                let netValue = `₨ ${Math.abs(netSupplierBal).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${isNetDebitSupplier ? 'DR' : 'CR'}`;
+                let netValue = `₨ ${Math.abs(netSupplierBal).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ${isNetDebitSupplier ? 'DR' : 'CR'}`;
 
                 if (isCustomer) {
                     let netCustomerBal = stats.receivable - stats.payable;
@@ -364,14 +364,14 @@ export function OutstandingBillWiseView({ data }: OutstandingBillWiseViewProps) 
                         ? "text-emerald-500 bg-emerald-500/10 border-emerald-500/20"
                         : "text-indigo-500 bg-indigo-500/10 border-indigo-500/20";
                     netLabel = isNetCreditCustomer ? "Net Advance (Credit Balance)" : "Net Receivables";
-                    netValue = `₨ ${Math.abs(netCustomerBal).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${isNetCreditCustomer ? 'CR' : 'DR'}`;
+                    netValue = `₨ ${Math.abs(netCustomerBal).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ${isNetCreditCustomer ? 'CR' : 'DR'}`;
                 } else if (hasBothStreams || isMultiParty) {
                     title = isMultiParty ? "Consolidated Financial Portfolio Position" : "Hybrid Account (Customer & Supplier) Position";
                     subtitle = "Total portfolio receivables, payables, and net position across all obligations as-of statement date";
                     accentColor = stats.net >= 0 ? "text-indigo-400" : "text-amber-400";
                     iconColor = "text-emerald-500 bg-emerald-500/10 border-emerald-500/20";
                     netLabel = "Net Balance";
-                    netValue = `₨ ${Math.abs(stats.net).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${stats.net >= 0 ? 'DR' : 'CR'}`;
+                    netValue = `₨ ${Math.abs(stats.net).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ${stats.net >= 0 ? 'DR' : 'CR'}`;
                 }
 
                 return (
@@ -402,13 +402,13 @@ export function OutstandingBillWiseView({ data }: OutstandingBillWiseViewProps) 
                                     <div className="flex flex-col sm:items-end">
                                         <span className="text-[9px] font-bold uppercase tracking-wider text-indigo-400">Receivables (DR)</span>
                                         <span className="text-sm font-bold font-mono text-indigo-300">
-                                            ₨ {stats.receivable.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            ₨ {stats.receivable.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                         </span>
                                     </div>
                                     <div className="flex flex-col sm:items-end">
                                         <span className="text-[9px] font-bold uppercase tracking-wider text-amber-400">Payables (CR)</span>
                                         <span className="text-sm font-bold font-mono text-amber-300">
-                                            ₨ {stats.payable.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            ₨ {stats.payable.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                         </span>
                                     </div>
                                 </>
@@ -417,13 +417,13 @@ export function OutstandingBillWiseView({ data }: OutstandingBillWiseViewProps) 
                                     <div className="flex flex-col sm:items-end">
                                         <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Total Billed</span>
                                         <span className="text-sm font-bold font-mono text-slate-200">
-                                            ₨ {stats.totalBilled.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            ₨ {stats.totalBilled.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                         </span>
                                     </div>
                                     <div className="flex flex-col sm:items-end">
                                         <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Settled (Paid)</span>
                                         <span className="text-sm font-bold font-mono text-emerald-400">
-                                            ₨ {stats.totalPaid.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            ₨ {stats.totalPaid.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                         </span>
                                     </div>
                                 </>

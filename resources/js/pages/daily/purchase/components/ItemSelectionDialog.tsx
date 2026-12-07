@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { formatAmount } from "@/lib/format-utils";
 import { Box, Search, Plus, Check, PackageSearch, X, Layers, History, Calendar, Building2, TrendingUp, ShieldCheck, Pencil } from "lucide-react";
 import { DuplicateItemActionPopover, ExistingLineMatch } from "../../sales/components/DuplicateItemActionPopover";
 
@@ -592,7 +593,7 @@ export const ItemSelectionDialog: React.FC<ItemSelectionDialogProps> = ({
                                                     <div className="col-span-2 text-center">
                                                         <div className="text-xs font-black text-zinc-800 dark:text-zinc-200">
                                                             <span className="text-[9px] text-zinc-700 mr-1 font-semibold">Rs</span>
-                                                            {tradePrice.toFixed(2)}
+                                                            {formatAmount(tradePrice)}
                                                         </div>
                                                     </div>
                                                     <div className="col-span-2 text-center font-mono text-xs font-semibold text-zinc-700 dark:text-zinc-400">
@@ -620,8 +621,8 @@ export const ItemSelectionDialog: React.FC<ItemSelectionDialogProps> = ({
                                                         </div>
                                                         <div className="text-[10px] text-zinc-500 dark:text-zinc-400 flex flex-wrap items-center gap-x-1 gap-y-0.5 mt-0.5">
                                                             <span>#{item.id} |</span>
-                                                            <span>Avg Price: <span className="font-bold text-orange-600 dark:text-orange-400">{avgPurchPrice > 0 ? `Rs ${avgPurchPrice.toFixed(2)}` : 'New'}</span> |</span>
-                                                            <span>Trade: <span className="font-bold text-zinc-700 dark:text-zinc-300">Rs {tradePrice.toFixed(2)}</span> |</span>
+                                                            <span>Avg Price: <span className="font-bold text-orange-600 dark:text-orange-400">{avgPurchPrice > 0 ? `Rs ${formatAmount(avgPurchPrice)}` : 'New'}</span> |</span>
+                                                            <span>Trade: <span className="font-bold text-zinc-700 dark:text-zinc-300">Rs {formatAmount(tradePrice)}</span> |</span>
                                                             <span>Stock: <span className={item.stock_1 ? 'font-bold text-emerald-600 dark:text-emerald-400' : 'font-bold text-rose-500'}>{item.stock_1 || 0}</span></span>
                                                         </div>
                                                     </div>
@@ -691,7 +692,7 @@ export const ItemSelectionDialog: React.FC<ItemSelectionDialogProps> = ({
                                             </span>
                                         </div>
                                         <div className="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono sm:hidden truncate mt-0.5">
-                                            TP: Rs {toNumber(selectedItemForQty.trade_price).toFixed(2)} | Rate: Rs {dialogRate}
+                                            TP: Rs {formatAmount(toNumber(selectedItemForQty.trade_price))} | Rate: Rs {dialogRate}
                                         </div>
                                     </div>
                                     <button
@@ -903,7 +904,7 @@ export const ItemSelectionDialog: React.FC<ItemSelectionDialogProps> = ({
                                             <span className="text-[8px] font-black text-zinc-700 dark:text-zinc-400 uppercase tracking-widest">TRADE RATE</span>
                                             <div className="mt-1 flex items-baseline gap-0.5">
                                                 <span className="text-[9px] text-zinc-700 font-bold">Rs</span>
-                                                <span className="text-sm font-black text-zinc-900 dark:text-zinc-100 font-mono">{toNumber(selectedItemForQty.trade_price).toFixed(2)}</span>
+                                                <span className="text-sm font-black text-zinc-900 dark:text-zinc-100 font-mono">{formatAmount(toNumber(selectedItemForQty.trade_price))}</span>
                                             </div>
                                         </div>
 
@@ -911,7 +912,7 @@ export const ItemSelectionDialog: React.FC<ItemSelectionDialogProps> = ({
                                             <span className="text-[8px] font-black text-zinc-700 dark:text-zinc-400 uppercase tracking-widest">RETAIL RATE</span>
                                             <div className="mt-1 flex items-baseline gap-0.5">
                                                 <span className="text-[9px] text-zinc-700 font-bold">Rs</span>
-                                                <span className="text-sm font-black text-zinc-900 dark:text-zinc-100 font-mono">{toNumber(selectedItemForQty.retail).toFixed(2)}</span>
+                                                <span className="text-sm font-black text-zinc-900 dark:text-zinc-100 font-mono">{formatAmount(toNumber(selectedItemForQty.retail))}</span>
                                             </div>
                                         </div>
 
@@ -922,7 +923,7 @@ export const ItemSelectionDialog: React.FC<ItemSelectionDialogProps> = ({
                                                     <>
                                                         <span className="text-[9px] text-zinc-700 font-bold">Rs</span>
                                                         <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 font-mono">
-                                                            {toNumber(selectedItemForQty.avg_purchase_rate).toFixed(2)}
+                                                            {formatAmount(toNumber(selectedItemForQty.avg_purchase_rate))}
                                                         </span>
                                                     </>
                                                 ) : (
@@ -974,7 +975,7 @@ export const ItemSelectionDialog: React.FC<ItemSelectionDialogProps> = ({
                                             </span>
                                             <span className="font-mono font-black">
                                                 {selectedItemForQty.has_purchases || toNumber(selectedItemForQty.last_purchase_rate) > 0
-                                                    ? `Rs ${toNumber(selectedItemForQty.last_purchase_rate).toFixed(2)}`
+                                                    ? `Rs ${formatAmount(toNumber(selectedItemForQty.last_purchase_rate))}`
                                                     : 'Rs 0.00'}
                                             </span>
                                         </div>
@@ -982,7 +983,7 @@ export const ItemSelectionDialog: React.FC<ItemSelectionDialogProps> = ({
                                             <span className="text-emerald-600 dark:text-emerald-400/80 text-[10px] font-black uppercase flex items-center gap-1">
                                                 <ShieldCheck size={12} /> Total Spend
                                             </span>
-                                            <span className="font-mono font-black">Rs {toNumber(selectedItemForQty.last_purchase_total || 0).toFixed(2)}</span>
+                                            <span className="font-mono font-black">Rs {formatAmount(toNumber(selectedItemForQty.last_purchase_total || 0))}</span>
                                         </div>
                                     </div>
                                 </div>

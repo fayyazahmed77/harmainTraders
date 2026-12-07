@@ -447,7 +447,7 @@ $logo_base64 = 'data:image/' . $logo_type . ';base64,' . base64_encode($logo_dat
                     </tr>
                     <tr style="font-size: 12px;">
                         <td class="label">TOTAL BALANCE :-</td>
-                        <td class="value">{{ number_format($salesReturn->previous_balance - ($salesReturn->net_total - $salesReturn->extra_discount), 2) }}</td>
+                        <td class="value">{{ \App\Support\AmountFormatter::format($salesReturn->previous_balance - ($salesReturn->net_total - $salesReturn->extra_discount)) }}</td>
                     </tr>
                     <tr>
                         <td class="label">Cash Refunded :-</td>
@@ -458,7 +458,7 @@ $logo_base64 = 'data:image/' . $logo_type . ';base64,' . base64_encode($logo_dat
                     </tr>
                     <tr style="font-size: 12px; font-weight: bold;">
                         <td class="label">NET RECEIVABLE :</td>
-                        <td class="value">{{ number_format($salesReturn->previous_balance - ($salesReturn->net_total - $salesReturn->extra_discount) + $salesReturn->paid_amount, 2) }}</td>
+                        <td class="value">{{ \App\Support\AmountFormatter::format($salesReturn->previous_balance - ($salesReturn->net_total - $salesReturn->extra_discount) + $salesReturn->paid_amount) }}</td>
                     </tr>
                 </table>
             </div>

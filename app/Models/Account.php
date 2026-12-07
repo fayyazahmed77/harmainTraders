@@ -90,8 +90,8 @@ class Account extends Model
         // NOTE: $this->purchase is an OPERATIONAL flag (controls form access), not an accounting classification.
         // CR-normality must be determined by account type ONLY.
         $accountTypeName = strtolower($this->accountType->name ?? '');
-        $isCrNormal = in_array((int)$this->type, [6, 9, 17, 18]) // Supplier, Capital, Reserve, Amanat type IDs
-            || in_array($accountTypeName, ['supplier', 'capital', 'amanat payable', 'reserve'])
+        $isCrNormal = in_array((int)$this->type, [6, 9, 16, 17, 18]) // Supplier, Capital, Other Income, Reserve, Amanat type IDs
+            || in_array($accountTypeName, ['supplier', 'capital', 'other income', 'amanat payable', 'reserve'])
             || (bool)($this->purchase ?? false);
 
         if ($isCrNormal) {
@@ -316,7 +316,7 @@ class Account extends Model
                 })->sum(DB::raw('amount + discount'));
 
             $balance = $this->getSignedOpeningBalance() + $totalPayments - $totalReceipts;
-        } elseif (in_array($type, ['capital', 'amanat payable', 'reserve']) || in_array($this->type, [9, 17, 18])) {
+        } elseif (in_array($type, ['capital', 'other income', 'amanat payable', 'reserve']) || in_array($this->type, [9, 16, 17, 18])) {
             $totalReceipts = $this->partyPayments()->where('type', 'RECEIPT')
                 ->where(function($q) {
                     $q->whereNotIn('cheque_status', ['Canceled', 'Returned'])->orWhereNull('cheque_status');

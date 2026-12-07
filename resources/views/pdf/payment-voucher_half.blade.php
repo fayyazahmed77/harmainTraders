@@ -191,7 +191,7 @@
 
     @php
         $fmtNum = function($num) {
-            return fmod((float)$num, 1) == 0 ? number_format((float)$num, 0) : number_format((float)$num, 2);
+            return fmod((float)$num, 1) == 0 ? number_format((float)$num, 0) : \App\Support\AmountFormatter::format((float)$num);
         };
 
         $f_name = $payment->firm ? $payment->firm->name : 'Haramain Traders';
@@ -320,7 +320,13 @@
             </div>
             
             <div class="amount-words text-center" style="font-size: 8px; font-style: italic; margin-top: 5px; color: #000000; border-top: 1px dashed #dddddd; padding-top: 3px; font-weight: bold; line-height: 1.2;">
-                "{{ $payment->amount_in_words ?: \NumberFormatter::create('en', \NumberFormatter::SPELLOUT)->format($totalAmount) . ' rupees only' }}"
+                @if($payment->amount_in_words)
+                    "{{ $payment->amount_in_words }}"
+                @elseif(class_exists(\NumberFormatter::class))
+                    "{{ \NumberFormatter::create('en', \NumberFormatter::SPELLOUT)->format($totalAmount) }} rupees only"
+                @else
+                    "PKR {{ $fmtNum($totalAmount) }} only"
+                @endif
             </div>
         </div>
 
@@ -383,11 +389,11 @@
 
         <!-- Footer Note -->
         <div class="footer-note text-center">
-            Phone: {{ $f_phone }} &nbsp;·&nbsp; Email: {{ $f_email }}<br>
+            Phone: {{ $f_phone }} &nbsp;·&nbsp; <br>
             This is a computer-generated receipt.<br>
             Thank you for choosing {{ $f_name }}.
-            <div style="font-size: 8px; color: #141414ff; letter-spacing: 0.3px;">
-                Design &amp; Develop by <strong>Aishtycoons</strong> <span style="font-family: DejaVu Sans, serif; font-size: 10px;">&#9829;</span>
+            <div style="font-size: 8px; color: #0e0d0dff; letter-spacing: 0.3px;">
+                Develop by <strong>AISHTYCOONS</strong> <span style="font-family: DejaVu Sans, serif; font-size: 10px;">&#9829;</span>
             </div>
         </div>
     </div>

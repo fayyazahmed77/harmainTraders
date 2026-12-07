@@ -47,15 +47,15 @@
         <td class="text-center">{{ strtoupper(\Carbon\Carbon::parse($row['date'])->format('d M y')) }}</td>
         <td class="uppercase wrap-text">{{ $row['account_name'] }}</td>
         <td class="uppercase wrap-text">{{ $row['product_name'] }}</td>
-        <td class="text-center">{{ number_format($row['tp'], 2) }}</td>
+        <td class="text-center">{{ \App\Support\AmountFormatter::format($row['tp']) }}</td>
         <td class="text-center font-black">{{ number_format($row['qty_full'], 0) }}</td>
         <td class="text-center font-bold">{{ number_format($row['qty_pcs'], 0) }}</td>
-        <td class="text-center">{{ number_format($row['rate'], 2) }}</td>
+        <td class="text-center">{{ \App\Support\AmountFormatter::format($row['rate']) }}</td>
         <td class="text-center">{{ number_format($row['b_full'], 0) }}</td>
         <td class="text-center">{{ number_format($row['b_pcs'], 0) }}</td>
         <td class="text-center text-rose">{{ $fmtPct($discPct) }}</td>
-        <td class="text-center">{{ $row['tax_amt'] > 0 ? number_format($row['tax_amt'], 2) : '0' }}</td>
-        <td class="text-right font-black">{{ number_format($row['amount'], 2) }}</td>
+        <td class="text-center">{{ $row['tax_amt'] > 0 ? \App\Support\AmountFormatter::format($row['tax_amt']) : '0' }}</td>
+        <td class="text-right font-black">{{ \App\Support\AmountFormatter::format($row['amount']) }}</td>
     </tr>
     @endforeach
 </tbody>
@@ -68,8 +68,8 @@
         <td class="text-center">{{ number_format($totalBFull, 0) }}</td>
         <td class="text-center">{{ number_format($totalBPcs, 0) }}</td>
         <td class="text-center text-rose">{{ $fmtPct($totalAmount > 0 ? ($totalDiscount / $totalAmount) * 100 : 0) }}</td>
-        <td class="text-center">{{ number_format($totalTax, 2) }}</td>
-        <td class="text-right">{{ number_format($totalAmount, 2) }}</td>
+        <td class="text-center">{{ \App\Support\AmountFormatter::format($totalTax) }}</td>
+        <td class="text-right">{{ \App\Support\AmountFormatter::format($totalAmount) }}</td>
     </tr>
 </tfoot>
 @endsection

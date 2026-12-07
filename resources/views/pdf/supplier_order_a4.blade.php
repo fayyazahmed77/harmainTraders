@@ -182,11 +182,11 @@
                 <td class="text-left"><strong>{{ $item->item->title ?? 'Unknown Item' }}</strong></td>
                 <td class="text-center">{{ (int) $item->qty_full }}</td>
                 <td class="text-center">{{ (int) $item->qty_pcs }}</td>
-                <td class="text-right">{{ number_format((float) ($item->item->retail ?? 0), 2) }}</td>
-                <td class="text-right">{{ number_format((float) $item->rate, 2) }}</td>
-                <td class="text-right">{{ number_format((float) $item->discount_percent, 2) }}</td>
-                <td class="text-right">{{ number_format((float) $item->net_rate, 2) }}</td>
-                <td class="text-right"><strong>{{ number_format((float) $item->subtotal, 2) }}</strong></td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format((float) ($item->item->retail ?? 0)) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format((float) $item->rate) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format((float) $item->discount_percent) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format((float) $item->net_rate) }}</td>
+                <td class="text-right"><strong>{{ \App\Support\AmountFormatter::format((float) $item->subtotal) }}</strong></td>
             </tr>
             @endforeach
             @if($order->items->isEmpty())
@@ -205,11 +205,11 @@
             </tr>
             <tr>
                 <td class="text-left">Total Discount:</td>
-                <td class="text-right">Rs {{ number_format((float) $order->total_discount, 2) }}</td>
+                <td class="text-right">Rs {{ \App\Support\AmountFormatter::format((float) $order->total_discount) }}</td>
             </tr>
             <tr class="grand">
                 <td class="text-left">Net Order Total:</td>
-                <td class="text-right">Rs {{ number_format((float) $order->total_amount, 2) }}</td>
+                <td class="text-right">Rs {{ \App\Support\AmountFormatter::format((float) $order->total_amount) }}</td>
             </tr>
         </table>
     </div>

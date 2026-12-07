@@ -378,7 +378,7 @@
         {{-- ═══ PARTY + PAYMENT DETAILS ROW ═══ --}}
         @php
             $fmtNum = function($num) {
-                return fmod((float)$num, 1) == 0 ? number_format((float)$num, 0) : number_format((float)$num, 2);
+                return fmod((float)$num, 1) == 0 ? number_format((float)$num, 0) : \App\Support\AmountFormatter::format((float)$num);
             };
 
             $bal = (float) $payment->account->current_balance;

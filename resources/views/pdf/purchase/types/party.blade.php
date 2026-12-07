@@ -15,7 +15,7 @@
         <td class="text-center">{{ $index + 1 }}</td>
         <td class="uppercase font-black">{{ $row['name'] }}</td>
         <td class="text-center font-bold">{{ number_format($row['total_qty'], 0) }}</td>
-        <td class="text-right font-black">{{ number_format($row['total_amount'], 2) }}</td>
+        <td class="text-right font-black">{{ \App\Support\AmountFormatter::format($row['total_amount']) }}</td>
     </tr>
     @endforeach
 </tbody>
@@ -23,7 +23,7 @@
     <tr class="total-row">
         <td colspan="2" class="text-center">GRAND TOTALS</td>
         <td class="text-center">{{ number_format($totals['qty'], 0) }}</td>
-        <td class="text-right">{{ number_format($totals['amount'], 2) }}</td>
+        <td class="text-right">{{ \App\Support\AmountFormatter::format($totals['amount']) }}</td>
     </tr>
 </tfoot>
 @endsection

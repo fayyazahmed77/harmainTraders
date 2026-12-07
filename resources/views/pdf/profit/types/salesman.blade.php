@@ -112,10 +112,10 @@
                 <tr>
                     <td class="text-center">{{ $loop->iteration }}</td>
                     <td class="uppercase text-left">{{ $row['name'] }}</td>
-                    <td class="text-right">{{ number_format($row['revenue'], 2) }}</td>
-                    <td class="text-right">{{ number_format($row['cogs'], 2) }}</td>
-                    <td class="text-right">{{ number_format($row['profit'], 2) }}</td>
-                    <td class="text-center">{{ number_format($row['margin'], 2) }}</td>
+                    <td class="text-right">{{ \App\Support\AmountFormatter::format($row['revenue']) }}</td>
+                    <td class="text-right">{{ \App\Support\AmountFormatter::format($row['cogs']) }}</td>
+                    <td class="text-right">{{ \App\Support\AmountFormatter::format($row['profit']) }}</td>
+                    <td class="text-center">{{ \App\Support\AmountFormatter::format($row['margin']) }}</td>
                 </tr>
             @endforeach
             
@@ -124,10 +124,10 @@
             @endphp
             <tr class="total-row">
                 <td colspan="2" class="text-right" style="padding-right: 20px;">Total</td>
-                <td class="text-right">{{ number_format($calc_rev, 2) }}</td>
-                <td class="text-right">{{ number_format($calc_cogs, 2) }}</td>
-                <td class="text-right">{{ number_format($calc_prof, 2) }}</td>
-                <td class="text-center">{{ number_format($tot_margin, 2) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format($calc_rev) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format($calc_cogs) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format($calc_prof) }}</td>
+                <td class="text-center">{{ \App\Support\AmountFormatter::format($tot_margin) }}</td>
             </tr>
         </tbody>
     </table>

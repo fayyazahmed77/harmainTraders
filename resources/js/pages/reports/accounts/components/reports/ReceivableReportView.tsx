@@ -71,7 +71,7 @@ export function ReceivableReportView({ data, reportType = 'receivable' }: Receiv
                             "text-lg font-display font-black tabular-nums leading-none mt-1",
                             isPayable ? "text-rose-600 dark:text-rose-400" : "text-text"
                         )}>
-                            {stats.primaryTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            {stats.primaryTotal.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                         </p>
                     </div>
                 </div>

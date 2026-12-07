@@ -304,8 +304,8 @@ if (isset($firm) && $firm->logo) {
                     <td class="text-center font-mono font-bold">{{ $cartons > 0 ? $cartons : '-' }}</td>
                     <td class="text-center font-mono">{{ $loosePcs > 0 ? $loosePcs : '-' }}</td>
                     <td class="text-center font-mono font-bold">{{ number_format($totalPcs) }}</td>
-                    <td class="text-right font-mono">{{ number_format($unitPrice, 2) }}</td>
-                    <td class="text-right font-mono font-bold">{{ number_format($subtotal, 2) }}</td>
+                    <td class="text-right font-mono">{{ \App\Support\AmountFormatter::format($unitPrice) }}</td>
+                    <td class="text-right font-mono font-bold">{{ \App\Support\AmountFormatter::format($subtotal) }}</td>
                 </tr>
             @endforeach
         </tbody>
@@ -333,14 +333,14 @@ if (isset($firm) && $firm->logo) {
             <tr style="border-top: 1px solid #e5e7eb;">
                 <td style="color: #4b5563;">Gross Subtotal:</td>
                 <td class="text-right font-mono font-bold">
-                    Rs. {{ number_format((float)($order->current_subtotal ?: $order->original_subtotal ?: $order->final_total), 2) }}
+                    Rs. {{ \App\Support\AmountFormatter::format((float)($order->current_subtotal ?: $order->original_subtotal ?: $order->final_total)) }}
                 </td>
             </tr>
             @if((float)$order->discount_amount > 0)
                 <tr>
                     <td style="color: #dc2626;">Extra Discount:</td>
                     <td class="text-right font-mono font-bold" style="color: #dc2626;">
-                        -Rs. {{ number_format((float)$order->discount_amount, 2) }}
+                        -Rs. {{ \App\Support\AmountFormatter::format((float)$order->discount_amount) }}
                     </td>
                 </tr>
             @endif
@@ -348,14 +348,14 @@ if (isset($firm) && $firm->logo) {
                 <tr>
                     <td style="color: #4b5563;">Delivery / Courier Charges:</td>
                     <td class="text-right font-mono font-bold">
-                        +Rs. {{ number_format((float)$order->delivery_charges, 2) }}
+                        +Rs. {{ \App\Support\AmountFormatter::format((float)$order->delivery_charges) }}
                     </td>
                 </tr>
             @endif
             <tr class="total-row">
                 <td style="padding: 6px;">FINAL NET PAYABLE:</td>
                 <td class="text-right font-mono" style="padding: 6px;">
-                    Rs. {{ number_format((float)$order->final_total, 2) }}
+                    Rs. {{ \App\Support\AmountFormatter::format((float)$order->final_total) }}
                 </td>
             </tr>
         </table>

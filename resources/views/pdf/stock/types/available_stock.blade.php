@@ -42,9 +42,9 @@
                     @endif
                 </td>
                 <td class="text-center" style="font-size: 7px; color: #4f46e5;">{{ $row['item_type'] ?? 'N/A' }}</td>
-                <td class="text-right tabular-nums">{{ number_format($row['rate'], 2) }}</td>
-                <td class="text-right tabular-nums">{{ number_format($row['retail'] ?? 0, 2) }}</td>
-                <td class="text-right bold tabular-nums" style="color: #059669;">{{ number_format($row['last_purchase_price'] ?? 0, 2) }}</td>
+                <td class="text-right tabular-nums">{{ \App\Support\AmountFormatter::format($row['rate']) }}</td>
+                <td class="text-right tabular-nums">{{ \App\Support\AmountFormatter::format($row['retail'] ?? 0) }}</td>
+                <td class="text-right bold tabular-nums" style="color: #059669;">{{ \App\Support\AmountFormatter::format($row['last_purchase_price'] ?? 0) }}</td>
                 <td>
                     @if(isset($is_excel) && $is_excel)
                         {{ $row['last_supplier_name'] }}

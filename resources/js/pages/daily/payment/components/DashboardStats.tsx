@@ -2,15 +2,18 @@ import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { RefreshCcw, ShoppingBag, CreditCard, Activity, ArrowUpRight, TrendingDown } from "lucide-react";
 import { AreaChart, Area, ResponsiveContainer, YAxis, PieChart, Pie, Cell } from "recharts";
+import { MaskedAmount, PrivacyEyeButton } from "@/components/AmountPrivacy";
 
 interface StatsProps {
     type: "sales" | "purchase";
     mode: "value" | "analytics";
     data: any;
     analyticsData?: any[];
+    amountsVisible?: boolean;
+    onToggleAmounts?: () => void;
 }
 
-export default function DashboardStats({ type, mode, data, analyticsData }: StatsProps) {
+export default function DashboardStats({ type, mode, data, analyticsData, amountsVisible = false, onToggleAmounts }: StatsProps) {
     const isSales = type === "sales";
     const theme = isSales
         ? {
@@ -89,8 +92,16 @@ export default function DashboardStats({ type, mode, data, analyticsData }: Stat
                         <span className={`text-[10px] font-black uppercase tracking-[0.2em] ${currentTheme.textMuted}`}>
                             {isSales ? "Sale Flow Recovery" : "Purchase Flow Recovery"}
                         </span>
-                        <div className={`h-8 w-8 rounded-lg flex items-center justify-center shadow-sm ${currentTheme.icon}`}>
-                            <RefreshCcw className="h-4 w-4" />
+                        <div className="flex items-center gap-1.5">
+                            {onToggleAmounts && (
+                                <PrivacyEyeButton
+                                    visible={amountsVisible}
+                                    onToggle={onToggleAmounts}
+                                />
+                            )}
+                            <div className={`h-8 w-8 rounded-lg flex items-center justify-center shadow-sm ${currentTheme.icon}`}>
+                                <RefreshCcw className="h-4 w-4" />
+                            </div>
                         </div>
                     </div>
 
@@ -119,20 +130,22 @@ export default function DashboardStats({ type, mode, data, analyticsData }: Stat
                             <div className={`flex items-center justify-between border-b pb-2.5 ${currentTheme.border}`}>
                                 <span className="text-[9px] font-black text-muted-foreground/50 dark:text-[#d6d3d1]/40 uppercase tracking-widest">Settled</span>
                                 <p className="text-sm font-black text-foreground dark:text-white font-mono tracking-tighter">
-                                    <span className="text-[10px] opacity-40 dark:opacity-30 mr-1.5 font-sans">Rs</span>{formatCurrency(data.total_paid)}
+                                    <span className="text-[10px] opacity-40 dark:opacity-30 mr-1.5 font-sans">Rs</span>
+                                    <MaskedAmount visible={amountsVisible}>{formatCurrency(data.total_paid)}</MaskedAmount>
                                 </p>
                             </div>
                             <div className={`flex items-center justify-between border-b pb-2.5 ${currentTheme.border}`}>
                                 <span className="text-[9px] font-black text-muted-foreground/50 dark:text-[#d6d3d1]/40 uppercase tracking-widest">Returns</span>
                                 <p className="text-sm font-black text-foreground dark:text-white font-mono tracking-tighter">
-                                    <span className="text-[10px] opacity-40 dark:opacity-30 mr-1.5 font-sans">Rs</span>{formatCurrency(data.total_returns)}
+                                    <span className="text-[10px] opacity-40 dark:opacity-30 mr-1.5 font-sans">Rs</span>
+                                    <MaskedAmount visible={amountsVisible}>{formatCurrency(data.total_returns)}</MaskedAmount>
                                 </p>
                             </div>
                             <div className="flex justify-between items-center pt-1 transition-all group-hover:translate-x-1">
                                 <span className="text-[9px] font-black text-muted-foreground/50 dark:text-[#d6d3d1]/40 uppercase tracking-widest">Balance</span>
                                 <p className={`text-lg font-black italic tracking-tighter ${isSales ? 'text-emerald-500' : 'text-rose-500'} font-mono`}>
                                     <span className="text-[10px] opacity-40 dark:opacity-40 not-italic mr-2 font-bold tracking-normal text-foreground dark:text-white font-sans">Rs</span>
-                                    {formatCurrency(data.total_unpaid)}
+                                    <MaskedAmount visible={amountsVisible}>{formatCurrency(data.total_unpaid)}</MaskedAmount>
                                 </p>
                             </div>
                         </div>

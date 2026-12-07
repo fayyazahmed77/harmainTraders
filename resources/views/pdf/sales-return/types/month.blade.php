@@ -21,7 +21,7 @@
             </td>
             <td style="text-align: right; font-size: 8px; border: 0.5px solid #eee;">{{ number_format($row['qty_f'], 0) }}</td>
             <td style="text-align: right; font-size: 8px; border: 0.5px solid #eee;">{{ number_format($row['qty_p'], 0) }}</td>
-            <td style="text-align: right; font-size: 8px; font-weight: bold; border: 0.5px solid #eee;">{{ number_format($row['amount'], 2) }}</td>
+            <td style="text-align: right; font-size: 8px; font-weight: bold; border: 0.5px solid #eee;">{{ \App\Support\AmountFormatter::format($row['amount']) }}</td>
         </tr>
         @endforeach
     </tbody>
@@ -30,7 +30,7 @@
             <td colspan="2" class="text-right uppercase" style="font-size: 9px; padding: 6px;">Total Summarized</td>
             <td class="text-right" style="font-size: 9px; padding: 6px;">{{ number_format(collect($data)->sum('qty_f'), 0) }}</td>
             <td class="text-right" style="font-size: 9px; padding: 6px;">{{ number_format(collect($data)->sum('qty_p'), 0) }}</td>
-            <td class="text-right" style="font-size: 11px; padding: 6px;">{{ number_format(collect($data)->sum('amount'), 2) }}</td>
+            <td class="text-right" style="font-size: 11px; padding: 6px;">{{ \App\Support\AmountFormatter::format(collect($data)->sum('amount')) }}</td>
         </tr>
     </tfoot>
 </table>

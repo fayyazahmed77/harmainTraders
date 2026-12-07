@@ -41,6 +41,8 @@ import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/comp
 import { router } from "@inertiajs/react";
 import { route } from 'ziggy-js';
 import { toast } from "sonner";
+import { printPdfDirect } from "@/lib/print-utils";
+import { formatAmount } from "@/lib/format-utils";
 import {
     Dialog,
     DialogContent,
@@ -157,7 +159,7 @@ export default function DataTable({
             header: "Amount",
             cell: ({ row }) => {
                 const amount = parseFloat(row.getValue("amount"));
-                return <div className="font-bold">{amount.toFixed(2)}</div>;
+                return <div className="font-bold">{formatAmount(amount)}</div>;
             }
         },
         {
@@ -217,7 +219,7 @@ export default function DataTable({
 
                             {/* Print Thermal */}
                             <DropdownMenuItem
-                                onClick={() => window.open(`/payments/${payment.id}/pdf?format=small`, '_blank')}
+                                onClick={() => printPdfDirect(`/payments/${payment.id}/pdf?format=small`, "Preparing thermal print...")}
                                 className="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg cursor-pointer transition-colors"
                             >
                                 <Printer className="h-4 w-4 text-blue-600 dark:text-blue-400" />
@@ -226,7 +228,7 @@ export default function DataTable({
 
                             {/* Print A4 */}
                             <DropdownMenuItem
-                                onClick={() => window.open(`/payments/${payment.id}/pdf?format=big`, '_blank')}
+                                onClick={() => printPdfDirect(`/payments/${payment.id}/pdf?format=big`, "Preparing A4 print...")}
                                 className="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg cursor-pointer transition-colors"
                             >
                                 <Printer className="h-4 w-4 text-blue-600 dark:text-blue-400" />
@@ -452,7 +454,7 @@ export default function DataTable({
                                 <div className="flex justify-between items-center border-t border-zinc-200/60 dark:border-zinc-800 pt-2">
                                     <span className="text-[10px] font-black uppercase text-zinc-400">Amount</span>
                                     <span className="font-mono font-black text-rose-600 dark:text-rose-400 text-sm">
-                                        Rs {Number(paymentToDelete.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                        Rs {Number(paymentToDelete.amount).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                     </span>
                                 </div>
                             </div>

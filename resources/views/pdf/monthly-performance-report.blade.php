@@ -147,16 +147,16 @@
         <div class="stats-grid">
             <div class="stat-card">
                 <div class="stat-label">Opening Capital</div>
-                <div class="stat-value">PKR {{ number_format($stats['opening_capital'], 2) }}</div>
+                <div class="stat-value">PKR {{ \App\Support\AmountFormatter::format($stats['opening_capital']) }}</div>
             </div>
             <div class="stat-card">
                 <div class="stat-label">Profit Earned</div>
-                <div class="stat-value positive">+PKR {{ number_format($stats['profit_earned'], 2) }}</div>
+                <div class="stat-value positive">+PKR {{ \App\Support\AmountFormatter::format($stats['profit_earned']) }}</div>
                 <div class="stat-sub">ROI: {{ $stats['roi'] }}%</div>
             </div>
             <div class="stat-card" style="margin-right: 0;">
                 <div class="stat-label">Closing Balance</div>
-                <div class="stat-value">PKR {{ number_format($stats['closing_balance'], 2) }}</div>
+                <div class="stat-value">PKR {{ \App\Support\AmountFormatter::format($stats['closing_balance']) }}</div>
             </div>
         </div>
 
@@ -173,21 +173,21 @@
                 <tr>
                     <td>Initial Monthly Capital</td>
                     <td>{{ $period_start }}</td>
-                    <td class="amount">{{ number_format($stats['opening_capital'], 2) }}</td>
+                    <td class="amount">{{ \App\Support\AmountFormatter::format($stats['opening_capital']) }}</td>
                 </tr>
                 @foreach($transactions as $tx)
                 <tr>
                     <td>{{ $tx->narration }}</td>
                     <td>{{ $tx->created_at->format('d M Y') }}</td>
                     <td class="amount {{ $tx->amount >= 0 ? 'positive' : '' }}">
-                        {{ $tx->amount >= 0 ? '+' : '' }}{{ number_format($tx->amount, 2) }}
+                        {{ $tx->amount >= 0 ? '+' : '' }}{{ \App\Support\AmountFormatter::format($tx->amount) }}
                     </td>
                 </tr>
                 @endforeach
                 <tr style="background-color: #f9fafb; font-weight: bold;">
                     <td>Final Month-End Balance</td>
                     <td>{{ $period_end }}</td>
-                    <td class="amount">PKR {{ number_format($stats['closing_balance'], 2) }}</td>
+                    <td class="amount">PKR {{ \App\Support\AmountFormatter::format($stats['closing_balance']) }}</td>
                 </tr>
             </tbody>
         </table>

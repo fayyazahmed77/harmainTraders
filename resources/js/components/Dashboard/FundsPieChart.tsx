@@ -1,6 +1,7 @@
 import React from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MaskedAmount, PrivacyEyeButton } from "@/components/AmountPrivacy";
 
 interface FundItem {
     name: string;
@@ -10,9 +11,11 @@ interface FundItem {
 
 interface FundsPieChartProps {
     fundsData: FundItem[];
+    visible?: boolean;
+    onToggle?: () => void;
 }
 
-const FundsPieChart: React.FC<FundsPieChartProps> = ({ fundsData }) => {
+const FundsPieChart: React.FC<FundsPieChartProps> = ({ fundsData, visible = false, onToggle }) => {
     // Filter out negative values to prevent overdrafts/deficits from displaying
     const filteredFundsData = fundsData.filter(item => item.value >= 0);
     const total = filteredFundsData.reduce((sum, item) => sum + item.value, 0);
@@ -41,8 +44,15 @@ const FundsPieChart: React.FC<FundsPieChartProps> = ({ fundsData }) => {
     return (
         <Card className="border-gray-200 dark:border-gray-800">
             <CardHeader className="pb-0">
-                <CardTitle className="text-base font-semibold">Available Funds</CardTitle>
-                <p className="text-xs text-muted-foreground mt-1">Distribution by payment type</p>
+                <div className="flex items-start justify-between gap-2">
+                    <div>
+                        <CardTitle className="text-base font-semibold">Available Funds</CardTitle>
+                        <p className="text-xs text-muted-foreground mt-1">Distribution by payment type</p>
+                    </div>
+                    {onToggle && (
+                        <PrivacyEyeButton visible={visible} onToggle={onToggle} />
+                    )}
+                </div>
             </CardHeader>
             <CardContent>
                 <div className="h-[180px] w-full relative">
@@ -63,7 +73,7 @@ const FundsPieChart: React.FC<FundsPieChartProps> = ({ fundsData }) => {
                                 ))}
                             </Pie>
                             <Tooltip 
-                                formatter={(value: number) => formatCurrency(value)}
+                                formatter={(value: number) => (visible ? formatCurrency(value) : "Rs ••••••")}
                                 contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
                             />
                         </PieChart>
@@ -72,7 +82,11 @@ const FundsPieChart: React.FC<FundsPieChartProps> = ({ fundsData }) => {
                     {/* Centered Label */}
                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none" style={{ marginTop: '0px' }}>
                         <span className="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">Total</span>
-                        <span className="text-sm font-black text-gray-900 dark:text-gray-100">{formatRs(total)}</span>
+                        <span className="text-sm font-black text-gray-900 dark:text-gray-100">
+                            <MaskedAmount visible={visible} mask="••••">
+                                {formatRs(total)}
+                            </MaskedAmount>
+                        </span>
                     </div>
                 </div>
 
@@ -94,7 +108,9 @@ const FundsPieChart: React.FC<FundsPieChartProps> = ({ fundsData }) => {
                                     {total > 0 ? ((item.value / total) * 100).toFixed(0) : 0}%
                                 </span>
                                 <span className="text-xs font-black text-gray-900 dark:text-gray-100 min-w-[60px] text-right">
-                                    Rs {formatRs(item.value)}
+                                    <MaskedAmount visible={visible} mask="Rs ••••">
+                                        Rs {formatRs(item.value)}
+                                    </MaskedAmount>
                                 </span>
                             </div>
                         </div>

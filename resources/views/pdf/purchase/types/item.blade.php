@@ -29,9 +29,9 @@
         <td class="text-center font-bold">{{ $row['packing'] }}</td>
         <td class="text-center font-black" style="color: #2563eb;">{{ number_format($row['qty_full'], 0) }}</td>
         <td class="text-center font-bold" style="color: #3b82f6;">{{ number_format($row['qty_pcs'], 0) }}</td>
-        <td class="text-right">{{ number_format($row['gross_amount'], 2) }}</td>
+        <td class="text-right">{{ \App\Support\AmountFormatter::format($row['gross_amount']) }}</td>
         <td class="text-right font-bold" style="color: #e11d48;">{{ $fmtPct($discPct) }}</td>
-        <td class="text-right font-black" style="color: #059669;">{{ number_format($row['net_amount'], 2) }}</td>
+        <td class="text-right font-black" style="color: #059669;">{{ \App\Support\AmountFormatter::format($row['net_amount']) }}</td>
     </tr>
     @endforeach
 </tbody>
@@ -40,9 +40,9 @@
         <td colspan="3" class="text-center">GRAND TOTALS</td>
         <td class="text-center" style="color: #2563eb;">{{ number_format(collect($data)->sum('qty_full'), 0) }}</td>
         <td class="text-center" style="color: #3b82f6;">{{ number_format(collect($data)->sum('qty_pcs'), 0) }}</td>
-        <td class="text-right">{{ number_format(collect($data)->sum('gross_amount'), 2) }}</td>
+        <td class="text-right">{{ \App\Support\AmountFormatter::format(collect($data)->sum('gross_amount')) }}</td>
         <td class="text-right" style="color: #e11d48;">{{ $fmtPct($totalDiscBase > 0 ? ($totalDisc / $totalDiscBase) * 100 : 0) }}</td>
-        <td class="text-right" style="color: #059669;">{{ number_format(collect($data)->sum('net_amount'), 2) }}</td>
+        <td class="text-right" style="color: #059669;">{{ \App\Support\AmountFormatter::format(collect($data)->sum('net_amount')) }}</td>
     </tr>
 </tfoot>
 @endsection

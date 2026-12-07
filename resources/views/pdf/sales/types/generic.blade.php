@@ -20,7 +20,7 @@
                 <td>{{ $index + 1 }}</td>
                 <td>{{ $row['date'] ?? '-' }}</td>
                 <td>{{ $row['customer_name'] ?? ($row['product_name'] ?? 'Detail') }}</td>
-                <td class="text-right">{{ number_format($row['amount'] ?? 0, 2) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format($row['amount'] ?? 0) }}</td>
             </tr>
             @endforeach
         </tbody>

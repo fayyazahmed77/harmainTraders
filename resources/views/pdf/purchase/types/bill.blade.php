@@ -34,20 +34,20 @@
         <td class="text-center font-black">{{ $row['invoice'] }}</td>
         <td class="text-center">{{ strtoupper(\Carbon\Carbon::parse($row['date'])->format('d M y')) }}</td>
         <td class="uppercase">{{ $row['account_name'] }}</td>
-        <td class="text-right">{{ $row['gross'] > 0 ? number_format($row['gross'], 2) : '' }}</td>
+        <td class="text-right">{{ $row['gross'] > 0 ? \App\Support\AmountFormatter::format($row['gross']) : '' }}</td>
         <td class="text-right text-rose">{{ $row['discount'] != 0 ? $fmtPct($discPct) : '' }}</td>
-        <td class="text-right font-black">{{ $row['amount'] > 0 ? number_format($row['amount'], 2) : '' }}</td>
-        <td class="text-right">{{ $row['paid_amount'] > 0 ? number_format($row['paid_amount'], 2) : '' }}</td>
+        <td class="text-right font-black">{{ $row['amount'] > 0 ? \App\Support\AmountFormatter::format($row['amount']) : '' }}</td>
+        <td class="text-right">{{ $row['paid_amount'] > 0 ? \App\Support\AmountFormatter::format($row['paid_amount']) : '' }}</td>
     </tr>
     @endforeach
 </tbody>
 <tfoot>
     <tr class="total-row">
         <td colspan="4" class="text-center">GRAND TOTALS</td>
-        <td class="text-right">{{ number_format($totalGross, 2) }}</td>
+        <td class="text-right">{{ \App\Support\AmountFormatter::format($totalGross) }}</td>
         <td class="text-right">{{ $fmtPct($totalDiscBase > 0 ? ($totalDiscount / $totalDiscBase) * 100 : 0) }}</td>
-        <td class="text-right">{{ number_format($totals['amount'], 2) }}</td>
-        <td class="text-right">{{ number_format($totalPaid, 2) }}</td>
+        <td class="text-right">{{ \App\Support\AmountFormatter::format($totals['amount']) }}</td>
+        <td class="text-right">{{ \App\Support\AmountFormatter::format($totalPaid) }}</td>
     </tr>
 </tfoot>
 @endsection

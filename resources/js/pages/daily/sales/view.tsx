@@ -154,7 +154,7 @@ export default function View({ sale }: Props) {
         return new Intl.NumberFormat("en-PK", {
             style: "currency",
             currency: "PKR",
-            minimumFractionDigits: 2,
+            minimumFractionDigits: 0, maximumFractionDigits: 2,
         }).format(amount);
     };
 

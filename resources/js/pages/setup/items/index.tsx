@@ -40,6 +40,16 @@ interface Item {
   type: string;
   trade_price: string;
   retail: string;
+  retail_tp_diff?: string | number | null;
+  discount?: string | number | null;
+  pt2?: string | number | null;
+  pt3?: string | number | null;
+  pt4?: string | number | null;
+  pt5?: string | number | null;
+  pt6?: string | number | null;
+  pt7?: string | number | null;
+  scheme?: string | null;
+  scheme2?: string | null;
   stock_1: string | number;
   stock_2: string | number;
   opening_stock_1?: number;

@@ -68,8 +68,8 @@ if (file_exists($logo_path)) {
                 <td class="text-center">{{ strtoupper(date('d M y', strtotime($row['date']))) }}</td>
                 <td class="font-bold">{{ strtoupper($row['party_name']) }}</td>
                 <td style="color: #059669; font-weight: bold;">{{ $row['bank_name'] }}</td>
-                <td class="text-right font-bold" style="font-size: 10px; color: #065f46;">{{ number_format($row['amount'], 2) }}</td>
-                <td class="text-right font-bold" style="font-size: 10px; color: #334155;">{{ number_format($row['balance'], 2) }}</td>
+                <td class="text-right font-bold" style="font-size: 10px; color: #065f46;">{{ \App\Support\AmountFormatter::format($row['amount']) }}</td>
+                <td class="text-right font-bold" style="font-size: 10px; color: #334155;">{{ \App\Support\AmountFormatter::format($row['balance']) }}</td>
                 <td class="remarks-text">{{ $row['remarks'] }}</td>
             </tr>
             @endforeach
@@ -81,7 +81,7 @@ if (file_exists($logo_path)) {
             <tr>
                 <td width="60%">
                     <div class="footer-label">Total Inbound Portfolio Volume</div>
-                    <div class="footer-value">PKR {{ number_format(collect($data)->sum('amount'), 2) }}</div>
+                    <div class="footer-value">PKR {{ \App\Support\AmountFormatter::format(collect($data)->sum('amount')) }}</div>
                 </td>
                 <td width="40%" align="right" style="vertical-align: bottom;">
                     <div style="font-size: 7px; color: #a7f3d0; text-transform: uppercase;">Generated via Harnain Finance OS</div>

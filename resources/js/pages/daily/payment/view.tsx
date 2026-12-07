@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { route } from 'ziggy-js';
 import { WhatsAppSlipModal } from "@/components/WhatsApp/WhatsAppSlipModal";
+import { printPdfDirect } from "@/lib/print-utils";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TYPES
@@ -81,7 +82,7 @@ const formatDate = (d: string | null | undefined): string => {
 const formatPKR = (n: number): string =>
   Number(n) % 1 === 0
     ? Number(n).toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
-    : Number(n).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    : Number(n).toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
 const printedAt = new Date().toLocaleString('en-GB', {
   day: '2-digit', month: 'long', year: 'numeric',
@@ -663,6 +664,7 @@ function mapPayment(raw: any): Payment {
     drawings: 'Drawings',
     'amanat payable': 'Amanat Payable',
     reserve: 'Reserve Account',
+    'other income': 'Other Income',
     other: 'Other',
   };
   const accountTypeLabel = accountTypeLabelMap[accountTypeRaw.toLowerCase()] ?? (accountTypeRaw || '—');
@@ -771,10 +773,9 @@ export default function PaymentView({ payment, groupPayments, mode }: Props) {
   const combinedVoucherNo = Array.from(new Set(mappedGroupPayments.map((gp: Payment) => gp.voucher_number))).sort().join(', ');
 
   const handlePrintA4 = () => {
-    const url = rawPayment?.id ? route('payments.pdf', rawPayment.id) : null;
+    const url = rawPayment?.id ? route('payments.pdf', rawPayment.id) + '?format=big' : null;
     if (url) {
-      const w = window.open(url, '_blank');
-      if (w) w.addEventListener('load', () => w.print());
+      printPdfDirect(url, "Preparing A4 print...");
     } else {
       window.print();
     }
@@ -790,7 +791,7 @@ export default function PaymentView({ payment, groupPayments, mode }: Props) {
 
   const handlePrintThermal = () => {
     if (rawPayment?.id) {
-      window.location.href = route('payments.pdf', rawPayment.id) + '?format=small';
+      printPdfDirect(route('payments.pdf', rawPayment.id) + '?format=small', "Preparing thermal print...");
     } else {
       window.print();
     }

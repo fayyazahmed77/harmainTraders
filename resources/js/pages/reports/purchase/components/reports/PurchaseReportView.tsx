@@ -138,7 +138,7 @@ export function PurchaseReportView({ data, type, criteria, onExport }: PurchaseR
 
     const formatCurrency = (val: number) => {
         return new Intl.NumberFormat('en-PK', {
-            minimumFractionDigits: 2,
+            minimumFractionDigits: 0,
             maximumFractionDigits: 2,
         }).format(val);
     };

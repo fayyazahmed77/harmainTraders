@@ -86,7 +86,8 @@ export function ReportParameterForm({ data, setData, bootstrap, onPrint, onExpor
         : null;
     const selectedReportData = reports.find(rep => rep.id === data.reportId);
 
-    const isAsOfReport = ['due_bills', 'outstanding_billwise'].includes(data.reportId?.toLowerCase());
+    const isAsOfReport = ['due_bills', 'outstanding_billwise', 'summary'].includes(data.reportId?.toLowerCase());
+    const isSummaryReport = data.reportId?.toLowerCase() === 'summary';
 
     return (
         <div className="space-y-4">
@@ -256,8 +257,7 @@ export function ReportParameterForm({ data, setData, bootstrap, onPrint, onExpor
                                         { label: 'Area', key: 'areaId', options: filteredAreas, icon: MapPin },
                                         { label: 'Sub Area', key: 'subareaId', options: filteredSubareas, icon: MapPin },
                                         { label: 'Acc Type', key: 'type', options: bootstrap.accountTypes, icon: Layers },
-                                        { label: 'Category', key: 'noteHead', options: bootstrap.accountCategories, icon: Filter },
-                                        { label: 'Nature', key: 'nature', options: bootstrap.accountCategories, icon: Filter },
+                                        { label: 'Category', key: 'nature', options: bootstrap.accountCategories, icon: Filter },
                                         { label: 'Contra', key: 'contraId', options: bootstrap.accounts, icon: ArrowLeftRight },
                                     ].map((filter) => (
                                         <div key={filter.key} className="space-y-1">
@@ -285,7 +285,7 @@ export function ReportParameterForm({ data, setData, bootstrap, onPrint, onExpor
                                             <Label className="text-[9px] font-black text-text-muted uppercase tracking-tighter">Search Meta</Label>
                                         </div>
                                         <Input 
-                                            placeholder="Remarks / Cheque..."
+                                            placeholder={isSummaryReport ? "Account title / code..." : "Remarks / Cheque..."}
                                             value={data.remarks}
                                             className="h-7 bg-background border-border/50 text-[10px] font-bold shadow-none focus-visible:ring-indigo-500/20"
                                             onChange={(e) => handleChange('remarks', e.target.value)}
@@ -299,12 +299,23 @@ export function ReportParameterForm({ data, setData, bootstrap, onPrint, onExpor
                                         </div>
                                         <Select value={data.sortBy} onValueChange={(v) => handleChange('sortBy', v)}>
                                             <SelectTrigger className="h-7 w-full bg-surface-0 border-border/50 text-[10px] font-bold shadow-none">
-                                                <SelectValue placeholder="INV_DATE" />
+                                                <SelectValue placeholder={isSummaryReport ? "Title (A-Z)" : "INV_DATE"} />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="INV_DATE">INV_DATE</SelectItem>
-                                                <SelectItem value="ID">Voucher ID</SelectItem>
-                                                <SelectItem value="REMARKS">Remarks</SelectItem>
+                                                {isSummaryReport ? (
+                                                    <>
+                                                        <SelectItem value="INV_DATE">Title (A-Z)</SelectItem>
+                                                        <SelectItem value="DEBIT_DESC">Debit (High → Low)</SelectItem>
+                                                        <SelectItem value="CREDIT_DESC">Credit (High → Low)</SelectItem>
+                                                        <SelectItem value="TYPE">Account Type</SelectItem>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <SelectItem value="INV_DATE">INV_DATE</SelectItem>
+                                                        <SelectItem value="ID">Voucher ID</SelectItem>
+                                                        <SelectItem value="REMARKS">Remarks</SelectItem>
+                                                    </>
+                                                )}
                                             </SelectContent>
                                         </Select>
                                     </div>
@@ -317,7 +328,27 @@ export function ReportParameterForm({ data, setData, bootstrap, onPrint, onExpor
 
 
                                         <div className="space-y-2">
-                                            {data.reportId !== 'bank_ledger' && (
+                                            {isSummaryReport ? (
+                                                <div className="space-y-1.5">
+                                                    <h4 className="text-[9px] font-black text-text-muted uppercase tracking-[0.15em] border-b border-border/20 pb-1">
+                                                        Balance Filter
+                                                    </h4>
+                                                    <RadioGroup value={data.balanceCriteria || 'all'} onValueChange={(v: any) => handleChange('balanceCriteria', v)} className="flex flex-col gap-1.5 pt-1">
+                                                        {[
+                                                            { value: 'all', label: 'All Balances' },
+                                                            { value: 'debit', label: 'Debit Only (DR)' },
+                                                            { value: 'credit', label: 'Credit Only (CR)' },
+                                                        ].map(opt => (
+                                                            <div key={opt.value} className="flex items-center gap-2">
+                                                                <RadioGroupItem value={opt.value} id={`bal-${opt.value}`} className="h-3 w-3 border-border" />
+                                                                <label htmlFor={`bal-${opt.value}`} className="text-[10px] font-bold text-text-secondary uppercase cursor-pointer">
+                                                                    {opt.label}
+                                                                </label>
+                                                            </div>
+                                                        ))}
+                                                    </RadioGroup>
+                                                </div>
+                                            ) : data.reportId !== 'bank_ledger' && (
                                                 <>
                                                     <h4 className="text-[9px] font-black text-text-muted uppercase tracking-[0.15em] border-b border-border/20 pb-1">Ledger Logic</h4>
                                                     <RadioGroup value={data.dateType} onValueChange={(v: any) => handleChange('dateType', v)} className="flex flex-col gap-1.5 pt-1">

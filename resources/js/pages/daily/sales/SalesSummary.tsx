@@ -1,6 +1,7 @@
 import React, { useMemo, Suspense, lazy } from "react";
 import { DollarSign, Calendar, TrendingUp, RefreshCcw, ArrowUpRight, CheckCircle, Activity } from "lucide-react";
 import { format, subDays, isSameDay } from 'date-fns';
+import { MaskedAmount, PrivacyEyeButton } from "@/components/AmountPrivacy";
 
 const SalesWeeklyChart = lazy(() => import('./components/SalesWeeklyChart'));
 
@@ -21,9 +22,13 @@ interface SummaryProps {
         total_unpaid: number;
     };
     sales: Sale[];
+    isVisible?: (key: string) => boolean;
+    onToggle?: (key: string) => void;
 }
 
-export default function SalesSummary({ summary, sales }: SummaryProps) {
+export default function SalesSummary({ summary, sales, isVisible, onToggle }: SummaryProps) {
+    const revenueVisible = isVisible ? isVisible("sales-revenue") : false;
+    const settlementVisible = isVisible ? isVisible("sales-settlement") : false;
     const formatCurrency = (amount: number) => {
         return new Intl.NumberFormat("en-PK", {
             style: "currency",
@@ -137,17 +142,32 @@ export default function SalesSummary({ summary, sales }: SummaryProps) {
                 {/* HERO BLOCK */}
                 <div className="min-w-0 flex flex-col bg-primary/5 rounded-[0.5rem] p-4 xl:p-5 border border-primary/10 relative overflow-hidden group">
                     <div className="absolute -top-10 -right-10 h-32 w-32 bg-primary/10 rounded-full blur-3xl opacity-60 group-hover:scale-150 transition-transform duration-1000"></div>
-                    <div className="h-7 w-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-md mb-3 relative z-10">
-                        <TrendingUp className="h-3.5 w-3.5" />
+                    <div className="flex items-center justify-between mb-3 relative z-10">
+                        <div className="h-7 w-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-md">
+                            <TrendingUp className="h-3.5 w-3.5" />
+                        </div>
+                        {onToggle && (
+                            <PrivacyEyeButton
+                                visible={revenueVisible}
+                                onToggle={() => onToggle("sales-revenue")}
+                            />
+                        )}
                     </div>
                     <p className="text-[9px] xl:text-[10px] font-black text-primary/70 uppercase tracking-[0.15em] mb-1">Total Sales Revenue</p>
                     <h3 className="text-2xl xl:text-3xl font-black text-foreground tracking-tight leading-none mb-3 uppercase truncate">
-                        {formatCurrency(summary.total_sales)} <span className="text-xs font-bold opacity-30">PKR</span>
+                        <MaskedAmount visible={revenueVisible} mask="Rs ••••••">
+                            {formatCurrency(summary.total_sales)}
+                        </MaskedAmount>{" "}
+                        <span className="text-xs font-bold opacity-30">PKR</span>
                     </h3>
                     <div className="mt-auto space-y-2 relative z-10">
                         <div className="flex items-center justify-between px-0.5">
                             <span className="text-[9px] font-bold text-muted-foreground uppercase">Cash Collected</span>
-                            <span className="text-[11px] font-black text-foreground uppercase">{formatCurrency(summary.total_paid)}</span>
+                            <span className="text-[11px] font-black text-foreground uppercase">
+                                <MaskedAmount visible={revenueVisible} mask="Rs ••••••">
+                                    {formatCurrency(summary.total_paid)}
+                                </MaskedAmount>
+                            </span>
                         </div>
                         <div className="flex items-center justify-between bg-background/50 backdrop-blur-sm p-2.5 rounded-xl border border-border/50">
                             <span className="text-[9px] font-bold text-muted-foreground uppercase">Performance Trend</span>
@@ -162,8 +182,16 @@ export default function SalesSummary({ summary, sales }: SummaryProps) {
                 <div className={`min-w-0 flex flex-col rounded-[0.5rem] p-4 xl:p-5 border transition-all duration-500 ${theme.card}`}>
                     <div className="flex items-center justify-between mb-3">
                         <p className={`text-[9px] xl:text-[10px] font-black uppercase tracking-[0.15em] ${theme.textMuted}`}>Settlement Flow</p>
-                        <div className={`h-7 w-7 rounded-lg flex items-center justify-center shadow-sm ${theme.icon}`}>
-                            <CheckCircle className="h-4 w-4" />
+                        <div className="flex items-center gap-1.5">
+                            {onToggle && (
+                                <PrivacyEyeButton
+                                    visible={settlementVisible}
+                                    onToggle={() => onToggle("sales-settlement")}
+                                />
+                            )}
+                            <div className={`h-7 w-7 rounded-lg flex items-center justify-center shadow-sm ${theme.icon}`}>
+                                <CheckCircle className="h-4 w-4" />
+                            </div>
                         </div>
                     </div>
 
@@ -188,15 +216,27 @@ export default function SalesSummary({ summary, sales }: SummaryProps) {
                         <div className="flex-1 w-full min-w-0 space-y-1.5">
                             <div className={`flex justify-between border-b pb-1 ${theme.border}`}>
                                 <span className="text-[8px] xl:text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Returns</span>
-                                <span className="text-[11px] xl:text-xs font-black text-foreground font-mono tracking-tighter">{formatCurrency(summary.total_sales_return)}</span>
+                                <span className="text-[11px] xl:text-xs font-black text-foreground font-mono tracking-tighter">
+                                    <MaskedAmount visible={settlementVisible} mask="Rs ••••••">
+                                        {formatCurrency(summary.total_sales_return)}
+                                    </MaskedAmount>
+                                </span>
                             </div>
                             <div className={`flex justify-between border-b pb-1 ${theme.border}`}>
                                 <span className="text-[8px] xl:text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Partial</span>
-                                <span className="text-[11px] xl:text-xs font-black text-foreground font-mono tracking-tighter">{formatCurrency(summary.partial_return)}</span>
+                                <span className="text-[11px] xl:text-xs font-black text-foreground font-mono tracking-tighter">
+                                    <MaskedAmount visible={settlementVisible} mask="Rs ••••••">
+                                        {formatCurrency(summary.partial_return)}
+                                    </MaskedAmount>
+                                </span>
                             </div>
                             <div className="flex justify-between pt-0.5">
                                 <span className="text-[8px] xl:text-[9px] font-bold text-muted-foreground uppercase tracking-widest leading-none">Unpaid Net</span>
-                                <span className="text-xs xl:text-sm font-black text-rose-500 font-mono tracking-tighter italic">{formatCurrency(summary.total_unpaid)}</span>
+                                <span className="text-xs xl:text-sm font-black text-rose-500 font-mono tracking-tighter italic">
+                                    <MaskedAmount visible={settlementVisible} mask="Rs ••••••">
+                                        {formatCurrency(summary.total_unpaid)}
+                                    </MaskedAmount>
+                                </span>
                             </div>
                         </div>
                     </div>

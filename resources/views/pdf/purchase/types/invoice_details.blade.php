@@ -21,7 +21,7 @@
                 PARTY: <span class="uppercase font-black">{{ $firstItem['account_name'] }}</span>
             </th>
             <th class="text-right" style="padding-right: 10px; font-size: 10px;">
-                INV TOTAL: <span class="font-black">{{ number_format($invoiceTotal, 2) }}</span>
+                INV TOTAL: <span class="font-black">{{ \App\Support\AmountFormatter::format($invoiceTotal) }}</span>
             </th>
         </tr>
         <tr>
@@ -46,15 +46,15 @@
         <tr>
             <td class="text-center">{{ $idx + 1 }}</td>
             <td class="uppercase wrap-text">{{ $row['product_name'] }}</td>
-            <td class="text-center">{{ number_format($row['tp'], 2) }}</td>
+            <td class="text-center">{{ \App\Support\AmountFormatter::format($row['tp']) }}</td>
             <td class="text-center font-black" style="color: #2563eb;">{{ number_format($row['qty_full'], 0) }}</td>
             <td class="text-center font-bold" style="color: #3b82f6;">{{ number_format($row['qty_pcs'], 0) }}</td>
-            <td class="text-center font-bold">{{ number_format($row['rate'], 2) }}</td>
+            <td class="text-center font-bold">{{ \App\Support\AmountFormatter::format($row['rate']) }}</td>
             <td class="text-center" style="color: #e11d48;">{{ number_format($row['b_full'], 0) }}</td>
             <td class="text-center" style="color: #e11d48;">{{ number_format($row['b_pcs'], 0) }}</td>
             <td class="text-center" style="color: #e11d48;">{{ $fmtPct($discPct) }}</td>
-            <td class="text-center" style="color: #d97706;">{{ number_format($row['tax_amt'], 2) }}</td>
-            <td class="text-right font-black" style="color: #1e293b;">{{ number_format($row['amount'], 2) }}</td>
+            <td class="text-center" style="color: #d97706;">{{ \App\Support\AmountFormatter::format($row['tax_amt']) }}</td>
+            <td class="text-right font-black" style="color: #1e293b;">{{ \App\Support\AmountFormatter::format($row['amount']) }}</td>
         </tr>
         @endforeach
     </tbody>
@@ -67,7 +67,7 @@
 <tfoot>
     <tr class="total-row" style="background-color: #064e3b; color: white;">
         <td colspan="10" class="text-center" style="color: white; font-size: 11px; letter-spacing: 2px;">GRAND TOTAL (ALL INVOICES)</td>
-        <td class="text-right" style="color: white; font-size: 11px;">{{ number_format($grandTotal, 2) }}</td>
+        <td class="text-right" style="color: white; font-size: 11px;">{{ \App\Support\AmountFormatter::format($grandTotal) }}</td>
     </tr>
 </tfoot>
 @endsection

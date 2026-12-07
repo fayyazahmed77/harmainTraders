@@ -34,9 +34,9 @@
             <td style="text-transform: uppercase;">{{ $row['product_name'] }}</td>
             <td class="text-right">{{ $row['qty_full'] }}</td>
             <td class="text-right">{{ $row['qty_pcs'] }}</td>
-            <td class="text-right">{{ number_format($row['tp'], 2) }}</td>
+            <td class="text-right">{{ \App\Support\AmountFormatter::format($row['tp']) }}</td>
             <td class="text-right">{{ $fmtPct($discPct) }}</td>
-            <td class="text-right font-bold">{{ number_format($row['amount'] - $row['discount'], 2) }}</td>
+            <td class="text-right font-bold">{{ \App\Support\AmountFormatter::format($row['amount'] - $row['discount']) }}</td>
         </tr>
         @endforeach
     </tbody>
@@ -47,7 +47,7 @@
             <td class="text-right">{{ collect($data)->sum('qty_pcs') }}</td>
             <td></td>
             <td class="text-right">{{ $fmtPct($totalAmount > 0 ? ($totalDiscount / $totalAmount) * 100 : 0) }}</td>
-            <td class="text-right">{{ number_format($totalAmount - $totalDiscount, 2) }}</td>
+            <td class="text-right">{{ \App\Support\AmountFormatter::format($totalAmount - $totalDiscount) }}</td>
         </tr>
     </tfoot>
 </table>

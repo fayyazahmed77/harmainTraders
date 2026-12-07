@@ -13,6 +13,7 @@ import PaymentFilters from './PaymentFilters';
 import DataTable from './components/DataTable';
 import { route } from 'ziggy-js';
 import { PaymentSuccessDialog } from './components/PaymentSuccessDialog';
+import { usePagePrivacy, PrivacyEyeButton } from "@/components/AmountPrivacy";
 
 interface Props {
     payments: {
@@ -41,6 +42,7 @@ export default function PaymentIndex({
     accounts
 }: Props) {
     const { flash } = usePage().props as any;
+    const { allVisible, isVisible, toggleOne, toggleAll } = usePagePrivacy();
     const [successDialogOpen, setSuccessDialogOpen] = React.useState(false);
     const [successData, setSuccessData] = React.useState<any>(null);
 
@@ -100,6 +102,12 @@ export default function PaymentIndex({
                             animate={{ opacity: 1, scale: 1 }}
                             className="flex items-center gap-2"
                         >
+                            <PrivacyEyeButton
+                                variant="pill"
+                                visible={allVisible}
+                                onToggle={toggleAll}
+                                className="h-11 px-4"
+                            />
                             <Button
                                 onClick={() => router.visit(route('payment.create'))}
                                 className="h-11 px-6 text-xs font-black bg-[#FF8904] text-white hover:bg-[#e67a03] rounded-xl shadow-lg shadow-orange-500/10 border-none transition-all group tracking-widest uppercase"
@@ -112,9 +120,21 @@ export default function PaymentIndex({
 
                     {/* COCKPIT GRID (3-Column Layout) */}
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch w-full">
-                        <DashboardStats type="sales" mode="value" data={sales_summary} />
+                        <DashboardStats
+                            type="sales"
+                            mode="value"
+                            data={sales_summary}
+                            amountsVisible={isVisible("sales-flow")}
+                            onToggleAmounts={() => toggleOne("sales-flow")}
+                        />
                         <UnifiedPerformanceLog data={analytics} />
-                        <DashboardStats type="purchase" mode="value" data={purchase_summary} />
+                        <DashboardStats
+                            type="purchase"
+                            mode="value"
+                            data={purchase_summary}
+                            amountsVisible={isVisible("purchase-flow")}
+                            onToggleAmounts={() => toggleOne("purchase-flow")}
+                        />
                     </div>
 
 

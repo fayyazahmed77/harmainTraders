@@ -22,7 +22,7 @@ $groupedData = collect($data)->groupBy('party_id');
 if (!function_exists('formatNum')) {
     function formatNum($num) {
         if ($num === 0 || $num === 0.0 || $num == null) return '-';
-        return number_format((float)$num, 2);
+        return \App\Support\AmountFormatter::format((float)$num);
     }
 }
 @endphp
@@ -426,14 +426,14 @@ if (!function_exists('formatNum')) {
                         {{ count($data) }} Record(s) across {{ count($groupedData) }} Account(s)
                     </td>
                     <td class="text-right font-bold">
-                        Rs. {{ number_format($globalTotalBilled, 2) }}
+                        Rs. {{ \App\Support\AmountFormatter::format($globalTotalBilled) }}
                     </td>
                     <td class="text-right font-bold">
-                        Rs. {{ number_format($globalTotalPaid, 2) }}
+                        Rs. {{ \App\Support\AmountFormatter::format($globalTotalPaid) }}
                     </td>
                     <td class="text-right font-bold" style="font-size: 11px;">
                         <span class="double-underline">
-                            Rs. {{ number_format($globalTotalRemaining, 2) }}
+                            Rs. {{ \App\Support\AmountFormatter::format($globalTotalRemaining) }}
                         </span>
                     </td>
                 </tr>
@@ -444,21 +444,21 @@ if (!function_exists('formatNum')) {
                             $isSupplierParty = !empty($account) ? ((bool)($account->purchase ?? false) || (int)($account->type ?? 0) === 6 || strtolower($account->accountType->name ?? '') === 'supplier') : false;
                         @endphp
                         @if($globalPayable > 0.005 && $globalReceivable > 0.005)
-                            Total Outbound Payables: <strong>Rs. {{ number_format($globalPayable, 2) }}</strong> &nbsp;|&nbsp; 
-                            Total Inbound Receivables: <strong>Rs. {{ number_format($globalReceivable, 2) }}</strong> &nbsp;|&nbsp; 
-                            Net Balance: <strong>Rs. {{ number_format(abs($globalReceivable - $globalPayable), 2) }} {{ $globalReceivable >= $globalPayable ? '(Receivable / Advance)' : '(Payable)' }}</strong>
+                            Total Outbound Payables: <strong>Rs. {{ \App\Support\AmountFormatter::format($globalPayable) }}</strong> &nbsp;|&nbsp; 
+                            Total Inbound Receivables: <strong>Rs. {{ \App\Support\AmountFormatter::format($globalReceivable) }}</strong> &nbsp;|&nbsp; 
+                            Net Balance: <strong>Rs. {{ \App\Support\AmountFormatter::format(abs($globalReceivable - $globalPayable)) }} {{ $globalReceivable >= $globalPayable ? '(Receivable / Advance)' : '(Payable)' }}</strong>
                         @elseif($globalPayable > 0.005)
-                            Total Outbound Payables (Obligations to Suppliers): <strong>Rs. {{ number_format($globalPayable, 2) }}</strong>
+                            Total Outbound Payables (Obligations to Suppliers): <strong>Rs. {{ \App\Support\AmountFormatter::format($globalPayable) }}</strong>
                         @elseif($globalPayable < -0.005)
-                            Total Outbound Advance (Prepayments to Suppliers): <strong>Rs. {{ number_format(abs($globalPayable), 2) }}</strong>
+                            Total Outbound Advance (Prepayments to Suppliers): <strong>Rs. {{ \App\Support\AmountFormatter::format(abs($globalPayable)) }}</strong>
                         @elseif($globalReceivable > 0.005)
                             @if($isSupplierParty)
-                                Total Outbound Advance (Prepayments to Suppliers): <strong>Rs. {{ number_format($globalReceivable, 2) }} DR</strong>
+                                Total Outbound Advance (Prepayments to Suppliers): <strong>Rs. {{ \App\Support\AmountFormatter::format($globalReceivable) }} DR</strong>
                             @else
-                                Total Inbound Receivables (Claims from Customers): <strong>Rs. {{ number_format($globalReceivable, 2) }}</strong>
+                                Total Inbound Receivables (Claims from Customers): <strong>Rs. {{ \App\Support\AmountFormatter::format($globalReceivable) }}</strong>
                             @endif
                         @elseif($globalReceivable < -0.005)
-                            Total Inbound Advance (Customer Credits): <strong>Rs. {{ number_format(abs($globalReceivable), 2) }}</strong>
+                            Total Inbound Advance (Customer Credits): <strong>Rs. {{ \App\Support\AmountFormatter::format(abs($globalReceivable)) }}</strong>
                         @else
                             Account is fully reconciled. Zero outstanding balance.
                         @endif

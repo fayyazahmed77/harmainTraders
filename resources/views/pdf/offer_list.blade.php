@@ -81,10 +81,10 @@
                 <td>{{ $item['title'] }}</td>
                 <td class="text-center">{{ $item['packing_qty'] ?? '-' }}</td>
                 @if($price_type == 'trade' || $price_type == 'both')
-                <td class="text-right">{{ number_format($item['trade_price'], 2) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format($item['trade_price']) }}</td>
                 @endif
                 @if($price_type == 'retail' || $price_type == 'both')
-                <td class="text-right">{{ number_format($item['retail'], 2) }}</td>
+                <td class="text-right">{{ \App\Support\AmountFormatter::format($item['retail']) }}</td>
                 @endif
                 <td class="text-center">{{ $item['remarks'] ?? '-' }}</td>
             </tr>

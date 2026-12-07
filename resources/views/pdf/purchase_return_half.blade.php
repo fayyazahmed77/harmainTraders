@@ -272,7 +272,7 @@
 
             <div class="total-row clearfix bold">
                 <span class="total-label">Total Balance :-</span>
-                <span class="total-value">{{ number_format($purchaseReturn->previous_balance - ($purchaseReturn->net_total - $purchaseReturn->extra_discount), 2) }}</span>
+                <span class="total-value">{{ \App\Support\AmountFormatter::format($purchaseReturn->previous_balance - ($purchaseReturn->net_total - $purchaseReturn->extra_discount)) }}</span>
             </div>
 
             <div class="total-row clearfix">
@@ -284,7 +284,7 @@
 
             <div class="total-row clearfix bold">
                 <span class="total-label">Net Outstanding :</span>
-                <span class="total-value">{{ number_format($purchaseReturn->previous_balance - ($purchaseReturn->net_total - $purchaseReturn->extra_discount) + $purchaseReturn->paid_amount, 2) }}</span>
+                <span class="total-value">{{ \App\Support\AmountFormatter::format($purchaseReturn->previous_balance - ($purchaseReturn->net_total - $purchaseReturn->extra_discount) + $purchaseReturn->paid_amount) }}</span>
             </div>
         </div>
 
