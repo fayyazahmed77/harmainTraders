@@ -1083,19 +1083,24 @@ class ReportsController extends Controller implements HasMiddleware
     private function exportSummary(Request $request, $isPrint)
     {
         $validated = $request->validate([
+            'from' => 'nullable|date',
             'to' => 'nullable|date',
         ]);
 
+        $fromDate = $validated['from'] ?? null;
         $toDate = $validated['to'] ?? date('Y-m-d');
+        $isExpenseMode = $this->reportBuilder->isExpenseSummarySelection($request->all());
         
         $data = $this->reportBuilder->summary($toDate, $request->all());
 
         $pdfData = [
             'data' => $data,
+            'from_date' => $fromDate,
             'to_date' => $toDate,
             'params' => $request->all(),
             'is_print_mode' => $isPrint,
-            'report_title' => 'SUMMARY REPORT'
+            'is_expense_mode' => $isExpenseMode,
+            'report_title' => $isExpenseMode ? 'EXPENSE SUMMARY REPORT' : 'SUMMARY REPORT'
         ];
 
         $view = 'pdf.summary';

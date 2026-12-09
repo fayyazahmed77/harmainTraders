@@ -160,7 +160,16 @@ export function DataTable({ data }: DataTableProps) {
                 </div>
             )
         },
-        { accessorKey: "category.name", header: "Category" },
+        {
+            id: "company",
+            accessorFn: (row) => row.company_account?.title || "",
+            header: "Company",
+            cell: ({ row }) => (
+                <span className="text-zinc-700 dark:text-zinc-300 font-medium">
+                    {row.original.company_account?.title || "—"}
+                </span>
+            ),
+        },
         {
             accessorKey: "trade_price",
             header: "Trade Price",

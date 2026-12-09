@@ -49,6 +49,7 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { ItemRegistryDialog } from "./components/ItemRegistryDialog";
+import { ItemIntelligenceDock } from "./components/ItemIntelligenceDock";
 import { CheckoutDialog } from "./components/CheckoutDialog";
 import { SuccessDialog } from "./components/SuccessDialog";
 import { StockWarningDialog } from "./components/StockWarningDialog";
@@ -425,6 +426,7 @@ export default function SalesPage({ items, accounts, salemans, paymentAccounts =
   const [itemDialogOpen, setItemDialogOpen] = useState(false);
   const [itemSearch, setItemSearch] = useState("");
   const [activeRowId, setActiveRowId] = useState<number | null>(null);
+  const [dockDismissed, setDockDismissed] = useState(false);
 
   // Create account options
   const accountTypeOptions: Option[] = useMemo(() => {
@@ -699,6 +701,22 @@ export default function SalesPage({ items, accounts, salemans, paymentAccounts =
   // ───────────────────────────────────────────
   // Totals & Invoice summary
   // ───────────────────────────────────────────
+  const activeDockRow = useMemo(
+    () => rows.find((r) => r.id === selectedRowId && r.item_id !== null) ?? null,
+    [rows, selectedRowId]
+  );
+
+  const activeDockItem = useMemo(
+    () => (activeDockRow ? items.find((it) => it.id === activeDockRow.item_id) ?? null : null),
+    [activeDockRow, items]
+  );
+
+  useEffect(() => {
+    if (selectedRowId !== null) {
+      setDockDismissed(false);
+    }
+  }, [selectedRowId]);
+
   const totals = useMemo(() => {
     let gross = 0;
     let discTotal = 0;
@@ -1342,7 +1360,10 @@ export default function SalesPage({ items, accounts, salemans, paymentAccounts =
                             {/* Desktop Row View (Visible only on >= md) */}
                             <div
                               ref={setRowRef(row.id)}
-                              onClick={() => selectRow(row)}
+                              onClick={() => {
+                                selectRow(row);
+                                if (row.item_id) setDockDismissed(false);
+                              }}
                               className={cn(
                                 "hidden md:grid grid-cols-12 gap-2 p-2.5 border-b items-center group transition-colors last:border-0",
                                 row.isQtyRed
@@ -1515,6 +1536,20 @@ export default function SalesPage({ items, accounts, salemans, paymentAccounts =
                       </div>
                     </div>
                   </div>
+
+                  {/* Bottom Slide-Up Item Intelligence Dock */}
+                  <ItemIntelligenceDock
+                    item={activeDockItem}
+                    open={!dockDismissed && activeDockItem !== null}
+                    customerCategory={customerCategory}
+                    currentRowRate={activeDockRow?.rate}
+                    onApplyRate={(rate) => {
+                      if (activeDockRow) {
+                        updateRow(activeDockRow.id, { rate });
+                      }
+                    }}
+                    onClose={() => setDockDismissed(true)}
+                  />
 
                   {/* Table Footer: Totals */}
                   <div className="hidden md:flex bg-zinc-50/80 dark:bg-zinc-900/40 border-t border-zinc-200 dark:border-zinc-800 p-3 items-center justify-between mt-auto">

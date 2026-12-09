@@ -28,7 +28,7 @@
         <tr style="border-top: 2px solid #000; font-weight: bold; background-color: #f8f8f8;">
             <td colspan="2" style="text-align: right; border: 1px solid #000; padding: 5px; text-transform: uppercase;">Total</td>
             <td style="text-align: right; border: 1px solid #000; padding: 5px;">{{ \App\Support\AmountFormatter::format($totalAmount) }}</td>
-            <td style="text-align: right; border: 1px solid #000; padding: 5px;">100.00</td>
+            <td style="text-align: right; border: 1px solid #000; padding: 5px;">100</td>
         </tr>
     </tfoot>
 </table>

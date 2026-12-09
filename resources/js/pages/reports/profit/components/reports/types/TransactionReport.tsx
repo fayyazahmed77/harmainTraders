@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { ProfitDataRow } from '../../../types/profit';
+import { formatPercent } from '@/lib/format-utils';
 
 interface Props {
     data: ProfitDataRow[];
@@ -75,7 +76,7 @@ const TransactionReport: React.FC<Props> = ({ data, formatCurrency }) => {
                     </TableCell>
                     <TableCell className="text-center">
                         <div className="inline-flex items-center justify-center px-2 py-1 rounded bg-indigo-600 text-white text-[10px] font-black shadow-sm">
-                            {margin.toFixed(2)}%
+                            {formatPercent(margin)}
                         </div>
                     </TableCell>
                 </TableRow>

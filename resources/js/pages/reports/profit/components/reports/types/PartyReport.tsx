@@ -7,6 +7,7 @@ import {
     TableRow 
 } from '@/components/ui/table';
 import { ProfitDataRow } from '../../../types/profit';
+import { formatPercent } from '@/lib/format-utils';
 
 interface Props {
     data: ProfitDataRow[];
@@ -38,7 +39,7 @@ const PartyReport: React.FC<Props> = ({ data, formatCurrency }) => {
                         </TableCell>
                         <TableCell className="text-center">
                             <div className={`inline-flex items-center justify-center px-1.5 py-0.5 rounded-sm text-[9px] font-black tabular-nums border ${row.margin >= 0 ? 'bg-emerald-500/10 border-emerald-600/20 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/10 border-rose-600/20 text-rose-600 dark:text-rose-400'}`}>
-                                {row.revenue > 0 ? ((row.profit / row.revenue) * 100).toFixed(2) : '0.00'}%
+                                {formatPercent(row.revenue > 0 ? (row.profit / row.revenue) * 100 : 0)}
                             </div>
                         </TableCell>
                     </TableRow>

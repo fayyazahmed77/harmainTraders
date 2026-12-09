@@ -306,7 +306,7 @@ class FIFOAllocationService
         // Check if returned items equals total items purchased
         $totalSoldQty = (float) \App\Models\PurchaseItem::where('purchase_id', $purchase->id)->sum('total_pcs');
         $allReturnIds = \App\Models\PurchaseReturn::where('original_invoice', $purchase->invoice)
-            ->orWhere('id', function($q) use ($purchase) {
+            ->orWhereIn('id', function($q) use ($purchase) {
                 $q->select('purchase_return_id')->from('purchase_return_allocations')->where('purchase_id', $purchase->id);
             })
             ->pluck('id');

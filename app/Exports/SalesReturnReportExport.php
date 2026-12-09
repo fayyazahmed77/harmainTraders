@@ -59,8 +59,8 @@ class SalesReturnReportExport implements FromView, ShouldAutoSize, WithStyles, W
     public function columnFormats(): array
     {
         return [
-            'C' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-            'D' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
+            'C' => '#,##0',
+            'D' => '#,##0',
         ];
     }
 

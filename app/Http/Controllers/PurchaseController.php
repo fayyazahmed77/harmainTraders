@@ -179,7 +179,7 @@ class PurchaseController extends Controller implements HasMiddleware
 
         // Load active items with lightweight column selection
         $items = Items::where('is_active', 1)
-            ->select('id', 'date', 'code', 'title', 'short_name', 'company', 'trade_price', 'retail', 'retail_tp_diff', 'reorder_level', 'packing_qty', 'packing_size', 'pcs', 'type', 'category', 'gst_percent', 'gst_amount', 'discount', 'stock_1', 'stock_2', 'is_active')
+            ->select('id', 'date', 'code', 'title', 'short_name', 'company', 'trade_price', 'retail', 'retail_tp_diff', 'pt2', 'pt3', 'pt4', 'pt5', 'pt6', 'pt7', 'scheme', 'scheme2', 'reorder_level', 'packing_qty', 'packing_size', 'pcs', 'type', 'category', 'gst_percent', 'gst_amount', 'discount', 'stock_1', 'stock_2', 'is_active')
             ->with(['lastPurchaseItem.purchase.supplier' => function($q) {
                 $q->select('id', 'title');
             }])
@@ -661,7 +661,7 @@ class PurchaseController extends Controller implements HasMiddleware
                     $q->orWhereIn('id', $existingItemIds);
                 }
             })
-            ->select('id', 'date', 'code', 'title', 'short_name', 'company', 'trade_price', 'retail', 'retail_tp_diff', 'reorder_level', 'packing_qty', 'packing_size', 'pcs', 'type', 'category', 'gst_percent', 'gst_amount', 'discount', 'stock_1', 'stock_2', 'is_active')
+            ->select('id', 'date', 'code', 'title', 'short_name', 'company', 'trade_price', 'retail', 'retail_tp_diff', 'pt2', 'pt3', 'pt4', 'pt5', 'pt6', 'pt7', 'scheme', 'scheme2', 'reorder_level', 'packing_qty', 'packing_size', 'pcs', 'type', 'category', 'gst_percent', 'gst_amount', 'discount', 'stock_1', 'stock_2', 'is_active')
             ->with(['lastPurchaseItem.purchase.supplier' => function($q) {
                 $q->select('id', 'title');
             }])

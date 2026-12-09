@@ -21,6 +21,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { BreadcrumbItem } from "@/types";
 import { Trash2, Plus, ListRestart, RotateCcw, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Wallet, Save, ListOrdered, CheckCircle2, Printer, ArrowRight, MoreVertical, AlertTriangle, X, Check, Eye, Search, Box, PackageSearch, Receipt, TrendingDown } from "lucide-react";
 import { ItemSelectionDialog } from "./components/ItemSelectionDialog";
+import { PurchaseItemIntelligenceDock } from "./components/PurchaseItemIntelligenceDock";
 import { PriceUpdateDialog } from "./components/PriceUpdateDialog";
 import { roundTradePrice, formatAmount } from "@/lib/format-utils";
 import { SuccessSummaryDialog } from "./components/SuccessSummaryDialog";
@@ -646,6 +647,24 @@ export default function Purchase({
         },
     });
 
+    const [dockDismissed, setDockDismissed] = useState(false);
+
+    const activeDockRow = useMemo(
+        () => rows.find((r) => r.id === selectedRowId && r.item_id !== null) ?? null,
+        [rows, selectedRowId]
+    );
+
+    const activeDockItem = useMemo(
+        () => (activeDockRow ? items.find((it) => it.id === activeDockRow.item_id) ?? null : null),
+        [activeDockRow, items]
+    );
+
+    useEffect(() => {
+        if (selectedRowId !== null) {
+            setDockDismissed(false);
+        }
+    }, [selectedRowId]);
+
     // ───────────────────────────────────────────
     // Totals & Invoice summary
     // ───────────────────────────────────────────
@@ -949,10 +968,10 @@ export default function Purchase({
             }
         >
             <AppSidebar variant="inset" />
-            <SidebarInset>
+            <SidebarInset className="bg-zinc-50 dark:bg-zinc-950 h-screen overflow-hidden flex flex-col">
                 <SiteHeader breadcrumbs={breadcrumbs} />
 
-                <div className="w-full pt-0 p-2 md:px-6 md:py-1 md:pt-0 flex flex-col gap-1 pb-20 md:pb-4">
+                <div className="flex-1 flex flex-col gap-3 p-2 md:px-4 md:py-3 min-h-0 min-w-0 overflow-y-auto lg:overflow-hidden pb-20 lg:pb-3">
                     {/* Mobile Header Card (Visible only on mobile) */}
                     <Card className="block md:hidden p-0 overflow-hidden border-none shadow-md bg-white dark:bg-[#0a0a0a]">
                         <div className="p-4 bg-gradient-to-r from-orange-500/10 to-transparent dark:from-orange-500/5">
@@ -1014,152 +1033,148 @@ export default function Purchase({
                         </div>
                     </Card>
 
-                    {/* Desktop Header card (Hidden on mobile) */}
-                    <Card className="hidden md:block overflow-hidden border-x-0 mt-1 border-t-0 shadow-none bg-white dark:bg-[#0a0a0a]">
-                       
+                    {/* Desktop Control Deck - Inline Sales-Style Layout */}
+                    <div className="hidden md:block min-w-0 shrink-0">
+                        <Card className="px-3 xl:px-4 py-3 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 shadow-sm rounded-lg flex flex-row flex-wrap xl:flex-nowrap items-end justify-between gap-2.5 xl:gap-3.5 relative overflow-hidden overflow-x-auto custom-scrollbar min-w-0">
+                            <div className="absolute top-0 left-0 w-full h-0.5 bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600" />
 
-                        <div className="py-2 px-4 flex flex-wrap items-end gap-2.5">
-                            {/* Date & Time Picker */}
-                            <FieldWrapper label="Purchase Date" className="w-[245px] shrink-0">
-                                <div className="flex gap-1">
-                                    <Popover open={open} onOpenChange={setOpen}>
-                                        <PopoverTrigger asChild>
-                                            <Button
-                                                variant="outline"
-                                                id="date-picker"
-                                                className="w-[130px] shrink-0 justify-between font-normal h-10 px-2 border-slate-200 hover:border-sky-300 focus:border-sky-500 transition-colors text-xs"
-                                            >
-                                                <span className="truncate">{date ? date.toLocaleDateString() : "Date"}</span>
-                                                <CalendarIcon className="h-3.5 w-3.5 shrink-0 opacity-50 text-sky-600" />
-                                            </Button>
-                                        </PopoverTrigger>
-                                        <PopoverContent className="w-auto overflow-hidden p-0" align="start">
-                                            <Calendar
-                                                mode="single"
-                                                selected={date}
-                                                captionLayout="dropdown"
-                                                onSelect={(date) => {
-                                                    setDate(date);
-                                                    setOpen(false);
-                                                }}
-                                            />
-                                        </PopoverContent>
-                                    </Popover>
-                                    <Input
-                                        type="time"
-                                        id="time-picker"
-                                        step="1"
-                                        defaultValue={new Date().toLocaleTimeString('en-GB', { hour12: false })}
-                                        className="bg-background appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none h-10 border-slate-200 hover:border-sky-300 focus:border-sky-500 transition-colors w-[105px] shrink-0 px-1.5 text-center text-xs"
-                                    />
-                                </div>
-                            </FieldWrapper>
+                            {/* Purchase Date */}
+                            <div className="space-y-1.5 shrink-0">
+                                <label className="text-[10px] font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400 flex items-center gap-1">
+                                    <CalendarIcon className="h-3 w-3 text-orange-500" /> Purchase Date
+                                </label>
+                                <Popover open={open} onOpenChange={setOpen}>
+                                    <PopoverTrigger asChild>
+                                        <Button
+                                            variant="outline"
+                                            id="date-picker"
+                                            className="w-32 xl:w-36 justify-between font-bold text-xs h-9 rounded-lg border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 transition-all hover:border-orange-500"
+                                        >
+                                            <span className="truncate">{date ? date.toLocaleDateString() : "Select date"}</span>
+                                            <CalendarIcon className="h-3.5 w-3.5 opacity-60 text-orange-600 shrink-0" />
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto overflow-hidden p-0 border border-zinc-300 dark:border-zinc-700 shadow-2xl" align="start">
+                                        <Calendar
+                                            mode="single"
+                                            selected={date}
+                                            captionLayout="dropdown"
+                                            onSelect={(date) => {
+                                                setDate(date);
+                                                setOpen(false);
+                                            }}
+                                        />
+                                    </PopoverContent>
+                                </Popover>
+                            </div>
 
-                            {/* Account Select */}
-                            <FieldWrapper label="Select Supplier" className="flex-1 min-w-[160px]">
+                            {/* Purchase Time */}
+                            <div className="space-y-1.5 shrink-0">
+                                <label className="text-[10px] font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block">
+                                    Purchase Time
+                                </label>
+                                <Input
+                                    type="time"
+                                    id="time-picker"
+                                    step="1"
+                                    defaultValue={new Date().toLocaleTimeString('en-GB', { hour12: false })}
+                                    className="w-28 xl:w-32 h-9 text-xs font-mono border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 rounded-lg text-orange-600 font-bold appearance-none [&::-webkit-calendar-picker-indicator]:hidden"
+                                />
+                            </div>
+
+                            {/* Supplier Select */}
+                            <div className="space-y-1.5 flex-1 min-w-[170px] xl:min-w-[200px]">
+                                <label className="text-[10px] font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400 flex items-center gap-1">
+                                    <Search className="h-3 w-3 text-orange-500" /> Select Supplier
+                                </label>
                                 <SmartAccountTrigger
                                     ref={desktopAccountTriggerRef}
                                     value={selectedAccountInfo}
                                     onClick={() => setAccountDialogOpen(true)}
                                     onClear={() => handleSelectSupplier(null)}
                                     onKeyDown={(e) => handleTabJump(e, [desktopFirstItemBtnRef, mobileFirstItemBtnRef])}
-                                    placeholder="Select Supplier..."
-                                    className="w-full h-10 border-slate-200 hover:border-sky-300 focus:border-sky-500 transition-colors bg-white dark:bg-zinc-900"
+                                    placeholder="Identify Supplier..."
+                                    className="w-full bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 h-9 text-xs font-bold uppercase"
                                 />
-                            </FieldWrapper>
+                            </div>
 
-                            {/* Invoice # */}
-                            <FieldWrapper label="Bill No" className="w-[115px] shrink-0">
+                            {/* Bill No */}
+                            <div className="space-y-1.5 shrink-0">
+                                <label className="text-[10px] font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block">
+                                    Bill No
+                                </label>
                                 <Input
                                     placeholder="Bill No"
                                     value={invoiceNo}
                                     onChange={(e) => setInvoiceNo(e.target.value)}
-                                    className="h-10 border-slate-200 hover:border-sky-300 focus:border-sky-500 transition-colors text-center font-semibold text-xs"
+                                    className="w-28 xl:w-32 h-9 text-xs font-black text-center border-orange-200 dark:border-orange-900/50 bg-orange-50/40 dark:bg-orange-950/20 text-orange-600 dark:text-orange-400 rounded-lg focus:border-orange-500"
                                 />
-                            </FieldWrapper>
+                            </div>
 
-                            {/* Salesman */}
-                            <FieldWrapper label="Employee / Contact" className="w-[150px] shrink-0">
+                            {/* Employee / Contact */}
+                            <div className="space-y-1.5 shrink-0">
+                                <label className="text-[10px] font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block">
+                                    Salesman
+                                </label>
                                 <Select
                                     value={salesman?.toString() || ""}
                                     onValueChange={(val) => setSalesman(val ? Number(val) : null)}
                                 >
-                                    <SelectTrigger className="h-10 w-full border-slate-200 hover:border-sky-300 focus:border-sky-500 transition-colors bg-background text-left text-xs">
-                                        <SelectValue placeholder="Select Employee" />
+                                    <SelectTrigger className="w-28 xl:w-36 h-9 text-xs border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 rounded-lg font-bold">
+                                        <SelectValue placeholder="Select..." />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {salemans.map((s) => (
-                                            <SelectItem key={s.id} value={s.id.toString()}>
+                                            <SelectItem key={s.id} value={s.id.toString()} className="text-[10px] font-bold uppercase tracking-widest">
                                                 {s.name}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
-                            </FieldWrapper>
+                            </div>
 
-                            {/* Firm / Company */}
-                            <FieldWrapper label="Firm" className="w-[90px] shrink-0 2xl:hidden">
-                                <Select value={selectedFirmId} onValueChange={setSelectedFirmId}>
-                                    <SelectTrigger className="h-10 w-full border-slate-200 hover:border-sky-300 focus:border-sky-500 transition-colors bg-background text-left text-xs">
-                                        <SelectValue placeholder="Firm" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {firms?.map((f) => (
-                                            <SelectItem key={f.id} value={f.id.toString()} className="text-xs font-bold">
-                                                {f.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </FieldWrapper>
+                            {/* Items Count */}
+                            <div className="space-y-1.5 shrink-0">
+                                <label className="text-[10px] font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block">
+                                    Items
+                                </label>
+                                <div className="w-12 xl:w-14 h-9 flex items-center justify-center font-mono text-xs font-black bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded-lg">
+                                    {rowsWithComputed.length}
+                                </div>
+                            </div>
 
-                            {/* Message Line */}
-                            <FieldWrapper label="Message Line" className="w-[140px] shrink-0 2xl:hidden">
-                                <Select value={selectedMessageId} onValueChange={setSelectedMessageId}>
-                                    <SelectTrigger className="h-10 w-full border-slate-200 hover:border-sky-300 focus:border-sky-500 transition-colors bg-background text-left text-xs">
-                                        <SelectValue placeholder="No Message" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="0" className="text-xs font-bold">No Message Line</SelectItem>
-                                        {messageLines?.map((msg) => (
-                                            <SelectItem key={msg.id} value={msg.id.toString()} className="text-xs font-bold">
-                                                {msg.messageline}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </FieldWrapper>
+                            {/* Markup % */}
+                            <div className="space-y-1.5 shrink-0 hidden 2xl:block">
+                                <label className="text-[10px] font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block">
+                                    Markup %
+                                </label>
+                                <div className="w-14 h-9 flex items-center justify-center font-mono text-xs font-black text-orange-600 bg-zinc-100/70 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded-lg">
+                                    {markupPercentage}
+                                </div>
+                            </div>
 
-                            {/* Items # */}
-                            <FieldWrapper label="Items" className="w-[65px] shrink-0">
-                                <Input
-                                    placeholder="Items"
-                                    value={rowsWithComputed.length}
-                                    readOnly
-                                    className="h-10 bg-slate-50/50 font-bold border-slate-200 text-center text-xs"
-                                />
-                            </FieldWrapper>
+                            {/* Days */}
+                            <div className="space-y-1.5 shrink-0 hidden 2xl:block">
+                                <label className="text-[10px] font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block">
+                                    Days
+                                </label>
+                                <div className="w-14 h-9 flex items-center justify-center font-mono text-xs font-bold bg-zinc-100/70 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded-lg">
+                                    {creditDays}
+                                </div>
+                            </div>
 
-                            <FieldWrapper label="Disc %" className="hidden 2xl:block w-[70px] shrink-0">
-                                <Input
-                                    placeholder="%"
-                                    value={markupPercentage}
-                                    readOnly
-                                    className="h-10 bg-slate-50/50 border-slate-200 text-center font-bold text-orange-600 text-xs"
-                                />
-                            </FieldWrapper>
-
-                            {/* Credit Days */}
-                            <FieldWrapper label="Days" className="hidden 2xl:block w-[70px] shrink-0">
-                                <Input
-                                    placeholder="Days"
-                                    value={creditDays}
-                                    readOnly
-                                    className="h-10 text-center font-mono border-slate-200 bg-slate-50/50 text-xs"
-                                />
-                            </FieldWrapper>
-                        </div>
-                    </Card>
+                            {/* Status */}
+                            <div className="space-y-1.5 shrink-0">
+                                <label className="text-[10px] font-black uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block">
+                                    Status
+                                </label>
+                                <div className="flex items-center gap-1.5 h-9 px-2.5 xl:px-3 border rounded-lg bg-emerald-500/5 border-emerald-500/20">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                    <span className="text-emerald-600 text-[10px] font-black uppercase tracking-widest">Active</span>
+                                </div>
+                            </div>
+                        </Card>
+                    </div>
 
 
                     {/* Mobile "Add Item" Button Section */}
@@ -1179,25 +1194,14 @@ export default function Purchase({
                         </div>
                     </div>
 
-                    {/* Items table + right summary */}
-                    <div className="grid grid-cols-1 2xl:grid-cols-12 gap-4 relative flex-1">
-                        {/* Right Sidebar Toggle Button - Floating - Centered Vertically */}
-                        <div className={`hidden 2xl:block absolute ${showRightSidebar ? 'right-[24.9%]' : 'right-0'} top-[40%] -translate-y-1/2 z-50 transition-all duration-500 ease-in-out`}>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setShowRightSidebar(!showRightSidebar)}
-                                className={`h-11 w-6 rounded-l-xl p-0 shadow-[0_4px_20px_rgba(0,0,0,0.1)] border-orange-200 dark:border-orange-800 bg-white/95 dark:bg-zinc-950 text-orange-600 hover:bg-orange-50 transition-all hover:scale-110 flex items-center justify-center border-r-0 ${showRightSidebar ? '' : 'rounded-xl border-r w-10 h-10 -right-2 absolute translate-x-1/2'}`}
-                            >
-                                {showRightSidebar ? <ChevronRight size={20} className="stroke-[3]" /> : <ChevronLeft size={20} className="stroke-[3]" />}
-                            </Button>
-                        </div>
+                    {/* Main Items Workspace & Right Sidebar (Sales-Style Flex Split) */}
+                    <div className="flex-1 flex flex-col lg:flex-row gap-4 min-h-0 mb-0 min-w-0 items-stretch relative">
 
-                        {/* Table area */}
-                        <div className={`col-span-1 ${showRightSidebar ? '2xl:col-span-9' : '2xl:col-span-12'} pb-24 md:pb-32 2xl:pb-4 transition-all duration-300 flex flex-col`}>
-                            <Card className="p-0 overflow-hidden gap-0 border-0 md:border shadow-none md:shadow-sm bg-transparent md:bg-card flex-1 flex flex-col md:min-h-[calc(100vh-230px)]">
-                                <div className="overflow-visible md:overflow-x-auto flex-1 flex flex-col">
-                                    <div className="w-full md:min-w-[1200px] flex-1 flex flex-col">
+                        {/* Left Area: Items Table */}
+                        <div className="flex-1 flex flex-col min-w-0 h-full">
+                            <Card className="p-0 overflow-hidden gap-0 border-0 md:border shadow-none md:shadow-sm bg-transparent md:bg-card min-w-0 flex-1 flex flex-col justify-between h-full">
+                                <div className="overflow-visible md:overflow-x-auto flex-1 min-h-0 flex flex-col">
+                                    <div className="w-full md:min-w-[960px] flex-1 min-h-0 flex flex-col">
                                         {/* Table Header (sticky) - Desktop Only */}
                                         <div className="hidden md:grid grid-cols-12 bg-secondary/50 backdrop-blur-sm p-2 text-xs font-semibold border-b sticky top-0 z-10">
                                             <div className="col-span-3">
@@ -1225,7 +1229,7 @@ export default function Purchase({
                                         </div>
 
                                         {/* Rows (scrollable) */}
-                                        <div className="max-h-none md:min-h-[calc(100vh-290px)] md:max-h-[calc(100vh-290px)] overflow-visible md:overflow-auto space-y-3 md:space-y-0 text-sm flex-1">
+                                        <div className="flex-1 min-h-0 overflow-visible md:overflow-y-auto space-y-3 md:space-y-0 text-sm">
                                             {rowsWithComputed.map((row, rowIndex) => (
                                                 <React.Fragment key={row.id}>
                                                     {(() => {
@@ -1380,7 +1384,10 @@ export default function Purchase({
                                                                 {/* Desktop Row View (Hidden on mobile) */}
                                                                 <div
                                                                     ref={setRowRef(row.id)}
-                                                                    onClick={() => selectRow(row)}
+                                                                    onClick={() => {
+                                                                        selectRow(row);
+                                                                        if (row.item_id) setDockDismissed(false);
+                                                                    }}
                                                                     className={`hidden md:grid grid-cols-12 gap-1 p-2 border-b items-center text-sm transition-colors ${
                                                                         selectedRowId === row.id
                                                                             ? "bg-orange-50/80 dark:bg-orange-950/25 border-orange-200 dark:border-orange-900/60 shadow-[inset_4px_0_0_0_#f97316]"
@@ -1568,6 +1575,18 @@ export default function Purchase({
                                             ))}
                                         </div>
 
+                                        {/* Bottom Slide-Up Purchase Item Intelligence Dock */}
+                                        <PurchaseItemIntelligenceDock
+                                            item={activeDockItem as any}
+                                            open={!dockDismissed && activeDockItem !== null}
+                                            onApplyRate={(rate) => {
+                                                if (activeDockRow) {
+                                                    updateRow(activeDockRow.id, { rate });
+                                                }
+                                            }}
+                                            onClose={() => setDockDismissed(true)}
+                                        />
+
                                         {/* Footer summary for table (quick totals) - Realigned as per Pro layout */}
                                         <div className="flex items-center justify-between bg-zinc-50 dark:bg-zinc-900/30 p-2 border-t border-zinc-200 dark:border-zinc-800">
                                             {/* Action Buttons: Moved from Header to Bottom Left */}
@@ -1635,156 +1654,139 @@ export default function Purchase({
                             </Card>
                         </div>
 
-                        {/* Right summary panel - Visible ONLY on Large Desktop (2xl+) */}
-                        {showRightSidebar && (
-                            <div className="hidden 2xl:block 2xl:col-span-3 animate-in fade-in slide-in-from-right-4 duration-300">
-                                <Card className="p-0  shadow-2xl shadow-orange-500/5 sticky top-[120px] overflow-hidden  backdrop-blur-sm">
-                                    <div className="p-3 border-b">
-                                        <h3 className="text-xs font-black uppercase tracking-widest flex items-center justify-between">
-                                            <span>Invoice Summary</span>
-                                            <Receipt size={14} className="opacity-70" />
-                                        </h3>
+                        {/* Right Sidebar: Quick Summary & Financials (Sales-Style) */}
+                        <div className={cn(
+                            "hidden lg:flex transition-all duration-500 ease-in-out relative flex-col min-w-0",
+                            showRightSidebar ? "w-full lg:w-72 xl:w-80 opacity-100" : "w-0 lg:w-0 opacity-0 pointer-events-none"
+                        )}>
+                            {/* Floating Collapse Toggle Button on Left Edge */}
+                            <div className="hidden lg:flex absolute top-1/2 -left-4 -translate-y-1/2 z-50 group">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowRightSidebar(!showRightSidebar)}
+                                    className="w-8 h-12 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg flex items-center justify-center shadow-lg group-hover:bg-orange-50 dark:group-hover:bg-zinc-800 transition-all text-orange-500 cursor-pointer"
+                                >
+                                    {showRightSidebar ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+                                </button>
+                            </div>
+
+                            <Card className="bg-white dark:bg-zinc-950 flex flex-col border border-zinc-200 dark:border-zinc-800 shadow-xl shadow-zinc-200/20 dark:shadow-none h-full min-h-0 overflow-hidden p-0 gap-0">
+                                <div className="overflow-y-auto flex-1 min-h-0 custom-scrollbar p-4 flex flex-col gap-3.5">
+                                    {/* Header Section */}
+                                    <div className="flex flex-col gap-1 pb-2.5 border-b border-zinc-100 dark:border-zinc-800">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Net Payable</span>
+                                            <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 text-[9px] font-black uppercase tracking-widest">
+                                                READY
+                                            </span>
+                                        </div>
+                                        <div className="text-2xl font-black tracking-tighter text-zinc-800 dark:text-zinc-100 italic">
+                                            <span className="text-sm font-normal mr-1 tracking-normal">Rs</span>
+                                            {formatAmount(totals.netPayable)}
+                                        </div>
                                     </div>
 
-                                    <div className="p-4 space-y-5">
-                                        {/* Financials List */}
-                                        <div className="space-y-2.5">
-                                            <div className="flex items-center justify-between text-[11px] font-bold">
-                                                <span className="text-zinc-500">Gross Total</span>
-                                                <span className="text-zinc-900 dark:text-zinc-200">Rs {totals.gross.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</span>
+                                    {/* Courier Service */}
+                                    <div className="space-y-1">
+                                        <label className="text-[10px] font-black uppercase tracking-wider text-zinc-500 block">Courier Service</label>
+                                        <Input
+                                            placeholder="0.00"
+                                            value={courier || ""}
+                                            onChange={(e) => setCourier(toNumber(e.target.value))}
+                                            className="h-9 text-sm font-black bg-zinc-50 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 focus:border-orange-500 transition-all font-mono"
+                                        />
+                                    </div>
+
+                                    {/* Advance / Previous Balance */}
+                                    {advanceAvailable < 0 ? (
+                                        <div className="space-y-2 bg-emerald-500/5 p-3 rounded-lg border border-emerald-500/15">
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 tracking-widest flex items-center gap-1.5">
+                                                    <TrendingDown size={12} /> Available Advance
+                                                </span>
+                                                <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 font-mono">
+                                                    Rs {formatAmount(applicableAdvance > 0 ? applicableAdvance : Math.abs(advanceAvailable))}
+                                                </span>
                                             </div>
-                                            <div className="flex items-center justify-between text-[11px] font-bold">
-                                                <span className="text-red-500">Disc Amount</span>
-                                                <span className="text-red-600 dark:text-red-400">-Rs {totals.discTotal.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</span>
-                                            </div>
-                                            <div className="flex flex-col gap-1.5 pt-1">
-                                                <div className="flex items-center justify-between text-[11px] font-bold text-blue-600 dark:text-blue-400">
-                                                    <span>Courier Charges</span>
+                                            <div className="flex items-center justify-between">
+                                                <div className="flex items-center gap-2">
+                                                    <Checkbox
+                                                        id="use-advance"
+                                                        checked={useAdvance}
+                                                        onCheckedChange={(v) => setUseAdvance(!!v)}
+                                                        className="w-4 h-4 border-emerald-500/50 data-[state=checked]:bg-emerald-600"
+                                                    />
+                                                    <label htmlFor="use-advance" className="text-[10px] font-bold text-zinc-600 dark:text-zinc-400 cursor-pointer">
+                                                        Apply to this bill
+                                                    </label>
                                                 </div>
-                                                <Input
-                                                    className="h-8 bg-zinc-50 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 font-bold focus:border-blue-300"
-                                                    placeholder="0.00"
-                                                    value={courier}
-                                                    onChange={(e) => setCourier(toNumber(e.target.value))}
-                                                />
+                                                <span className="text-xs font-black text-emerald-600 font-mono">
+                                                    -Rs {formatAmount(totals.appliedAdvance)}
+                                                </span>
                                             </div>
-                                            <div className="flex flex-col gap-1.5 pt-1">
-                                                <div className="flex items-center justify-between text-[11px] font-bold text-red-600 dark:text-red-400">
-                                                    <span>Extra Discount</span>
-                                                </div>
-                                                <Input
-                                                    className="h-8 bg-zinc-50 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 font-bold focus:border-red-300"
-                                                    placeholder="0.00"
-                                                    value={extraDiscount}
-                                                    onChange={(e) => setExtraDiscount(toNumber(e.target.value))}
-                                                />
+                                            <div className="flex items-center justify-between pt-1 border-t border-emerald-500/10 text-[10px]">
+                                                <span className="font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Remaining Advance</span>
+                                                <span className="font-black text-emerald-600 dark:text-emerald-400 font-mono">
+                                                    Rs {formatAmount(totals.remainingAdvance)}
+                                                </span>
                                             </div>
-                                            {totals.previousBalance > 0 && (
-                                                <div className="flex items-center justify-between text-[11px] font-bold pt-1">
-                                                    <span className="text-zinc-500">Previous Balance</span>
-                                                    <span className="text-zinc-900 dark:text-zinc-200">Rs {totals.previousBalance.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</span>
-                                                </div>
+                                        </div>
+                                    ) : (
+                                        <div className="flex justify-between items-center bg-zinc-50 dark:bg-zinc-900/50 px-2.5 py-2 rounded-lg border border-zinc-100 dark:border-zinc-800">
+                                            <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Previous Balance</span>
+                                            <span className={`text-sm font-black font-mono ${totals.previousBalance > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                                                Rs {formatAmount(totals.previousBalance)}
+                                            </span>
+                                        </div>
+                                    )}
+
+                                    {/* Gross / Disc quick lines */}
+                                    <div className="space-y-1 pt-1 border-t border-zinc-100 dark:border-zinc-800 text-[11px] font-bold">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-zinc-400 uppercase text-[9px] font-black tracking-wider">Gross Total</span>
+                                            <span className="font-mono text-zinc-700 dark:text-zinc-300">Rs {formatAmount(totals.gross)}</span>
+                                        </div>
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-rose-500 uppercase text-[9px] font-black tracking-wider">Disc Amount</span>
+                                            <span className="font-mono text-rose-600">-Rs {formatAmount(totals.discTotal)}</span>
+                                        </div>
+                                    </div>
+
+                                    {/* Extra Discount */}
+                                    <div className="space-y-1">
+                                        <label className="text-[10px] font-black uppercase tracking-wider text-zinc-500 block">Extra Discount</label>
+                                        <Input
+                                            type="number"
+                                            value={extraDiscount || ""}
+                                            onChange={(e) => setExtraDiscount(toNumber(e.target.value))}
+                                            className="h-9 font-black font-mono text-rose-600 bg-rose-50/40 border-rose-200/70 focus:border-rose-400 dark:bg-rose-950/10 dark:border-rose-900/30"
+                                            placeholder="0.00"
+                                        />
+                                    </div>
+
+                                    {/* Final Net Settlement */}
+                                    <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                                        <div className="flex items-center justify-between mb-0.5">
+                                            <span className="text-[10px] font-black uppercase tracking-wider text-zinc-500">Final Net Settlement</span>
+                                            {totals.netSettlement === 0 && totals.appliedAdvance > 0 && (
+                                                <span className="bg-emerald-500/15 text-emerald-600 px-1.5 py-0.5 rounded text-[8px] font-black uppercase">AUTO-SETTLED</span>
                                             )}
                                         </div>
-
-                                        <div className="h-px bg-zinc-200 dark:bg-zinc-800 border-dashed border-t border-zinc-300 dark:border-zinc-700" />
-
-                                        {/* Advance Information */}
-                                        {advanceAvailable < 0 && (
-                                            <div className="space-y-2.5 bg-emerald-500/5 p-3 rounded-lg border border-emerald-500/10 animate-in fade-in zoom-in-95 duration-300">
-                                                <div className="flex items-center justify-between">
-                                                    <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 tracking-widest flex items-center gap-2">
-                                                        <TrendingDown size={12} /> Available Advance
-                                                    </span>
-                                                    <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 font-mono">
-                                                        Rs {(applicableAdvance > 0 ? applicableAdvance : Math.abs(advanceAvailable)).toLocaleString()}
-                                                    </span>
-                                                </div>
-                                                <div className="flex items-center justify-between">
-                                                    <div className="flex items-center gap-2">
-                                                        <Checkbox 
-                                                            id="use-advance" 
-                                                            checked={useAdvance} 
-                                                            onCheckedChange={(v) => setUseAdvance(!!v)}
-                                                            className="w-4 h-4 border-emerald-500/50 data-[state=checked]:bg-emerald-600"
-                                                        />
-                                                        <label htmlFor="use-advance" className="text-[10px] font-bold text-zinc-600 dark:text-zinc-400 cursor-pointer">
-                                                            Apply to this bill
-                                                        </label>
-                                                    </div>
-                                                    <span className="text-xs font-black text-emerald-600 font-mono">
-                                                        -Rs {totals.appliedAdvance.toLocaleString()}
-                                                    </span>
-                                                </div>
-                                                <div className="flex items-center justify-between pt-1 border-t border-emerald-500/10 text-[10px]">
-                                                    <span className="font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Remaining Advance</span>
-                                                    <span className="font-black text-emerald-600 dark:text-emerald-400 font-mono">
-                                                        Rs {totals.remainingAdvance.toLocaleString()}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        )}
-
-                                        <div className="h-px bg-zinc-200 dark:bg-zinc-800 border-dashed border-t border-zinc-300 dark:border-zinc-700" />
-
-                                        {/* Net Total - Big & Bold */}
                                         <div className={cn(
-                                            "flex flex-col p-3 rounded-sm shadow-lg transition-all duration-500",
-                                            totals.netSettlement === 0 && totals.appliedAdvance > 0 
-                                                ? "bg-emerald-600 dark:bg-emerald-700 shadow-emerald-500/20" 
-                                                : "bg-orange-600 dark:bg-orange-700 shadow-orange-500/20"
+                                            "text-3xl font-black tracking-tight italic",
+                                            totals.netSettlement === 0 && totals.appliedAdvance > 0
+                                                ? "text-emerald-600 dark:text-emerald-400"
+                                                : "text-orange-600 dark:text-orange-500"
                                         )}>
-                                            <span className="text-[9px] font-black uppercase tracking-widest leading-none mb-1 opacity-80 decoration-white/30 decoration-1 flex items-center justify-between">
-                                                <span>Net Settlement</span>
-                                                {totals.netSettlement === 0 && totals.appliedAdvance > 0 && (
-                                                    <span className="bg-white/20 px-2 py-0.5 rounded-full text-[8px] animate-pulse">AUTO-SETTLED</span>
-                                                )}
-                                            </span>
-                                            <div className="text-3xl font-black leading-none drop-shadow-md text-white">
-                                                <span className="text-xs font-bold mr-1 italic">Rs</span>
-                                                {totals.netSettlement.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-                                            </div>
+                                            {formatAmount(totals.netSettlement)}
                                         </div>
+                                    </div>
 
-                                        {/* Selects */}
-                                        <div className="space-y-3 pt-2">
-                                            <div className="space-y-1">
-                                                <label className="text-[9px] font-black uppercase text-zinc-400">Firm</label>
-                                                <Select value={selectedFirmId} onValueChange={setSelectedFirmId}>
-                                                    <SelectTrigger className="w-full h-8 bg-zinc-50 dark:bg-zinc-900/50 border-zinc-200 dark:border-zinc-800 text-[10px] font-bold overflow-hidden">
-                                                        <SelectValue placeholder="Select Firm" />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {firms?.map((f) => (
-                                                            <SelectItem key={f.id} value={f.id.toString()} className="text-xs font-bold">
-                                                                {f.name}
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
-                                            </div>
-
-                                            <div className="space-y-1">
-                                                <label className="text-[9px] font-black uppercase text-zinc-400">Message Line</label>
-                                                <Select value={selectedMessageId} onValueChange={setSelectedMessageId}>
-                                                    <SelectTrigger className="w-full h-8 bg-zinc-50 dark:bg-zinc-900/50 border-zinc-200 dark:border-zinc-800 text-[10px] font-bold">
-                                                        <SelectValue placeholder="No Message" />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectItem value="0" className="text-xs font-bold">No Message Line</SelectItem>
-                                                        {messageLines?.map((msg) => (
-                                                            <SelectItem key={msg.id} value={msg.id.toString()} className="text-xs font-bold">
-                                                                {msg.messageline}
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
-                                            </div>
-                                        </div>
-
-                                        {/* Pay Now Toggle */}
-                                        <div className="pt-2 flex flex-col gap-2">
-                                            <div className="flex items-center justify-between p-3 rounded-sm bg-orange-500/5 border border-orange-500/10 transition-all hover:bg-orange-500/10 group cursor-pointer" onClick={() => {
+                                    {/* Pay From Here Toggle */}
+                                    <div className="flex flex-col gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-800">
+                                        <div
+                                            className="flex items-center justify-between p-2.5 bg-zinc-50 dark:bg-zinc-900/50 rounded-xl border border-zinc-200/80 dark:border-zinc-800 hover:border-orange-300 transition-colors cursor-pointer"
+                                            onClick={() => {
                                                 const next = !isPayNow;
                                                 setIsPayNow(next);
                                                 if (next) {
@@ -1793,73 +1795,86 @@ export default function Purchase({
                                                     }
                                                     setShowPaymentDialog(true);
                                                 }
-                                            }}>
-                                                <div className="flex items-center gap-3">
-                                                    <div className={cn(
-                                                        "w-10 h-10 rounded-sm flex items-center justify-center transition-all duration-300",
-                                                        isPayNow ? "bg-orange-500 shadow-lg shadow-orange-500/30 text-white" : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500"
-                                                    )}>
-                                                        <Wallet size={18} />
-                                                    </div>
-                                                    <div className="flex flex-col">
-                                                        <span className="text-[10px] font-black uppercase tracking-widest text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
-                                                            <span>Pay From Here</span>
-                                                            <kbd className="px-1 py-0.2 text-[8px] font-mono bg-zinc-200/60 dark:bg-zinc-700/60 rounded">F4</kbd>
-                                                        </span>
-                                                        <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-tighter italic">Optional Settlement</span>
-                                                    </div>
+                                            }}
+                                        >
+                                            <div className="flex items-center gap-2.5">
+                                                <div className={`h-4 w-4 rounded-full border-2 flex items-center justify-center transition-all ${isPayNow ? 'border-orange-500 bg-orange-500 text-white' : 'border-zinc-300'}`}>
+                                                    {isPayNow && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
                                                 </div>
-                                                <Checkbox 
-                                                    checked={isPayNow}
-                                                    onCheckedChange={(checked) => {
-                                                        const next = !!checked;
-                                                        setIsPayNow(next);
-                                                        if (next) {
-                                                            if (paymentSplits.length === 0) {
-                                                                addPaymentSplit();
-                                                            }
-                                                            setShowPaymentDialog(true);
-                                                        }
-                                                    }}
-                                                    className="w-5 h-5 rounded-md border-zinc-300 dark:border-zinc-700 data-[state=checked]:bg-orange-600 data-[state=checked]:border-orange-600 shadow-none border-none bg-zinc-200 dark:bg-zinc-800"
-                                                />
+                                                <span className="text-[11px] font-black uppercase text-zinc-600 dark:text-zinc-300 flex items-center gap-1.5">
+                                                    <span>Pay From Here</span>
+                                                    <kbd className="px-1 py-0.2 text-[8px] font-mono bg-zinc-200/60 dark:bg-zinc-700/60 rounded">F4</kbd>
+                                                </span>
                                             </div>
-                                            {isPayNow && (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => setShowPaymentDialog(true)}
-                                                    className="h-8 w-full text-[9px] font-black uppercase tracking-widest text-orange-600 hover:text-orange-700 bg-orange-50/50 border-orange-200 dark:bg-orange-500/10 dark:border-orange-500/20 flex items-center justify-center gap-1.5"
-                                                >
-                                                    <span>Edit Payment Details</span>
-                                                    <kbd className="px-1 py-0.2 text-[8px] font-mono bg-zinc-200/60 dark:bg-zinc-800 rounded">F4</kbd>
-                                                </Button>
-                                            )}
+                                            <Wallet className={`w-4 h-4 transition-colors ${isPayNow ? 'text-orange-500' : 'text-zinc-400'}`} />
                                         </div>
 
-                                        {/* Action */}
-                                        <div className="pt-2">
+                                        {isPayNow && (
                                             <Button
-                                                onClick={handleSave}
-                                                disabled={isSubmitting}
-                                                className="w-full h-11 bg-orange-600 hover:bg-orange-700 text-white font-black uppercase tracking-[0.2em] shadow-lg shadow-orange-500/20 active:scale-95 transition-all rounded-sm gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => setShowPaymentDialog(true)}
+                                                className="h-8 w-full text-[10px] font-black uppercase tracking-wider text-orange-600 hover:text-orange-700 bg-orange-50/50 border-orange-200 dark:bg-orange-500/10 dark:border-orange-500/20"
                                             >
-                                                {isSubmitting ? (
-                                                    <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
-                                                ) : (
-                                                    <Save size={18} className="stroke-[2.5]" />
-                                                )}
-                                                Confirm & Save
+                                                Edit Payment Details
                                             </Button>
-                                        </div>
+                                        )}
                                     </div>
-                                </Card>
-                            </div>
-                        )}
+
+                                    {/* Firm & Message Line */}
+                                    <div className="space-y-2 pt-1">
+                                        <Select value={selectedFirmId} onValueChange={setSelectedFirmId}>
+                                            <SelectTrigger className="w-full h-8.5 bg-zinc-50 dark:bg-zinc-900/50 border-zinc-200 dark:border-zinc-800 text-xs font-bold">
+                                                <SelectValue placeholder="Select Firm" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {firms?.map((f) => (
+                                                    <SelectItem key={f.id} value={f.id.toString()} className="text-xs font-bold">
+                                                        {f.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+
+                                        <Select value={selectedMessageId} onValueChange={setSelectedMessageId}>
+                                            <SelectTrigger className="w-full h-8.5 bg-zinc-50 dark:bg-zinc-900/50 border-zinc-200 dark:border-zinc-800 text-xs font-bold">
+                                                <SelectValue placeholder="No Message Line" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="0" className="text-xs font-bold">No Message Line</SelectItem>
+                                                {messageLines?.map((msg) => (
+                                                    <SelectItem key={msg.id} value={msg.id.toString()} className="text-xs font-bold">
+                                                        {msg.messageline}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </div>
+
+                                {/* Pinned Bottom Action Button */}
+                                <div className="p-3 border-t border-zinc-100 dark:border-zinc-800 bg-white dark:bg-zinc-950 shrink-0">
+                                    <Button
+                                        onClick={handleSave}
+                                        disabled={isSubmitting}
+                                        className="w-full h-11 bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-black uppercase tracking-widest text-xs shadow-lg shadow-orange-500/20 active:scale-[0.98] transition-all rounded-xl gap-2 disabled:opacity-50"
+                                    >
+                                        {isSubmitting ? (
+                                            <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                        ) : (
+                                            <Save size={16} className="stroke-[2.5]" />
+                                        )}
+                                        <span>{isSubmitting ? "Saving..." : "Confirm & Save"}</span>
+                                        <kbd className="px-1 py-0.2 text-[8px] font-mono bg-white/20 rounded border border-white/30">F9</kbd>
+                                    </Button>
+                                </div>
+                            </Card>
+                        </div>
                     </div>
 
-                    {/* Laptop Sticky Footer (Visible on md and lg, hidden on mobile and 2xl desktop) */}
-                    <div className="hidden md:flex 2xl:hidden sticky bottom-0 -mx-6 bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-md border-t border-border p-3 px-8 z-40 items-center justify-between shadow-[0_-10px_40px_rgba(0,0,0,0.1)] transition-all duration-300">
+                    {/* Collapsed-Sidebar Sticky Footer Bar (Visible when Right Sidebar is hidden on desktop/tablet) */}
+                    {!showRightSidebar && (
+                    <div className="hidden md:flex fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-md border-t border-border p-2.5 px-6 z-40 items-center justify-between shadow-[0_-10px_40px_rgba(0,0,0,0.1)] transition-all duration-300">
                         <div className="flex gap-6 items-center flex-wrap">
                             {/* 1. Previous Balance / Advance */}
                             <div className="flex flex-col">
@@ -1973,8 +1988,19 @@ export default function Purchase({
                                     </>
                                 )}
                             </Button>
+
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setShowRightSidebar(true)}
+                                className="h-9 w-9 p-0 text-orange-500 hover:bg-orange-50 dark:hover:bg-zinc-800 rounded-lg shrink-0"
+                                title="Expand Full Right Panel"
+                            >
+                                <ChevronLeft size={18} />
+                            </Button>
                         </div>
                     </div>
+                    )}
 
                     {/* Mobile Sticky Footer */}
                     <div className={`md:hidden fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-t border-gray-200/60 dark:border-gray-700/60 p-4 z-50 shadow-[0_-8px_30px_rgb(0,0,0,0.12)] transition-transform duration-300 ${showStickyFooter ? 'translate-y-0' : 'translate-y-full'}`}>

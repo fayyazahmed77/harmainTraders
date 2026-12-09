@@ -111,38 +111,38 @@ class SalesReportExport implements FromView, ShouldAutoSize, WithStyles, WithCol
         switch ($this->type) {
             case 'details_wise':
                 return [
-                    'F' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-                    'H' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-                    'I' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
+                    'F' => '#,##0',
+                    'H' => '#,##0',
+                    'I' => '#,##0',
                 ];
             case 'detail':
                 return [
-                    'H' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-                    'J' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
+                    'H' => '#,##0',
+                    'J' => '#,##0',
                 ];
             case 'company':
                 return [
-                    'C' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-                    'D' => '0.00',
+                    'C' => '#,##0',
+                    'D' => '0.##',
                 ];
             case 'recovery':
                 return [
-                    'E' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-                    'F' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-                    'G' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-                    'H' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-                    'I' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
+                    'E' => '#,##0',
+                    'F' => '#,##0',
+                    'G' => '#,##0',
+                    'H' => '#,##0',
+                    'I' => '#,##0',
                 ];
             case 'salesman':
                 return [
-                    'C' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-                    'E' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-                    'F' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
+                    'C' => '#,##0',
+                    'E' => '#,##0',
+                    'F' => '#,##0',
                 ];
             default:
                 return [
-                    'C' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-                    'D' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
+                    'C' => '#,##0',
+                    'D' => '#,##0',
                 ];
         }
     }

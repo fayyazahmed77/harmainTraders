@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { formatPercent } from '@/lib/format-utils';
 import { 
     Select, 
     SelectContent, 
@@ -207,7 +208,7 @@ export function ProfitReportView({ data, type, criteria, onExport }: ProfitRepor
         { label: 'Total Revenue', value: totals.revenue, icon: DollarSign, color: 'text-blue-500 dark:text-blue-400', bg: 'bg-blue-500/10' },
         { label: 'Total COGS', value: totals.cogs, icon: Database, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500/10' },
         { label: 'Gross Profit', value: totals.profit, icon: totals.profit >= 0 ? TrendingUp : TrendingDown, color: totals.profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400', bg: totals.profit >= 0 ? 'bg-emerald-500/10' : 'bg-rose-500/10' },
-        { label: 'Avg Margin', value: `${totalMargin.toFixed(2)}%`, icon: Percent, color: totalMargin >= 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-rose-600 dark:text-rose-400', bg: 'bg-indigo-500/10' },
+        { label: 'Avg Margin', value: formatPercent(totalMargin), icon: Percent, color: totalMargin >= 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-rose-600 dark:text-rose-400', bg: 'bg-indigo-500/10' },
     ];
 
     return (

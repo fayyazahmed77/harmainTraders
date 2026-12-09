@@ -2,6 +2,7 @@ import React from 'react';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { formatAmount } from '@/lib/format-utils';
 
 interface Props {
     data: any[];
@@ -40,7 +41,7 @@ export default function CompanyReport({ data, formatCurrency }: Props) {
                             </span>
                         </TableCell>
                         <TableCell className="py-3 px-4 text-right font-black text-text-muted text-[11px] tabular-nums">
-                            {Number(row.percentage || 0).toFixed(2)}
+                            {formatAmount(row.percentage || 0)}
                         </TableCell>
                     </TableRow>
                 ))}
@@ -54,7 +55,7 @@ export default function CompanyReport({ data, formatCurrency }: Props) {
                         {formatCurrency(totalAmount)}
                     </TableCell>
                     <TableCell className="py-4 px-4 text-right text-[11px] text-text-muted tabular-nums">
-                        100.00
+                        100
                     </TableCell>
                 </TableRow>
             </tfoot>

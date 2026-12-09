@@ -52,7 +52,7 @@
             <td style="text-align: right; border: 1px solid #000; padding: 5px; font-size: 9px;">{{ $fmtPct($totals['disc_base'] > 0 ? ($totals['discount'] / $totals['disc_base']) * 100 : 0) }}</td>
             <td style="text-align: right; border: 1px solid #000; padding: 5px; font-size: 10px;">{{ \App\Support\AmountFormatter::format($totals['amount']) }}</td>
             <td style="text-align: right; border: 1px solid #000; padding: 5px; font-size: 10px;">{{ \App\Support\AmountFormatter::format($totals['recovery']) }}</td>
-            <td style="text-align: right; border: 1px solid #000; padding: 5px; font-size: 9px;">100.00%</td>
+            <td style="text-align: right; border: 1px solid #000; padding: 5px; font-size: 9px;">100%</td>
         </tr>
     </tfoot>
 </table>

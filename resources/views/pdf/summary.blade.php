@@ -155,40 +155,81 @@ if (file_exists($logo_path)) {
     </div>
 
     <div class="container">
-        <table>
-            <thead>
-                <tr>
-                    <th width="5%">S.#</th>
-                    <th width="50%" style="text-align: left;">DESCRIPTION</th>
-                    <th width="15%">Account Typed</th>
-                    <th width="15%">DEBIT</th>
-                    <th width="15%">CREDIT</th>
-                </tr>
-            </thead>
-            <tbody>
-                @php $totalDebit = 0; $totalCredit = 0; @endphp
-                @foreach($data as $index => $row)
-                    @php 
-                        $totalDebit += $row['debit']; 
-                        $totalCredit += $row['credit']; 
-                    @endphp
+        @if(!empty($is_expense_mode))
+            <table>
+                <thead>
                     <tr>
-                        <td class="text-center">{{ $index + 1 }}</td>
-                        <td class="font-bold">{{ strtoupper($row['title']) }}</td>
-                        <td class="text-center">{{ $row['type_name'] }}</td>
-                        <td class="text-right">{{ $row['debit'] > 0 ? \App\Support\AmountFormatter::format($row['debit']) : '' }}</td>
-                        <td class="text-right">{{ $row['credit'] > 0 ? \App\Support\AmountFormatter::format($row['credit']) : '' }}</td>
+                        <th width="6%">S.#</th>
+                        <th width="14%">DATE</th>
+                        <th width="46%" style="text-align: left;">DESCRIPTION</th>
+                        <th width="16%">Account Typed</th>
+                        <th width="18%">AMOUNT</th>
                     </tr>
-                @endforeach
-            </tbody>
-            <tfoot>
-                <tr class="summary-row">
-                    <td colspan="3" class="text-right" style="padding-right: 20px;">TOTAL SUMMARY</td>
-                    <td class="text-right">{{ \App\Support\AmountFormatter::format($totalDebit) }}</td>
-                    <td class="text-right">{{ \App\Support\AmountFormatter::format($totalCredit) }}</td>
-                </tr>
-            </tfoot>
-        </table>
+                </thead>
+                <tbody>
+                    @php $totalAmount = 0; @endphp
+                    @foreach($data as $index => $row)
+                        @php
+                            $rowAmt = $row['amount'] ?? ($row['debit'] - $row['credit']);
+                            $totalAmount += $rowAmt;
+                        @endphp
+                        <tr>
+                            <td class="text-center">{{ $index + 1 }}</td>
+                            <td class="text-center">{{ $row['date'] ?? '' }}</td>
+                            <td class="font-bold">
+                                {{ strtoupper($row['title']) }}
+                                @if(!empty($row['remarks']))
+                                    <div style="font-size: 9px; font-weight: normal; color: #475569;">{{ $row['remarks'] }}</div>
+                                @endif
+                            </td>
+                            <td class="text-center">{{ $row['type_name'] }}</td>
+                            <td class="text-right">{{ \App\Support\AmountFormatter::format($rowAmt) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot>
+                    <tr class="summary-row">
+                        <td colspan="4" class="text-right" style="padding-right: 20px;">TOTAL EXPENSE</td>
+                        <td class="text-right">{{ \App\Support\AmountFormatter::format($totalAmount) }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        @else
+            <table>
+                <thead>
+                    <tr>
+                        <th width="5%">S.#</th>
+                        <th width="50%" style="text-align: left;">DESCRIPTION</th>
+                        <th width="15%">Account Typed</th>
+                        <th width="15%">DEBIT</th>
+                        <th width="15%">CREDIT</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @php $totalDebit = 0; $totalCredit = 0; @endphp
+                    @foreach($data as $index => $row)
+                        @php 
+                            $totalDebit += $row['debit']; 
+                            $totalCredit += $row['credit']; 
+                        @endphp
+                        <tr>
+                            <td class="text-center">{{ $index + 1 }}</td>
+                            <td class="font-bold">{{ strtoupper($row['title']) }}</td>
+                            <td class="text-center">{{ $row['type_name'] }}</td>
+                            <td class="text-right">{{ $row['debit'] > 0 ? \App\Support\AmountFormatter::format($row['debit']) : '' }}</td>
+                            <td class="text-right">{{ $row['credit'] > 0 ? \App\Support\AmountFormatter::format($row['credit']) : '' }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot>
+                    <tr class="summary-row">
+                        <td colspan="3" class="text-right" style="padding-right: 20px;">TOTAL SUMMARY</td>
+                        <td class="text-right">{{ \App\Support\AmountFormatter::format($totalDebit) }}</td>
+                        <td class="text-right">{{ \App\Support\AmountFormatter::format($totalCredit) }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        @endif
     </div>
 
     <div class="footer">

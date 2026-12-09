@@ -113,22 +113,22 @@ class StockReportExport implements FromView, WithColumnWidths, WithStyles, WithC
     {
         if ($this->type === 'detail') {
             return [
-                'D' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-                'E' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-                'F' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-                'G' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-                'H' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-                'I' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
+                'D' => '#,##0',
+                'E' => '#,##0',
+                'F' => '#,##0',
+                'G' => '#,##0',
+                'H' => '#,##0',
+                'I' => '#,##0',
             ];
         }
         $formats = [
-            'C' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-            'E' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-            'F' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
-            'G' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
+            'C' => '#,##0',
+            'E' => '#,##0',
+            'F' => '#,##0',
+            'G' => '#,##0',
         ];
         if (isset($this->params['withAmount']) && $this->params['withAmount']) {
-            $formats['H'] = NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1;
+            $formats['H'] = '#,##0';
         }
         return $formats;
     }

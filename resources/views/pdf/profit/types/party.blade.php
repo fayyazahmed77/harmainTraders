@@ -105,7 +105,7 @@
                         @if($row['revenue'] > 0)
                             {{ \App\Support\AmountFormatter::format(($row['profit'] / $row['revenue']) * 100) }}
                         @else
-                            0.00
+                            0
                         @endif
                     </td>
                 </tr>
@@ -119,7 +119,7 @@
                     @if($totals['revenue'] > 0)
                         {{ \App\Support\AmountFormatter::format(($totals['profit'] / $totals['revenue']) * 100) }}
                     @else
-                        0.00
+                        0
                     @endif
                 </td>
             </tr>

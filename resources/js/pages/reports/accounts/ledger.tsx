@@ -630,7 +630,14 @@ export default function AccountReports({
                                     </motion.div>
                                 ) : (params.reportId.toLowerCase() === 'summary') ? (
                                     <motion.div key="summary" initial={{ opacity: 0, scale: 0.99 }} animate={{ opacity: 1, scale: 1 }}>
-                                        <SummaryReportView data={summaryData} title="TOTAL SUMMARY" />
+                                        <SummaryReportView
+                                            data={summaryData}
+                                            title="TOTAL SUMMARY"
+                                            isExpenseMode={Boolean(
+                                                params.type !== 'ALL' &&
+                                                account_types.find((t: any) => t.id.toString() === params.type)?.name?.toLowerCase().includes('expense')
+                                            )}
+                                        />
                                     </motion.div>
                                 ) : (params.reportId.toLowerCase() === 'trial_balance_2col') ? (
                                     <motion.div key="trial-balance-2" initial={{ opacity: 0, scale: 0.99 }} animate={{ opacity: 1, scale: 1 }}>

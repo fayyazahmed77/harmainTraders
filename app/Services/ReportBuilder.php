@@ -2824,10 +2824,33 @@ class ReportBuilder
     }
 
     /**
+     * Check if Summary Report is filtered to Expense / Indirect Expense account type(s).
+     */
+    public function isExpenseSummarySelection(array $filters = []): bool
+    {
+        $selectedType = $filters['type'] ?? null;
+        if (!$selectedType || $selectedType === 'ALL') {
+            return false;
+        }
+
+        if (in_array((int)$selectedType, [4, 15], true)) {
+            return true;
+        }
+
+        $typeName = strtolower((string) \App\Models\AccountType::where('id', (int)$selectedType)->value('name'));
+        return str_contains($typeName, 'expense');
+    }
+
+    /**
      * Generate a complete Summary (Trial Balance) for all selected accounts
      */
     public function summary($toDate = null, $filters = [])
     {
+        if ($this->isExpenseSummarySelection($filters)) {
+            $fromDate = $filters['from'] ?? null;
+            return $this->expenseSummaryEntries($fromDate, $toDate, $filters);
+        }
+
         $criteria = strtolower($filters['balanceCriteria'] ?? 'all');
         $filterType = in_array($criteria, ['debit', 'credit', 'all']) ? $criteria : 'all';
 
@@ -2838,6 +2861,111 @@ class ReportBuilder
             || ($selectedType && $selectedType !== 'ALL' && in_array((int)$selectedType, [1, 2, 14]));
 
         return $this->aggregateAccountBalances($toDate, $filterType, $filters, !$explicitAssetSelection);
+    }
+
+    /**
+     * Date-wise expense entries for Summary Report when Acc Type = Expense / Indirect Expense.
+     */
+    private function expenseSummaryEntries($fromDate = null, $toDate = null, array $filters = [])
+    {
+        $toDate = $toDate ?? date('Y-m-d');
+
+        $accountQuery = Account::with('accountType');
+        $accId = $filters['account_id'] ?? $filters['accountId'] ?? null;
+        if ($accId && $accId !== 'ALL') {
+            $accountQuery->where('id', $accId);
+        }
+        $this->applyAccountFilters($accountQuery, $filters);
+
+        $accounts = $accountQuery->get()->keyBy('id');
+        if ($accounts->isEmpty()) {
+            return collect([]);
+        }
+
+        $paymentQuery = Payment::whereIn('account_id', $accounts->keys()->toArray())
+            ->where(function ($q) {
+                $q->whereNotIn('cheque_status', ['Canceled', 'Cancelled', 'Returned'])
+                  ->orWhereNull('cheque_status');
+            });
+
+        if ($fromDate) {
+            $paymentQuery->whereBetween('date', [$fromDate, $toDate]);
+        } else {
+            $paymentQuery->where('date', '<=', $toDate);
+        }
+
+        $firmId = $filters['firmId'] ?? $filters['firm_id'] ?? null;
+        if ($firmId && $firmId !== 'ALL') {
+            $paymentQuery->where('firm_id', $firmId);
+        }
+
+        $contraId = $filters['contraId'] ?? $filters['contra_id'] ?? null;
+        if ($contraId && $contraId !== 'ALL') {
+            $paymentQuery->where('payment_account_id', $contraId);
+        }
+
+        $payments = $paymentQuery->orderBy('date', 'asc')->orderBy('id', 'asc')->get();
+
+        $searchTerm = strtolower(trim((string)($filters['remarks'] ?? '')));
+
+        $results = [];
+        foreach ($payments as $p) {
+            $acc = $accounts->get($p->account_id);
+            if (!$acc) {
+                continue;
+            }
+
+            if ($searchTerm !== '') {
+                $haystack = strtolower(
+                    ($acc->title ?? '') . ' ' .
+                    ($acc->code ?? '') . ' ' .
+                    ($p->remarks ?? '') . ' ' .
+                    ($p->voucher_no ?? '')
+                );
+                if (!str_contains($haystack, $searchTerm)) {
+                    continue;
+                }
+            }
+
+            $rawAmount = (float)$p->amount + (float)($p->discount ?? 0);
+            // PAYMENT on Expense is positive expense; RECEIPT is a refund/reversal
+            $signedAmount = strtoupper((string)$p->type) === 'RECEIPT' ? -$rawAmount : $rawAmount;
+            if (abs($signedAmount) < 0.005) {
+                continue;
+            }
+
+            $parsedDate = $p->date ? \Carbon\Carbon::parse($p->date) : null;
+            $typeName = strtoupper($acc->accountType->name ?? 'EXPENSE');
+
+            $results[] = [
+                'id' => $p->id,
+                'account_id' => $acc->id,
+                'date' => $parsedDate ? $parsedDate->format('d M Y') : '',
+                'raw_date' => $parsedDate ? $parsedDate->format('Y-m-d') : '',
+                'code' => $acc->code,
+                'title' => $acc->title,
+                'remarks' => $p->remarks,
+                'voucher_no' => $p->voucher_no,
+                'type_name' => $typeName,
+                'amount' => round($signedAmount, 2),
+                'debit' => $signedAmount >= 0 ? round($signedAmount, 2) : 0,
+                'credit' => $signedAmount < 0 ? round(abs($signedAmount), 2) : 0,
+                'is_expense_entry' => true,
+            ];
+        }
+
+        $collection = collect($results);
+        $sortBy = strtoupper((string)($filters['sortBy'] ?? ''));
+
+        if ($sortBy === 'DATE_DESC') {
+            return $collection->sortByDesc(fn($r) => $r['raw_date'] . '-' . str_pad((string)$r['id'], 10, '0', STR_PAD_LEFT))->values();
+        } elseif ($sortBy === 'AMOUNT_DESC' || $sortBy === 'DEBIT_DESC') {
+            return $collection->sortByDesc('amount')->values();
+        } elseif ($sortBy === 'TITLE') {
+            return $collection->sortBy([['title', 'asc'], ['raw_date', 'asc']])->values();
+        }
+
+        return $collection->sortBy([['raw_date', 'asc'], ['id', 'asc']])->values();
     }
 
     public function trialBalance($toDate = null, $filters = [])
@@ -3666,9 +3794,11 @@ class ReportBuilder
 
             $debits[$dIdx]['remaining'] = round($debits[$dIdx]['remaining'] - $match, 2);
             $debits[$dIdx]['paid'] = round(($debits[$dIdx]['paid'] ?? 0) + $match, 2);
+            $debits[$dIdx]['fifo_deducted'] = round(($debits[$dIdx]['fifo_deducted'] ?? 0) + $match, 2);
 
             $credits[$cIdx]['remaining'] = round($credits[$cIdx]['remaining'] - $match, 2);
             $credits[$cIdx]['paid'] = round(($credits[$cIdx]['paid'] ?? 0) + $match, 2);
+            $credits[$cIdx]['fifo_deducted'] = round(($credits[$cIdx]['fifo_deducted'] ?? 0) + $match, 2);
 
             if ($debits[$dIdx]['remaining'] <= 0.005) {
                 $dIdx++;
@@ -3695,6 +3825,24 @@ class ReportBuilder
         if ($isNetDebit) {
             // Net debit obligation
             $survivingCredits = [];
+
+            // If Step 6 over-deducted unallocated receipts (e.g. receipts that already settled older closed bills),
+            // restore the over-deduction onto the newest debit bills first before creating any UNBILLED row.
+            $totalSurvivingDebits = (float)array_sum(array_column($survivingDebits, 'remaining'));
+            if ($totalSurvivingDebits < $targetBal - 0.005 && !empty($debits)) {
+                $shortfall = round($targetBal - $totalSurvivingDebits, 2);
+                for ($i = count($debits) - 1; $i >= 0 && $shortfall > 0.005; $i--) {
+                    $fifoDeducted = (float)($debits[$i]['fifo_deducted'] ?? 0);
+                    if ($fifoDeducted <= 0.005) continue;
+                    $restore = min($fifoDeducted, $shortfall);
+                    $debits[$i]['remaining'] = round($debits[$i]['remaining'] + $restore, 2);
+                    $debits[$i]['paid'] = round(max(0, ($debits[$i]['paid'] ?? 0) - $restore), 2);
+                    $debits[$i]['fifo_deducted'] = round($fifoDeducted - $restore, 2);
+                    $shortfall = round($shortfall - $restore, 2);
+                }
+                $survivingDebits = array_values(array_filter($debits, fn($d) => $d['remaining'] > 0.005));
+            }
+
             if (!empty($survivingDebits)) {
                 $totalSurvivingDebits = (float)array_sum(array_column($survivingDebits, 'remaining'));
                 
@@ -3780,6 +3928,23 @@ class ReportBuilder
         } elseif ($isNetCredit) {
             // Net credit obligation
             $survivingDebits = [];
+
+            // Restore any Step 6 FIFO over-deduction onto the newest credit bills first before creating any UNBILLED row.
+            $totalSurvivingCredits = (float)array_sum(array_column($survivingCredits, 'remaining'));
+            if ($totalSurvivingCredits < $targetBal - 0.005 && !empty($credits)) {
+                $shortfall = round($targetBal - $totalSurvivingCredits, 2);
+                for ($i = count($credits) - 1; $i >= 0 && $shortfall > 0.005; $i--) {
+                    $fifoDeducted = (float)($credits[$i]['fifo_deducted'] ?? 0);
+                    if ($fifoDeducted <= 0.005) continue;
+                    $restore = min($fifoDeducted, $shortfall);
+                    $credits[$i]['remaining'] = round($credits[$i]['remaining'] + $restore, 2);
+                    $credits[$i]['paid'] = round(max(0, ($credits[$i]['paid'] ?? 0) - $restore), 2);
+                    $credits[$i]['fifo_deducted'] = round($fifoDeducted - $restore, 2);
+                    $shortfall = round($shortfall - $restore, 2);
+                }
+                $survivingCredits = array_values(array_filter($credits, fn($c) => $c['remaining'] > 0.005));
+            }
+
             if (!empty($survivingCredits)) {
                 $totalSurvivingCredits = (float)array_sum(array_column($survivingCredits, 'remaining'));
                 

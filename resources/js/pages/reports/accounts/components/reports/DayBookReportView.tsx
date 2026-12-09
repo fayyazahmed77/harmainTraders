@@ -78,7 +78,7 @@ export const DayBookReportView: React.FC<DayBookReportViewProps> = ({ data, crit
     if (!data) return null;
 
     const formatCurrency = (amount: number, accountingStyle = true) => {
-        if (amount === undefined || amount === null || isNaN(amount)) return '0.00';
+        if (amount === undefined || amount === null || isNaN(amount)) return '0';
         const abs = Math.abs(amount);
         const formatted = new Intl.NumberFormat('en-PK', {
             minimumFractionDigits: 0,

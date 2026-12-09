@@ -1094,6 +1094,44 @@ class PaymentController extends Controller implements HasMiddleware
                 || in_array((int)$account->type, [6, 9, 16, 17, 18]);
             $orientation = $isCreditNormal ? 'cr' : 'dr';
 
+            // Dynamic FIFO Reconciliation for Registry Manifest:
+            // If legacy unallocated payments/receipts exist, the sum of raw bill remaining_amount
+            // exceeds the real Account Balance. Deduct the unallocated excess FIFO (oldest bill first)
+            // so the Registry Manifest displays only the true unpaid bills matching Account Balance.
+            $primaryBillType = $isCreditNormal ? 'App\Models\Purchase' : 'App\Models\Sales';
+            $primaryBilledTotal = 0.0;
+            foreach ($bills as $b) {
+                if ($b['type'] === 'App\Models\Account' || $b['type'] === $primaryBillType) {
+                    $primaryBilledTotal += (float)$b['remaining_amount'];
+                }
+            }
+
+            $effectiveDueBalance = max(0.0, round($netLedgerBalance, 2));
+            $unallocatedExcess = round($primaryBilledTotal - $effectiveDueBalance, 2);
+
+            if ($unallocatedExcess > 0.005) {
+                $adjustedBills = [];
+                foreach ($bills as $b) {
+                    $isPrimaryBill = ($b['type'] === 'App\Models\Account' || $b['type'] === $primaryBillType);
+                    $rem = (float)$b['remaining_amount'];
+                    $lockedAllocated = (float)($b['allocated_amount'] ?? 0);
+
+                    if ($isPrimaryBill && $unallocatedExcess > 0.005) {
+                        // Never deduct below an existing allocation belonging to the payment being edited
+                        $deductible = max(0.0, round($rem - $lockedAllocated, 2));
+                        $deduct = min($deductible, $unallocatedExcess);
+                        $rem = round($rem - $deduct, 2);
+                        $unallocatedExcess = round($unallocatedExcess - $deduct, 2);
+                    }
+
+                    if ($rem > 0.005 || $lockedAllocated > 0.005) {
+                        $b['remaining_amount'] = $rem;
+                        $adjustedBills[] = $b;
+                    }
+                }
+                $bills = $adjustedBills;
+            }
+
             // Calculate Unpaid Billed Balance (Sum of remaining amounts on invoices)
             $totalUnpaidBilled = collect($bills)->sum('remaining_amount');
 

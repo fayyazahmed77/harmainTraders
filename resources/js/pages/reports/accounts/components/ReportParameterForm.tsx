@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { CalendarIcon, Search, Printer, Wallet, LayoutDashboard, ChevronRight, Hash, Users, MapPin, Layers, Filter, Download } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, startOfMonth, endOfMonth } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { AccountSelectionDialog } from './AccountSelectionDialog';
 import { ReportSectionDialog } from './ReportSectionDialog';
@@ -54,6 +54,26 @@ export function ReportParameterForm({ data, setData, bootstrap, onPrint, onExpor
             setData((prev: any) => ({ ...prev, cityId: value, areaId: 'ALL', subareaId: 'ALL' }));
         } else if (field === 'areaId') {
             setData((prev: any) => ({ ...prev, areaId: value, subareaId: 'ALL' }));
+        } else if (field === 'type') {
+            const matchedType = bootstrap.accountTypes?.find((t: any) => t.id.toString() === value);
+            const switchingToExpenseSummary =
+                data.reportId?.toLowerCase() === 'summary' &&
+                value !== 'ALL' &&
+                !!matchedType &&
+                matchedType.name?.toLowerCase().includes('expense');
+
+            setData((prev: any) => {
+                if (switchingToExpenseSummary) {
+                    const base = prev.toDate instanceof Date ? prev.toDate : new Date();
+                    return {
+                        ...prev,
+                        type: value,
+                        fromDate: startOfMonth(base),
+                        toDate: endOfMonth(base),
+                    };
+                }
+                return { ...prev, type: value };
+            });
         } else if (field === 'reportId') {
             setData((prev: any) => ({
                 ...prev,
@@ -86,8 +106,34 @@ export function ReportParameterForm({ data, setData, bootstrap, onPrint, onExpor
         : null;
     const selectedReportData = reports.find(rep => rep.id === data.reportId);
 
-    const isAsOfReport = ['due_bills', 'outstanding_billwise', 'summary'].includes(data.reportId?.toLowerCase());
     const isSummaryReport = data.reportId?.toLowerCase() === 'summary';
+    const selectedAccType = bootstrap.accountTypes?.find(
+        (t: any) => t.id.toString() === data.type
+    );
+    const isExpenseSummary =
+        isSummaryReport &&
+        data.type !== 'ALL' &&
+        !!selectedAccType &&
+        selectedAccType.name?.toLowerCase().includes('expense');
+    const isAsOfReport =
+        ['due_bills', 'outstanding_billwise'].includes(data.reportId?.toLowerCase()) ||
+        (isSummaryReport && !isExpenseSummary);
+
+    const selectedMonthValue = data.fromDate instanceof Date ? format(data.fromDate, 'yyyy-MM') : '';
+
+    const handleMonthChange = (monthStr: string) => {
+        if (!monthStr) return;
+        const [yearStr, mStr] = monthStr.split('-');
+        const y = Number(yearStr);
+        const m = Number(mStr);
+        if (!y || !m) return;
+        const picked = new Date(y, m - 1, 1);
+        setData((prev: any) => ({
+            ...prev,
+            fromDate: startOfMonth(picked),
+            toDate: endOfMonth(picked),
+        }));
+    };
 
     return (
         <div className="space-y-4">
@@ -126,7 +172,19 @@ export function ReportParameterForm({ data, setData, bootstrap, onPrint, onExpor
                                 <span className="text-[9px] font-bold text-indigo-600/70 bg-indigo-50 dark:bg-indigo-950/40 px-1.5 py-0.5 rounded ml-auto">Cutoff</span>
                             </div>
                         ) : (
-                            <div className="flex flex-1 items-center gap-1 px-2">
+                            <div className="flex flex-1 items-center gap-1 px-2 flex-wrap sm:flex-nowrap">
+                                {isExpenseSummary && (
+                                    <div className="flex items-center gap-1 pr-2 mr-1 border-r border-border/60 shrink-0">
+                                        <span className="text-[9px] font-black uppercase tracking-wider text-indigo-600/80">Month:</span>
+                                        <input
+                                            type="month"
+                                            value={selectedMonthValue}
+                                            onChange={(e) => handleMonthChange(e.target.value)}
+                                            className="h-7 px-1.5 text-[11px] font-bold bg-surface-0 border border-border/60 rounded-md text-text-primary focus:outline-none focus:border-indigo-500 cursor-pointer"
+                                            title="Filter Month-wise"
+                                        />
+                                    </div>
+                                )}
                                 <Popover>
                                     <PopoverTrigger asChild>
                                         <Button variant="ghost" className="h-9 px-2 text-xs font-bold text-text-secondary hover:bg-surface-0 shadow-none truncate">
@@ -134,7 +192,7 @@ export function ReportParameterForm({ data, setData, bootstrap, onPrint, onExpor
                                         </Button>
                                     </PopoverTrigger>
                                     <PopoverContent className="w-auto p-0" align="start">
-                                        <Calendar mode="single" selected={data.fromDate} onSelect={(date) => handleChange('fromDate', date)} initialFocus />
+                                        <Calendar mode="single" selected={data.fromDate} onSelect={(date) => date && handleChange('fromDate', date)} initialFocus />
                                     </PopoverContent>
                                 </Popover>
                                 <span className="text-text-muted/30 font-bold">→</span>
@@ -145,7 +203,7 @@ export function ReportParameterForm({ data, setData, bootstrap, onPrint, onExpor
                                         </Button>
                                     </PopoverTrigger>
                                     <PopoverContent className="w-auto p-0" align="start">
-                                        <Calendar mode="single" selected={data.toDate} onSelect={(date) => handleChange('toDate', date)} initialFocus />
+                                        <Calendar mode="single" selected={data.toDate} onSelect={(date) => date && handleChange('toDate', date)} initialFocus />
                                     </PopoverContent>
                                 </Popover>
                             </div>
@@ -302,7 +360,14 @@ export function ReportParameterForm({ data, setData, bootstrap, onPrint, onExpor
                                                 <SelectValue placeholder={isSummaryReport ? "Title (A-Z)" : "INV_DATE"} />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                {isSummaryReport ? (
+                                                {isExpenseSummary ? (
+                                                    <>
+                                                        <SelectItem value="INV_DATE">Date (Old → New)</SelectItem>
+                                                        <SelectItem value="DATE_DESC">Date (New → Old)</SelectItem>
+                                                        <SelectItem value="AMOUNT_DESC">Amount (High → Low)</SelectItem>
+                                                        <SelectItem value="TITLE">Title (A-Z)</SelectItem>
+                                                    </>
+                                                ) : isSummaryReport ? (
                                                     <>
                                                         <SelectItem value="INV_DATE">Title (A-Z)</SelectItem>
                                                         <SelectItem value="DEBIT_DESC">Debit (High → Low)</SelectItem>

@@ -58,7 +58,7 @@ export default function SalesmanReport({ data, formatCurrency }: Props) {
                             {formatCurrency(Number(row.recovery))}
                         </TableCell>
                         <TableCell className="py-4 px-4 text-right font-black text-text-muted/60 text-[10px] tabular-nums italic">
-                            {Number(row.percentage || 0).toFixed(2)}%
+                            {formatPercent(row.percentage || 0)}
                         </TableCell>
                     </TableRow>
                     );
@@ -82,7 +82,7 @@ export default function SalesmanReport({ data, formatCurrency }: Props) {
                         {formatCurrency(totals.recovery)}
                     </TableCell>
                     <TableCell className="py-4 px-4 text-right text-[11px] text-text-muted tabular-nums">
-                        100.00%
+                        100%
                     </TableCell>
                 </TableRow>
             </tfoot>
