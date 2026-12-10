@@ -234,8 +234,8 @@ export function ReportView({
     const formatCurrency = (val: number) => {
         return new Intl.NumberFormat('en-PK', {
             minimumFractionDigits: 0,
-            maximumFractionDigits: 2,
-        }).format(val);
+            maximumFractionDigits: 0,
+        }).format(Math.round(Number(val) || 0));
     };
 
     const totals = data.reduce((acc, row) => ({

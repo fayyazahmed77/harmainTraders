@@ -270,12 +270,20 @@ export default function PurchaseEdit({
         return [];
     });
     const [updatePricesAfterPayment, setUpdatePricesAfterPayment] = useState(false);
+    const [priceUpdateConfirmed, setPriceUpdateConfirmed] = useState(false);
+    const [commitAfterPriceDialog, setCommitAfterPriceDialog] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const isSubmittingRef = React.useRef(false);
 
     const handlePostPriceUpdate = (update: boolean) => {
         setUpdatePricesAfterPayment(update);
+        setPriceUpdateConfirmed(true);
         setShowPriceDialog(false);
+        if (commitAfterPriceDialog) {
+            setCommitAfterPriceDialog(false);
+            submitPurchase(update);
+            return;
+        }
         if (isPayNow) {
             if (paymentSplits.length === 0) addPaymentSplit();
             setShowPaymentDialog(true);
@@ -920,6 +928,8 @@ export default function PurchaseEdit({
                     item_id: r.item_id,
                     qty_carton: toNumber(r.full),
                     qty_pcs: toNumber(r.pcs),
+                    bonus_full: toNumber(r.bonus_full || 0),
+                    bonus_pcs: toNumber(r.bonus_pcs || 0),
                     total_pcs: totalPCS,
                     trade_price: toNumber(r.rate),
                     net_rate: netRate,
@@ -965,8 +975,7 @@ export default function PurchaseEdit({
         });
     };
 
-    const handleSave = async () => {
-        if (isSubmittingRef.current) return;
+    const detectPriceUpdates = (): PriceUpdateInfo[] => {
         const updatesMap = new Map<number, PriceUpdateInfo>();
 
         rowsWithComputed.forEach(r => {
@@ -996,7 +1005,14 @@ export default function PurchaseEdit({
             }
         });
 
-        const updates = Array.from(updatesMap.values());
+        return Array.from(updatesMap.values());
+    };
+
+    const handleSave = async () => {
+        if (isSubmittingRef.current) return;
+        setPriceUpdateConfirmed(false);
+        setCommitAfterPriceDialog(false);
+        const updates = detectPriceUpdates();
 
         if (updates.length > 0) {
             setPriceUpdates(updates);
@@ -2160,6 +2176,15 @@ export default function PurchaseEdit({
                     updateSplitRow={updatePaymentSplit}
                     onCommit={() => {
                         setShowPaymentDialog(false);
+                        if (!priceUpdateConfirmed) {
+                            const updates = detectPriceUpdates();
+                            if (updates.length > 0) {
+                                setPriceUpdates(updates);
+                                setCommitAfterPriceDialog(true);
+                                setShowPriceDialog(true);
+                                return;
+                            }
+                        }
                         submitPurchase(updatePricesAfterPayment);
                     }}
                     invoiceNo={invoiceNo}

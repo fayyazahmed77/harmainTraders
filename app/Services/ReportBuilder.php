@@ -2908,7 +2908,7 @@ class ReportBuilder
 
         $searchTerm = strtolower(trim((string)($filters['remarks'] ?? '')));
 
-        $results = [];
+        $grouped = [];
         foreach ($payments as $p) {
             $acc = $accounts->get($p->account_id);
             if (!$acc) {
@@ -2935,23 +2935,45 @@ class ReportBuilder
             }
 
             $parsedDate = $p->date ? \Carbon\Carbon::parse($p->date) : null;
-            $typeName = strtoupper($acc->accountType->name ?? 'EXPENSE');
+            $rawDate = $parsedDate ? $parsedDate->format('Y-m-d') : '';
+            $accKey = $acc->id;
 
-            $results[] = [
-                'id' => $p->id,
-                'account_id' => $acc->id,
-                'date' => $parsedDate ? $parsedDate->format('d M Y') : '',
-                'raw_date' => $parsedDate ? $parsedDate->format('Y-m-d') : '',
-                'code' => $acc->code,
-                'title' => $acc->title,
-                'remarks' => $p->remarks,
-                'voucher_no' => $p->voucher_no,
-                'type_name' => $typeName,
-                'amount' => round($signedAmount, 2),
-                'debit' => $signedAmount >= 0 ? round($signedAmount, 2) : 0,
-                'credit' => $signedAmount < 0 ? round(abs($signedAmount), 2) : 0,
-                'is_expense_entry' => true,
-            ];
+            if (!isset($grouped[$accKey])) {
+                $grouped[$accKey] = [
+                    'id' => $acc->id,
+                    'account_id' => $acc->id,
+                    'date' => $parsedDate ? $parsedDate->format('d M Y') : '',
+                    'raw_date' => $rawDate,
+                    'code' => $acc->code,
+                    'title' => $acc->title,
+                    'remarks' => null,
+                    'voucher_no' => null,
+                    'type_name' => strtoupper($acc->accountType->name ?? 'EXPENSE'),
+                    'amount' => 0.0,
+                    'debit' => 0.0,
+                    'credit' => 0.0,
+                    'is_expense_entry' => true,
+                ];
+            }
+
+            $grouped[$accKey]['amount'] += $signedAmount;
+            // Track the latest transaction date within the selected period
+            if ($rawDate !== '' && ($grouped[$accKey]['raw_date'] === '' || $rawDate > $grouped[$accKey]['raw_date'])) {
+                $grouped[$accKey]['raw_date'] = $rawDate;
+                $grouped[$accKey]['date'] = $parsedDate ? $parsedDate->format('d M Y') : '';
+            }
+        }
+
+        $results = [];
+        foreach ($grouped as $row) {
+            $totalAmt = round($row['amount'], 2);
+            if (abs($totalAmt) < 0.005) {
+                continue;
+            }
+            $row['amount'] = $totalAmt;
+            $row['debit'] = $totalAmt >= 0 ? $totalAmt : 0;
+            $row['credit'] = $totalAmt < 0 ? abs($totalAmt) : 0;
+            $results[] = $row;
         }
 
         $collection = collect($results);
@@ -2959,13 +2981,13 @@ class ReportBuilder
 
         if ($sortBy === 'DATE_DESC') {
             return $collection->sortByDesc(fn($r) => $r['raw_date'] . '-' . str_pad((string)$r['id'], 10, '0', STR_PAD_LEFT))->values();
+        } elseif ($sortBy === 'DATE_ASC') {
+            return $collection->sortBy([['raw_date', 'asc'], ['id', 'asc']])->values();
         } elseif ($sortBy === 'AMOUNT_DESC' || $sortBy === 'DEBIT_DESC') {
             return $collection->sortByDesc('amount')->values();
-        } elseif ($sortBy === 'TITLE') {
-            return $collection->sortBy([['title', 'asc'], ['raw_date', 'asc']])->values();
         }
 
-        return $collection->sortBy([['raw_date', 'asc'], ['id', 'asc']])->values();
+        return $collection->sortBy(fn($r) => strtolower((string)$r['title']))->values();
     }
 
     public function trialBalance($toDate = null, $filters = [])
@@ -3862,29 +3884,63 @@ class ReportBuilder
                     // Filter out fully cleared bills
                     $survivingDebits = array_values(array_filter($survivingDebits, fn($d) => $d['remaining'] > 0.005));
                 } elseif ($totalSurvivingDebits < $targetBal - 0.005) {
-                    // Ledger balance is higher than the known open bills (e.g. unbilled opening balance or adjustment)
-                    $diff = round($targetBal - $totalSurvivingDebits, 2);
+                    // Only display a real Opening Balance row; never invent a fake UNBILLED (DR) row.
                     $hasUnpaidOB = ($effectiveOB > 0.005 && $obType === 'DR');
+                    if ($hasUnpaidOB) {
+                        $diff = round($targetBal - $totalSurvivingDebits, 2);
+                        $obDate = $account->opening_date
+                            ? \Carbon\Carbon::parse($account->opening_date)->format('Y-m-d')
+                            : $toDate;
+                        $obDueDate = \Carbon\Carbon::parse($obDate)->addDays($agingDays);
+                        $obDays = (int)$obDueDate->diffInDays(\Carbon\Carbon::parse($toDate), false);
+
+                        $survivingDebits[] = [
+                            'date' => $obDate,
+                            'voucher_no' => 'OPENING-BAL (DR)',
+                            'type' => 'OPENING',
+                            'bill_type' => 'receivable',
+                            'party_name' => $account->title ?? 'Unknown',
+                            'party_id' => $account->id,
+                            'customer_id' => $account->id,
+                            'supplier_id' => $account->id,
+                            'bill_amt' => $diff,
+                            'original_amt' => $diff,
+                            'paid' => 0.0,
+                            'remaining' => $diff,
+                            'due_date' => $obDueDate->format('Y-m-d'),
+                            'days' => $obDays,
+                            'credit_days' => $agingDays,
+                            'credit_limit' => (float)($account->credit_limit ?? 0),
+                            'is_opening_balance' => true,
+                            'ob_type' => 'DR',
+                            'is_supplier' => ($partyType === 'payable'),
+                        ];
+                    }
+                }
+            } else {
+                // Only display a real Opening Balance or Supplier Advance row; never invent a fake UNBILLED (DR) row.
+                $hasUnpaidOB = ($effectiveOB > 0.005 && $obType === 'DR');
+                if ($hasUnpaidOB || $partyType === 'payable') {
                     $obDate = ($hasUnpaidOB && $account->opening_date)
                         ? \Carbon\Carbon::parse($account->opening_date)->format('Y-m-d')
                         : $toDate;
                     $obDueDate = \Carbon\Carbon::parse($obDate)->addDays($agingDays);
                     $obDays = (int)$obDueDate->diffInDays(\Carbon\Carbon::parse($toDate), false);
-                    $vName = $hasUnpaidOB ? 'OPENING-BAL (DR)' : 'UNBILLED (DR)';
+                    $vName = $hasUnpaidOB ? 'OPENING-BAL (DR)' : 'ADVANCE (DR)';
 
                     $survivingDebits[] = [
                         'date' => $obDate,
                         'voucher_no' => $vName,
-                        'type' => $hasUnpaidOB ? 'OPENING' : 'ADJUSTMENT',
+                        'type' => $hasUnpaidOB ? 'OPENING' : 'PAYMENT',
                         'bill_type' => 'receivable',
                         'party_name' => $account->title ?? 'Unknown',
                         'party_id' => $account->id,
                         'customer_id' => $account->id,
                         'supplier_id' => $account->id,
-                        'bill_amt' => $diff,
-                        'original_amt' => $diff,
+                        'bill_amt' => $targetBal,
+                        'original_amt' => $targetBal,
                         'paid' => 0.0,
-                        'remaining' => $diff,
+                        'remaining' => $targetBal,
                         'due_date' => $obDueDate->format('Y-m-d'),
                         'days' => $obDays,
                         'credit_days' => $agingDays,
@@ -3894,36 +3950,6 @@ class ReportBuilder
                         'is_supplier' => ($partyType === 'payable'),
                     ];
                 }
-            } else {
-                $hasUnpaidOB = ($effectiveOB > 0.005 && $obType === 'DR');
-                $obDate = ($hasUnpaidOB && $account->opening_date)
-                    ? \Carbon\Carbon::parse($account->opening_date)->format('Y-m-d')
-                    : $toDate;
-                $obDueDate = \Carbon\Carbon::parse($obDate)->addDays($agingDays);
-                $obDays = (int)$obDueDate->diffInDays(\Carbon\Carbon::parse($toDate), false);
-                $vName = $hasUnpaidOB ? 'OPENING-BAL (DR)' : ($partyType === 'payable' ? 'ADVANCE (DR)' : 'UNBILLED (DR)');
-
-                $survivingDebits[] = [
-                    'date' => $obDate,
-                    'voucher_no' => $vName,
-                    'type' => $hasUnpaidOB ? 'OPENING' : ($partyType === 'payable' ? 'PAYMENT' : 'ADJUSTMENT'),
-                    'bill_type' => 'receivable',
-                    'party_name' => $account->title ?? 'Unknown',
-                    'party_id' => $account->id,
-                    'customer_id' => $account->id,
-                    'supplier_id' => $account->id,
-                    'bill_amt' => $targetBal,
-                    'original_amt' => $targetBal,
-                    'paid' => 0.0,
-                    'remaining' => $targetBal,
-                    'due_date' => $obDueDate->format('Y-m-d'),
-                    'days' => $obDays,
-                    'credit_days' => $agingDays,
-                    'credit_limit' => (float)($account->credit_limit ?? 0),
-                    'is_opening_balance' => $hasUnpaidOB,
-                    'ob_type' => 'DR',
-                    'is_supplier' => ($partyType === 'payable'),
-                ];
             }
         } elseif ($isNetCredit) {
             // Net credit obligation
@@ -3964,29 +3990,63 @@ class ReportBuilder
                     // Filter out fully cleared bills
                     $survivingCredits = array_values(array_filter($survivingCredits, fn($c) => $c['remaining'] > 0.005));
                 } elseif ($totalSurvivingCredits < $targetBal - 0.005) {
-                    // Ledger balance is higher than the known open bills (e.g. unbilled opening balance)
-                    $diff = round($targetBal - $totalSurvivingCredits, 2);
+                    // Only display a real Opening Balance row; never invent a fake UNBILLED (CR) row.
                     $hasUnpaidOB = ($effectiveOB > 0.005 && $obType === 'CR');
+                    if ($hasUnpaidOB) {
+                        $diff = round($targetBal - $totalSurvivingCredits, 2);
+                        $obDate = $account->opening_date
+                            ? \Carbon\Carbon::parse($account->opening_date)->format('Y-m-d')
+                            : $toDate;
+                        $obDueDate = \Carbon\Carbon::parse($obDate)->addDays($agingDays);
+                        $obDays = (int)$obDueDate->diffInDays(\Carbon\Carbon::parse($toDate), false);
+
+                        $survivingCredits[] = [
+                            'date' => $obDate,
+                            'voucher_no' => 'OPENING-BAL (CR)',
+                            'type' => 'OPENING',
+                            'bill_type' => 'payable',
+                            'party_name' => $account->title ?? 'Unknown',
+                            'party_id' => $account->id,
+                            'customer_id' => $account->id,
+                            'supplier_id' => $account->id,
+                            'bill_amt' => $diff,
+                            'original_amt' => $diff,
+                            'paid' => 0.0,
+                            'remaining' => $diff,
+                            'due_date' => $obDueDate->format('Y-m-d'),
+                            'days' => $obDays,
+                            'credit_days' => $agingDays,
+                            'credit_limit' => (float)($account->credit_limit ?? 0),
+                            'is_opening_balance' => true,
+                            'ob_type' => 'CR',
+                            'is_supplier' => ($partyType === 'payable'),
+                        ];
+                    }
+                }
+            } else {
+                // Only display a real Opening Balance or Customer Advance row; never invent a fake UNBILLED (CR) row.
+                $hasUnpaidOB = ($effectiveOB > 0.005 && $obType === 'CR');
+                if ($hasUnpaidOB || $partyType !== 'payable') {
                     $obDate = ($hasUnpaidOB && $account->opening_date)
                         ? \Carbon\Carbon::parse($account->opening_date)->format('Y-m-d')
                         : $toDate;
                     $obDueDate = \Carbon\Carbon::parse($obDate)->addDays($agingDays);
                     $obDays = (int)$obDueDate->diffInDays(\Carbon\Carbon::parse($toDate), false);
-                    $vName = $hasUnpaidOB ? 'OPENING-BAL (CR)' : 'UNBILLED (CR)';
+                    $vName = $hasUnpaidOB ? 'OPENING-BAL (CR)' : 'ADVANCE (CR)';
 
                     $survivingCredits[] = [
                         'date' => $obDate,
                         'voucher_no' => $vName,
-                        'type' => $hasUnpaidOB ? 'OPENING' : 'ADJUSTMENT',
+                        'type' => $hasUnpaidOB ? 'OPENING' : 'RECEIPT',
                         'bill_type' => 'payable',
                         'party_name' => $account->title ?? 'Unknown',
                         'party_id' => $account->id,
                         'customer_id' => $account->id,
                         'supplier_id' => $account->id,
-                        'bill_amt' => $diff,
-                        'original_amt' => $diff,
+                        'bill_amt' => $targetBal,
+                        'original_amt' => $targetBal,
                         'paid' => 0.0,
-                        'remaining' => $diff,
+                        'remaining' => $targetBal,
                         'due_date' => $obDueDate->format('Y-m-d'),
                         'days' => $obDays,
                         'credit_days' => $agingDays,
@@ -3996,36 +4056,6 @@ class ReportBuilder
                         'is_supplier' => ($partyType === 'payable'),
                     ];
                 }
-            } else {
-                $hasUnpaidOB = ($effectiveOB > 0.005 && $obType === 'CR');
-                $obDate = ($hasUnpaidOB && $account->opening_date)
-                    ? \Carbon\Carbon::parse($account->opening_date)->format('Y-m-d')
-                    : $toDate;
-                $obDueDate = \Carbon\Carbon::parse($obDate)->addDays($agingDays);
-                $obDays = (int)$obDueDate->diffInDays(\Carbon\Carbon::parse($toDate), false);
-                $vName = $hasUnpaidOB ? 'OPENING-BAL (CR)' : ($partyType === 'payable' ? 'UNBILLED (CR)' : 'ADVANCE (CR)');
-
-                $survivingCredits[] = [
-                    'date' => $obDate,
-                    'voucher_no' => $vName,
-                    'type' => $hasUnpaidOB ? 'OPENING' : ($partyType === 'payable' ? 'ADJUSTMENT' : 'RECEIPT'),
-                    'bill_type' => 'payable',
-                    'party_name' => $account->title ?? 'Unknown',
-                    'party_id' => $account->id,
-                    'customer_id' => $account->id,
-                    'supplier_id' => $account->id,
-                    'bill_amt' => $targetBal,
-                    'original_amt' => $targetBal,
-                    'paid' => 0.0,
-                    'remaining' => $targetBal,
-                    'due_date' => $obDueDate->format('Y-m-d'),
-                    'days' => $obDays,
-                    'credit_days' => $agingDays,
-                    'credit_limit' => (float)($account->credit_limit ?? 0),
-                    'is_opening_balance' => $hasUnpaidOB,
-                    'ob_type' => 'CR',
-                    'is_supplier' => ($partyType === 'payable'),
-                ];
             }
         } else {
             $survivingDebits = [];

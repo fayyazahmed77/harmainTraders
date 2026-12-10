@@ -133,20 +133,20 @@ export const ItemIntelligenceDock: React.FC<ItemIntelligenceDockProps> = ({
                     transition={{ duration: 0.2, ease: "easeOut" }}
                     className="overflow-hidden border-t-2 border-orange-500/30 bg-white dark:bg-zinc-950 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.12)]"
                 >
-                    {/* Compact Header Strip */}
-                    <div className="flex items-center justify-between gap-3 px-4 py-1.5 bg-orange-50/60 dark:bg-orange-950/20 border-b border-zinc-200/80 dark:border-zinc-800">
+                    {/* Ultra-Compact Header Strip */}
+                    <div className="flex items-center justify-between gap-2 px-3 py-1 bg-orange-50/60 dark:bg-orange-950/20 border-b border-zinc-200/80 dark:border-zinc-800">
                         <div className="flex items-center gap-2 min-w-0">
-                            <span className="h-2 w-2 rounded-full bg-orange-500 shrink-0" />
+                            <span className="h-1.5 w-1.5 rounded-full bg-orange-500 shrink-0" />
                             <span className="text-[11px] font-black uppercase tracking-tight text-zinc-900 dark:text-zinc-100 truncate">
                                 {item.title}
                             </span>
                             {item.code && (
-                                <span className="text-[10px] font-mono font-bold text-zinc-500 dark:text-zinc-400 bg-white dark:bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-800 shrink-0">
+                                <span className="text-[9px] font-mono font-bold text-zinc-500 dark:text-zinc-700 bg-white dark:bg-zinc-900 px-1.5 py-0.25 rounded border border-zinc-200 dark:border-zinc-800 shrink-0">
                                     {item.code}
                                 </span>
                             )}
                             {(item.scheme || item.scheme2) && (
-                                <span className="hidden md:inline-flex items-center gap-1 text-[10px] font-bold text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded-full truncate max-w-[260px]">
+                                <span className="hidden md:inline-flex items-center gap-1 text-[9px] font-bold text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-1.5 py-0.25 rounded-full truncate max-w-[260px]">
                                     <Tag className="w-2.5 h-2.5 shrink-0" />
                                     {item.scheme || item.scheme2}
                                 </span>
@@ -156,82 +156,82 @@ export const ItemIntelligenceDock: React.FC<ItemIntelligenceDockProps> = ({
                             type="button"
                             onClick={onClose}
                             title="Hide item intelligence panel"
-                            className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 px-2 py-0.5 rounded-md hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors shrink-0 cursor-pointer"
+                            className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 px-1.5 py-0.5 rounded hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors shrink-0 cursor-pointer"
                         >
                             <span>Hide</span>
-                            <ChevronDown className="w-3.5 h-3.5" />
+                            <ChevronDown className="w-3 h-3" />
                         </button>
                     </div>
 
-                    {/* 4-Column Horizontal Intelligence Grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 p-3">
+                    {/* Compact 12-Col Horizontal Intelligence Grid (~half height, zero dead space) */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-2 px-2.5 py-2 items-stretch">
                         {/* 1. Stock Summary */}
-                        <div className="rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-3 flex flex-col justify-between">
-                            <div className="flex items-center justify-between mb-2">
-                                <span className="text-[10px] font-black uppercase tracking-wider text-zinc-500 flex items-center gap-1.5">
-                                    <Package className="w-3.5 h-3.5 text-orange-500" />
-                                    Available Stock
+                        <div className="xl:col-span-2 rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-2 flex flex-col justify-between gap-1.5">
+                            <div className="flex items-center justify-between gap-1">
+                                <span className="text-[9px] font-black uppercase tracking-wider text-zinc-500 flex items-center gap-1 truncate">
+                                    <Package className="w-3 h-3 text-orange-500 shrink-0" />
+                                    Stock
                                 </span>
-                                <span className="text-[9px] font-mono font-bold text-zinc-400">
-                                    {packing} pcs/ctn
+                                <span className="text-[9px] font-mono font-bold text-zinc-700 shrink-0">
+                                    {packing}/ctn
                                 </span>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-2">
-                                <div className="bg-white dark:bg-zinc-950 rounded-lg border border-zinc-200/70 dark:border-zinc-800 px-2.5 py-2">
+                            <div className="grid grid-cols-2 gap-1.5 flex-1">
+                                <div className="bg-white dark:bg-zinc-950 rounded-md border border-zinc-200/70 dark:border-zinc-800 px-2 py-1 flex flex-col justify-center">
                                     <div
                                         className={cn(
-                                            "text-sm font-black font-mono leading-tight",
+                                            "text-xs font-black font-mono leading-tight",
                                             totalStock < 0
                                                 ? "text-rose-600 dark:text-rose-400"
                                                 : "text-zinc-900 dark:text-zinc-100"
                                         )}
                                     >
-                                        {fullCartons} Full
+                                        {fullCartons}
                                     </div>
-                                    <div className="text-[9px] font-bold uppercase tracking-wider text-zinc-400 mt-0.5">
-                                        Full Cartons
+                                    <div className="text-[8px] font-bold uppercase tracking-wider text-zinc-700">
+                                        Full
                                     </div>
                                 </div>
-                                <div className="bg-white dark:bg-zinc-950 rounded-lg border border-zinc-200/70 dark:border-zinc-800 px-2.5 py-2">
+                                <div className="bg-white dark:bg-zinc-950 rounded-md border border-zinc-200/70 dark:border-zinc-800 px-2 py-1 flex flex-col justify-center">
                                     <div
                                         className={cn(
-                                            "text-sm font-black font-mono leading-tight",
+                                            "text-xs font-black font-mono leading-tight",
                                             totalStock < 0
                                                 ? "text-rose-600 dark:text-rose-400"
                                                 : "text-zinc-900 dark:text-zinc-100"
                                         )}
                                     >
-                                        {loosePcs} PCS
+                                        {loosePcs}
                                     </div>
-                                    <div className="text-[9px] font-bold uppercase tracking-wider text-zinc-400 mt-0.5">
-                                        Loose Pieces
+                                    <div className="text-[8px] font-bold uppercase tracking-wider text-zinc-700">
+                                        PCS
                                     </div>
                                 </div>
                             </div>
 
                             {totalStock < 0 && (
-                                <div className="mt-2 px-2 py-1 rounded-md bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-[9px] font-bold text-rose-700 dark:text-rose-300 flex items-center gap-1">
-                                    <AlertTriangle className="w-3 h-3 shrink-0" />
-                                    <span>Stock deficit ({totalStock} pcs)</span>
+                                <div className="px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-[8px] font-bold text-rose-700 dark:text-rose-300 flex items-center gap-1">
+                                    <AlertTriangle className="w-2.5 h-2.5 shrink-0" />
+                                    <span className="truncate">Deficit ({totalStock})</span>
                                 </div>
                             )}
                         </div>
 
-                        {/* 2. Pricing T.P Matrix */}
-                        <div className="rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-3 flex flex-col">
-                            <div className="flex items-center justify-between mb-2">
-                                <span className="text-[10px] font-black uppercase tracking-wider text-zinc-500 flex items-center gap-1">
-                                    <Sparkles className="w-3 h-3 text-orange-500" />
+                        {/* 2. Pricing T.P Matrix (2 compact rows max) */}
+                        <div className="xl:col-span-4 rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-2 flex flex-col gap-1.5">
+                            <div className="flex items-center justify-between gap-1">
+                                <span className="text-[9px] font-black uppercase tracking-wider text-zinc-500 flex items-center gap-1">
+                                    <Sparkles className="w-3 h-3 text-orange-500 shrink-0" />
                                     Pricing T.P Matrix
                                 </span>
                                 {customerCategory && (
-                                    <span className="text-[9px] font-bold text-orange-600 dark:text-orange-400 bg-orange-500/10 px-1.5 py-0.5 rounded uppercase">
+                                    <span className="text-[8px] font-bold text-orange-600 dark:text-orange-400 bg-orange-500/10 px-1.5 py-0.25 rounded uppercase">
                                         Cat: Tier {customerCategory}
                                     </span>
                                 )}
                             </div>
-                            <div className="grid grid-cols-2 gap-1.5 my-auto">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-1 flex-1 content-center">
                                 {tiers.map((tier) => {
                                     const isCurrentRate =
                                         currentRowRate !== undefined &&
@@ -243,19 +243,18 @@ export const ItemIntelligenceDock: React.FC<ItemIntelligenceDockProps> = ({
                                             onClick={() => onApplyRate?.(tier.price)}
                                             title={`Click to apply ${tier.label} (Rs ${formatAmount(tier.price)})`}
                                             className={cn(
-                                                "px-2.5 py-1.5 rounded-lg border flex items-center justify-between transition-all text-left cursor-pointer",
+                                                "px-1.5 py-1 rounded-md border flex items-center justify-between gap-1 transition-all text-left cursor-pointer",
                                                 tier.isCustomerTier
-                                                    ? "bg-orange-500 text-white border-orange-500 shadow-sm hover:bg-orange-600"
+                                                    ? "bg-orange-500 text-white border-orange-500 shadow-xs hover:bg-orange-600"
                                                     : isCurrentRate
                                                         ? "bg-orange-50 dark:bg-orange-950/40 border-orange-400 text-orange-700 dark:text-orange-300"
                                                         : "bg-white dark:bg-zinc-950 border-zinc-200/80 dark:border-zinc-800 hover:border-orange-400 text-zinc-700 dark:text-zinc-200"
                                             )}
                                         >
-                                            <span className="text-[9px] font-bold uppercase tracking-wider opacity-85">
-                                                {tier.label}
+                                            <span className="text-[8px] font-bold uppercase tracking-tight opacity-85 truncate">
+                                                {tier.num === 1 ? "Base" : `TP${tier.num}`}
                                             </span>
-                                            <span className="text-[11px] font-black font-mono">
-                                                <span className="text-[8px] opacity-70 mr-0.5">Rs</span>
+                                            <span className="text-[10px] font-black font-mono shrink-0">
                                                 {formatAmount(tier.price)}
                                             </span>
                                         </button>
@@ -264,79 +263,75 @@ export const ItemIntelligenceDock: React.FC<ItemIntelligenceDockProps> = ({
                             </div>
                         </div>
 
-                        {/* 3. Pricing & Cost Breakdown */}
-                        <div className="rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-3">
-                            <div className="flex items-center gap-1.5 mb-2">
-                                <Banknote className="w-3.5 h-3.5 text-purple-500" />
-                                <span className="text-[10px] font-black uppercase tracking-wider text-zinc-500">
-                                    Pricing & Cost Breakdown
+                        {/* 3. Pricing & Cost Breakdown (2x2 compact grid) */}
+                        <div className="xl:col-span-3 rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-2 flex flex-col gap-1.5">
+                            <div className="flex items-center gap-1">
+                                <Banknote className="w-3 h-3 text-purple-500 shrink-0" />
+                                <span className="text-[9px] font-black uppercase tracking-wider text-zinc-500">
+                                    Pricing & Cost
                                 </span>
                             </div>
-                            <div className="bg-white dark:bg-zinc-950 rounded-lg border border-zinc-200/70 dark:border-zinc-800 px-2.5 py-1.5 space-y-1 text-[11px]">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-[9px] font-bold uppercase text-zinc-500">Trade Price</span>
-                                    <span className="font-mono font-black text-purple-600 dark:text-purple-400">
-                                        Rs {formatAmount(tradePrice)}
+                            <div className="grid grid-cols-2 gap-1 flex-1">
+                                <div className="bg-white dark:bg-zinc-950 rounded-md border border-zinc-200/70 dark:border-zinc-800 px-2 py-1 flex items-center justify-between gap-1">
+                                    <span className="text-[8px] font-bold uppercase text-zinc-700">Trade</span>
+                                    <span className="text-[10px] font-mono font-black text-purple-600 dark:text-purple-400">
+                                        {formatAmount(tradePrice)}
                                     </span>
                                 </div>
-                                <div className="flex items-center justify-between pt-1 border-t border-zinc-100 dark:border-zinc-800/80">
-                                    <span className="text-[9px] font-bold uppercase text-zinc-500">Retail MSRP</span>
-                                    <span className="font-mono font-black text-orange-600 dark:text-orange-400">
-                                        Rs {formatAmount(retailPrice)}
+                                <div className="bg-white dark:bg-zinc-950 rounded-md border border-zinc-200/70 dark:border-zinc-800 px-2 py-1 flex items-center justify-between gap-1">
+                                    <span className="text-[8px] font-bold uppercase text-zinc-700">Retail</span>
+                                    <span className="text-[10px] font-mono font-black text-orange-600 dark:text-orange-400">
+                                        {formatAmount(retailPrice)}
                                     </span>
                                 </div>
-                                <div className="flex items-center justify-between pt-1 border-t border-zinc-100 dark:border-zinc-800/80">
-                                    <span className="text-[9px] font-bold uppercase text-zinc-500">Avg Purchase Rate</span>
-                                    <span className="font-mono font-black text-emerald-600 dark:text-emerald-400">
-                                        {item.has_purchases && avgPurchase > 0
-                                            ? `Rs ${formatAmount(avgPurchase)}`
-                                            : "New"}
+                                <div className="bg-white dark:bg-zinc-950 rounded-md border border-zinc-200/70 dark:border-zinc-800 px-2 py-1 flex items-center justify-between gap-1">
+                                    <span className="text-[8px] font-bold uppercase text-zinc-700">Avg Pur</span>
+                                    <span className="text-[10px] font-mono font-black text-emerald-600 dark:text-emerald-400">
+                                        {item.has_purchases && avgPurchase > 0 ? formatAmount(avgPurchase) : "New"}
                                     </span>
                                 </div>
-                                <div className="flex items-center justify-between pt-1 border-t border-zinc-100 dark:border-zinc-800/80">
-                                    <span className="text-[9px] font-bold uppercase text-zinc-500">Avg Sales Rate</span>
-                                    <span className="font-mono font-black text-blue-600 dark:text-blue-400">
-                                        {item.has_sales && avgSale > 0
-                                            ? `Rs ${formatAmount(avgSale)}`
-                                            : "N/A"}
+                                <div className="bg-white dark:bg-zinc-950 rounded-md border border-zinc-200/70 dark:border-zinc-800 px-2 py-1 flex items-center justify-between gap-1">
+                                    <span className="text-[8px] font-bold uppercase text-zinc-700">Avg Sale</span>
+                                    <span className="text-[10px] font-mono font-black text-blue-600 dark:text-blue-400">
+                                        {item.has_sales && avgSale > 0 ? formatAmount(avgSale) : "N/A"}
                                     </span>
                                 </div>
                             </div>
                         </div>
 
-                        {/* 4. Last Purchase History */}
-                        <div className="rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-3">
-                            <div className="flex items-center gap-1.5 mb-2">
-                                <Calendar className="w-3.5 h-3.5 text-orange-500" />
-                                <span className="text-[10px] font-black uppercase tracking-wider text-zinc-500">
-                                    Last Purchase History
+                        {/* 4. Last Purchase History (2x2 compact grid) */}
+                        <div className="xl:col-span-3 rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-2 flex flex-col gap-1.5">
+                            <div className="flex items-center gap-1">
+                                <Calendar className="w-3 h-3 text-orange-500 shrink-0" />
+                                <span className="text-[9px] font-black uppercase tracking-wider text-zinc-500">
+                                    Last Purchase
                                 </span>
                             </div>
-                            <div className="bg-white dark:bg-zinc-950 rounded-lg border border-zinc-200/70 dark:border-zinc-800 px-2.5 py-1.5 space-y-1 text-[11px]">
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="text-[9px] font-bold uppercase text-zinc-500 shrink-0">Purchase Date</span>
-                                    <span className="font-bold text-zinc-800 dark:text-zinc-200 truncate">
+                            <div className="grid grid-cols-2 gap-1 flex-1">
+                                <div className="bg-white dark:bg-zinc-950 rounded-md border border-zinc-200/70 dark:border-zinc-800 px-2 py-1 flex items-center justify-between gap-1 min-w-0">
+                                    <span className="text-[8px] font-bold uppercase text-zinc-700 shrink-0">Date</span>
+                                    <span className="text-[10px] font-bold text-zinc-800 dark:text-zinc-200 truncate">
                                         {item.has_purchases || item.last_purchase_date
-                                            ? formatSafeDate(item.last_purchase_date, "dd MMMM yyyy", "N/A")
-                                            : "New Item"}
+                                            ? formatSafeDate(item.last_purchase_date, "dd MMM yy", "N/A")
+                                            : "New"}
                                     </span>
                                 </div>
-                                <div className="flex items-center justify-between pt-1 border-t border-zinc-100 dark:border-zinc-800/80">
-                                    <span className="text-[9px] font-bold uppercase text-zinc-500">Last Rate</span>
-                                    <span className="font-mono font-black text-emerald-600 dark:text-emerald-400">
+                                <div className="bg-white dark:bg-zinc-950 rounded-md border border-zinc-200/70 dark:border-zinc-800 px-2 py-1 flex items-center justify-between gap-1 min-w-0">
+                                    <span className="text-[8px] font-bold uppercase text-zinc-700 shrink-0">Rate</span>
+                                    <span className="text-[10px] font-mono font-black text-emerald-600 dark:text-emerald-400 truncate">
                                         Rs {formatAmount(toNum(item.last_purchase_rate))}
                                     </span>
                                 </div>
-                                <div className="flex items-center justify-between pt-1 border-t border-zinc-100 dark:border-zinc-800/80">
-                                    <span className="text-[9px] font-bold uppercase text-zinc-500">Batch Qty</span>
-                                    <span className="font-bold font-mono text-zinc-700 dark:text-zinc-300">
-                                        {lastFull} CTN / {lastPcs} PCS
+                                <div className="bg-white dark:bg-zinc-950 rounded-md border border-zinc-200/70 dark:border-zinc-800 px-2 py-1 flex items-center justify-between gap-1 min-w-0">
+                                    <span className="text-[8px] font-bold uppercase text-zinc-700 shrink-0">Qty</span>
+                                    <span className="text-[10px] font-bold font-mono text-zinc-700 dark:text-zinc-300 truncate">
+                                        {lastFull}F / {lastPcs}P
                                     </span>
                                 </div>
-                                <div className="flex items-center justify-between gap-2 pt-1 border-t border-zinc-100 dark:border-zinc-800/80">
-                                    <span className="text-[9px] font-bold uppercase text-zinc-500 shrink-0">Last Supplier</span>
+                                <div className="bg-white dark:bg-zinc-950 rounded-md border border-zinc-200/70 dark:border-zinc-800 px-2 py-1 flex items-center justify-between gap-1 min-w-0">
+                                    <span className="text-[8px] font-bold uppercase text-zinc-700 shrink-0">Supp</span>
                                     <span
-                                        className="font-bold text-zinc-800 dark:text-zinc-200 uppercase truncate max-w-[140px]"
+                                        className="text-[10px] font-bold text-zinc-800 dark:text-zinc-200 uppercase truncate"
                                         title={lastSupplier}
                                     >
                                         {lastSupplier}

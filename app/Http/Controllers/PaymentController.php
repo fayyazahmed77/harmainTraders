@@ -1094,43 +1094,77 @@ class PaymentController extends Controller implements HasMiddleware
                 || in_array((int)$account->type, [6, 9, 16, 17, 18]);
             $orientation = $isCreditNormal ? 'cr' : 'dr';
 
-            // Dynamic FIFO Reconciliation for Registry Manifest:
-            // If legacy unallocated payments/receipts exist, the sum of raw bill remaining_amount
-            // exceeds the real Account Balance. Deduct the unallocated excess FIFO (oldest bill first)
-            // so the Registry Manifest displays only the true unpaid bills matching Account Balance.
-            $primaryBillType = $isCreditNormal ? 'App\Models\Purchase' : 'App\Models\Sales';
-            $primaryBilledTotal = 0.0;
+            // Dynamic FIFO Reconciliation for Registry Manifest (Customers, Suppliers & Combo Accounts):
+            // 1. Determine the actual net direction of Account Balance (CR = payable / Purchases, DR = receivable / Sales).
+            // 2. Opposite-side bills on Combo accounts are already offset inside the net ledger balance -> hide them
+            //    (unless explicitly allocated to the payment currently being edited).
+            // 3. On the active side, deduct any unallocated excess FIFO (oldest bill first) so the Registry Manifest
+            //    displays only true unpaid bills matching Account Balance.
+            $netBalRounded = round($netLedgerBalance, 2);
+            $effectiveDueBalance = abs($netBalRounded);
+
+            if ($effectiveDueBalance <= 0.005) {
+                $activeBillType = null;
+                $activeSideIsCr = null;
+            } elseif ($isCreditNormal) {
+                // CR-normal: positive = CR (Purchases due), negative = DR (Sales due)
+                $activeSideIsCr = ($netBalRounded > 0);
+                $activeBillType = $activeSideIsCr ? 'App\Models\Purchase' : 'App\Models\Sales';
+            } else {
+                // DR-normal: positive = DR (Sales due), negative = CR (Purchases due)
+                $activeSideIsCr = ($netBalRounded < 0);
+                $activeBillType = $activeSideIsCr ? 'App\Models\Purchase' : 'App\Models\Sales';
+            }
+
+            $obIsCr = strtoupper((string)($account->opening_balance_type ?? ($isCreditNormal ? 'CR' : 'DR'))) === 'CR';
+            $isBillOnActiveSide = function (array $bill) use ($activeBillType, $activeSideIsCr, $obIsCr): bool {
+                if ($activeBillType === null) {
+                    return false;
+                }
+                if ($bill['type'] === 'App\Models\Account') {
+                    return $obIsCr === $activeSideIsCr;
+                }
+                return $bill['type'] === $activeBillType;
+            };
+
+            $activeBilledTotal = 0.0;
             foreach ($bills as $b) {
-                if ($b['type'] === 'App\Models\Account' || $b['type'] === $primaryBillType) {
-                    $primaryBilledTotal += (float)$b['remaining_amount'];
+                if ($isBillOnActiveSide($b)) {
+                    $activeBilledTotal += (float)$b['remaining_amount'];
                 }
             }
 
-            $effectiveDueBalance = max(0.0, round($netLedgerBalance, 2));
-            $unallocatedExcess = round($primaryBilledTotal - $effectiveDueBalance, 2);
+            $unallocatedExcess = max(0.0, round($activeBilledTotal - $effectiveDueBalance, 2));
 
-            if ($unallocatedExcess > 0.005) {
-                $adjustedBills = [];
-                foreach ($bills as $b) {
-                    $isPrimaryBill = ($b['type'] === 'App\Models\Account' || $b['type'] === $primaryBillType);
-                    $rem = (float)$b['remaining_amount'];
-                    $lockedAllocated = (float)($b['allocated_amount'] ?? 0);
+            $adjustedBills = [];
+            foreach ($bills as $b) {
+                $rem = (float)$b['remaining_amount'];
+                $lockedAllocated = (float)($b['allocated_amount'] ?? 0);
 
-                    if ($isPrimaryBill && $unallocatedExcess > 0.005) {
-                        // Never deduct below an existing allocation belonging to the payment being edited
-                        $deductible = max(0.0, round($rem - $lockedAllocated, 2));
-                        $deduct = min($deductible, $unallocatedExcess);
-                        $rem = round($rem - $deduct, 2);
-                        $unallocatedExcess = round($unallocatedExcess - $deduct, 2);
-                    }
-
-                    if ($rem > 0.005 || $lockedAllocated > 0.005) {
-                        $b['remaining_amount'] = $rem;
+                if (!$isBillOnActiveSide($b)) {
+                    // Opposite-side bill (already offset in net ledger balance) or zero-balance account:
+                    // Keep ONLY if explicitly allocated to the payment being edited.
+                    if ($lockedAllocated > 0.005) {
+                        $b['remaining_amount'] = $lockedAllocated;
                         $adjustedBills[] = $b;
                     }
+                    continue;
                 }
-                $bills = $adjustedBills;
+
+                if ($unallocatedExcess > 0.005) {
+                    // Never deduct below an existing allocation belonging to the payment being edited
+                    $deductible = max(0.0, round($rem - $lockedAllocated, 2));
+                    $deduct = min($deductible, $unallocatedExcess);
+                    $rem = round($rem - $deduct, 2);
+                    $unallocatedExcess = round($unallocatedExcess - $deduct, 2);
+                }
+
+                if ($rem > 0.005 || $lockedAllocated > 0.005) {
+                    $b['remaining_amount'] = $rem;
+                    $adjustedBills[] = $b;
+                }
             }
+            $bills = $adjustedBills;
 
             // Calculate Unpaid Billed Balance (Sum of remaining amounts on invoices)
             $totalUnpaidBilled = collect($bills)->sum('remaining_amount');

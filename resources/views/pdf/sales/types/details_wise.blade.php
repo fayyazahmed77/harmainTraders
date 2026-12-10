@@ -31,10 +31,10 @@
             <td class="text-right">{{ number_format($row['bill_count'], 0) }}</td>
             <td class="text-right">{{ number_format($row['qty_full'], 0) }}</td>
             <td class="text-right">{{ number_format($row['qty_pcs'], 0) }}</td>
-            <td class="text-right">{{ \App\Support\AmountFormatter::format($row['gross']) }}</td>
+            <td class="text-right">{{ number_format(round((float)($row['gross'] ?? 0)), 0) }}</td>
             <td class="text-right">{{ $row['discount'] > 0 ? $fmtPct($discPct) : '0%' }}</td>
-            <td class="text-right">{{ \App\Support\AmountFormatter::format($row['sales_return'] ?? 0) }}</td>
-            <td class="text-right font-bold">{{ \App\Support\AmountFormatter::format($row['amount']) }}</td>
+            <td class="text-right">{{ number_format(round((float)($row['sales_return'] ?? 0)), 0) }}</td>
+            <td class="text-right font-bold">{{ number_format(round((float)($row['amount'] ?? 0)), 0) }}</td>
         </tr>
         @endforeach
     </tbody>
@@ -44,10 +44,10 @@
             <td class="text-right">{{ collect($data)->sum('bill_count') }}</td>
             <td class="text-right">{{ collect($data)->sum('qty_full') }}</td>
             <td class="text-right">{{ collect($data)->sum('qty_pcs') }}</td>
-            <td class="text-right">{{ \App\Support\AmountFormatter::format($totalGross) }}</td>
+            <td class="text-right">{{ number_format(round((float)$totalGross), 0) }}</td>
             <td class="text-right">{{ $fmtPct($totalGross > 0 ? ($totalDiscount / $totalGross) * 100 : 0) }}</td>
-            <td class="text-right">{{ \App\Support\AmountFormatter::format(collect($data)->sum('sales_return')) }}</td>
-            <td class="text-right">{{ \App\Support\AmountFormatter::format(collect($data)->sum('amount')) }}</td>
+            <td class="text-right">{{ number_format(round((float)collect($data)->sum('sales_return')), 0) }}</td>
+            <td class="text-right">{{ number_format(round((float)collect($data)->sum('amount')), 0) }}</td>
         </tr>
     </tfoot>
 </table>

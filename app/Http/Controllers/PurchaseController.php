@@ -1015,7 +1015,7 @@ class PurchaseController extends Controller implements HasMiddleware
                 ]);
 
                 // Auto-update trade price based on Net Rate (after discount) + supplier category percentage if enabled
-                if ($request->update_prices) {
+                if ($request->boolean('update_prices')) {
                     $item = Items::find($it['item_id']);
                     if ($item) {
                         $netRate = $this->computeNetPurchaseRate(
