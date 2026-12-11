@@ -18,6 +18,7 @@ interface PriceUpdateInfo {
     markup_percent: number;
     markup_amount: number;
     retail_price: number;
+    is_changed?: boolean;
 }
 
 interface PriceUpdateDialogProps {
@@ -62,36 +63,60 @@ export const PriceUpdateDialog: React.FC<PriceUpdateDialogProps> = ({
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-50 dark:divide-gray-900">
-                            {priceUpdates.map((upd, idx) => (
-                                <tr key={idx} className="hover:bg-orange-50/50 dark:hover:bg-orange-950/10 transition-colors">
-                                    <td className="py-3 px-4">
-                                        <div className="text-sm font-bold text-gray-800 dark:text-gray-200 leading-tight">{upd.title}</div>
-                                        <div className="text-[10px] text-gray-400 font-medium">ID: #{upd.item_id}</div>
-                                    </td>
-                                    <td className="py-3 px-2 text-center">
-                                        <span className="text-xs font-bold text-gray-700 dark:text-gray-300">Rs {formatAmount(upd.net_rate ?? (upd.new_trade_price - upd.markup_amount))}</span>
-                                    </td>
-                                    <td className="py-3 px-2 text-center">
-                                        <span className="text-xs font-semibold text-gray-500 line-through">Rs {formatAmount(upd.old_trade_price)}</span>
-                                    </td>
-                                    <td className="py-3 px-2 text-center">
-                                        <div className="inline-flex flex-col items-center">
-                                            <span className="text-xs font-bold text-orange-600 dark:text-orange-400">{upd.markup_percent}%</span>
-                                            <span className="text-[9px] text-gray-400">+{formatAmount(upd.markup_amount)}</span>
-                                        </div>
-                                    </td>
-                                    <td className="py-3 px-2 text-center">
-                                        <div className="inline-flex items-center gap-1.5 justify-center bg-orange-100 dark:bg-orange-900/30 px-2 py-1 rounded-lg border border-orange-200/50 dark:border-orange-800/30">
-                                            <span className="text-xs font-black text-orange-700 dark:text-orange-300">
-                                                Rs {formatAmount(upd.new_trade_price)}
-                                            </span>
-                                        </div>
-                                    </td>
-                                    <td className="py-3 px-2 text-center font-bold text-xs text-slate-600 dark:text-slate-400">
-                                        Rs {formatAmount(upd.retail_price)}
-                                    </td>
-                                </tr>
-                            ))}
+                            {priceUpdates.map((upd, idx) => {
+                                const isChanged =
+                                    upd.is_changed !== undefined
+                                        ? upd.is_changed
+                                        : Math.abs(upd.new_trade_price - upd.old_trade_price) > 0.01;
+                                return (
+                                    <tr
+                                        key={idx}
+                                        className={`transition-colors ${
+                                            isChanged
+                                                ? "hover:bg-orange-50/50 dark:hover:bg-orange-950/10"
+                                                : "opacity-75 hover:bg-gray-50/70 dark:hover:bg-gray-900/40"
+                                        }`}
+                                    >
+                                        <td className="py-3 px-4">
+                                            <div className="text-sm font-bold text-gray-800 dark:text-gray-200 leading-tight">{upd.title}</div>
+                                            <div className="text-[10px] text-gray-400 font-medium">ID: #{upd.item_id}</div>
+                                        </td>
+                                        <td className="py-3 px-2 text-center">
+                                            <span className="text-xs font-bold text-gray-700 dark:text-gray-300">Rs {formatAmount(upd.net_rate ?? (upd.new_trade_price - upd.markup_amount))}</span>
+                                        </td>
+                                        <td className="py-3 px-2 text-center">
+                                            <span className={`text-xs font-semibold text-gray-500 ${isChanged ? "line-through" : ""}`}>Rs {formatAmount(upd.old_trade_price)}</span>
+                                        </td>
+                                        <td className="py-3 px-2 text-center">
+                                            <div className="inline-flex flex-col items-center">
+                                                <span className="text-xs font-bold text-orange-600 dark:text-orange-400">{upd.markup_percent}%</span>
+                                                <span className="text-[9px] text-gray-400">+{formatAmount(upd.markup_amount)}</span>
+                                            </div>
+                                        </td>
+                                        <td className="py-3 px-2 text-center">
+                                            {isChanged ? (
+                                                <div className="inline-flex items-center gap-1.5 justify-center bg-orange-100 dark:bg-orange-900/30 px-2 py-1 rounded-lg border border-orange-200/50 dark:border-orange-800/30">
+                                                    <span className="text-xs font-black text-orange-700 dark:text-orange-300">
+                                                        Rs {formatAmount(upd.new_trade_price)}
+                                                    </span>
+                                                </div>
+                                            ) : (
+                                                <div className="inline-flex flex-col items-center gap-0.5">
+                                                    <span className="text-xs font-bold text-gray-600 dark:text-gray-400">
+                                                        Rs {formatAmount(upd.new_trade_price)}
+                                                    </span>
+                                                    <span className="text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.25 rounded bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400">
+                                                        No Change
+                                                    </span>
+                                                </div>
+                                            )}
+                                        </td>
+                                        <td className="py-3 px-2 text-center font-bold text-xs text-slate-600 dark:text-slate-400">
+                                            Rs {formatAmount(upd.retail_price)}
+                                        </td>
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>

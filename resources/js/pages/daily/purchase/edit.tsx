@@ -142,6 +142,7 @@ interface PriceUpdateInfo {
     markup_percent: number;
     markup_amount: number;
     retail_price: number;
+    is_changed?: boolean;
 }
 interface Saleman {
     id: number;
@@ -977,6 +978,7 @@ export default function PurchaseEdit({
 
     const detectPriceUpdates = (): PriceUpdateInfo[] => {
         const updatesMap = new Map<number, PriceUpdateInfo>();
+        let hasAnyChange = false;
 
         rowsWithComputed.forEach(r => {
             if (!r.item_id) return;
@@ -984,28 +986,33 @@ export default function PurchaseEdit({
             if (!item) return;
 
             const netRate = Number((toNumber(r.rate) * (1 - toNumber(r.discPercent) / 100)).toFixed(2));
+            if (netRate <= 0) return;
+
             const mPercent = toNumber(markupPercentage);
             const rawMarkup = (netRate * mPercent) / 100;
             const mAmount = Number(rawMarkup.toFixed(2));
             const newTP = roundTradePrice(netRate + rawMarkup);
             const currentTP = toNumber(item.trade_price);
+            const isChanged = Math.abs(newTP - currentTP) > 0.01;
 
-            // If calculated TP (from Net Rate + markup) differs from current item TP
-            if (netRate > 0 && Math.abs(newTP - currentTP) > 0.01) {
-                updatesMap.set(Number(r.item_id), {
-                    item_id: r.item_id,
-                    title: item.title,
-                    net_rate: netRate,
-                    old_trade_price: currentTP,
-                    new_trade_price: newTP,
-                    markup_percent: mPercent,
-                    markup_amount: mAmount,
-                    retail_price: toNumber(item.retail)
-                });
+            if (isChanged) {
+                hasAnyChange = true;
             }
+
+            updatesMap.set(Number(r.item_id), {
+                item_id: r.item_id,
+                title: item.title,
+                net_rate: netRate,
+                old_trade_price: currentTP,
+                new_trade_price: newTP,
+                markup_percent: mPercent,
+                markup_amount: mAmount,
+                retail_price: toNumber(item.retail),
+                is_changed: isChanged,
+            });
         });
 
-        return Array.from(updatesMap.values());
+        return hasAnyChange ? Array.from(updatesMap.values()) : [];
     };
 
     const handleSave = async () => {

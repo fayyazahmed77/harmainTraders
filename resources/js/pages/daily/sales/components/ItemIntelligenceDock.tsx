@@ -164,9 +164,9 @@ export const ItemIntelligenceDock: React.FC<ItemIntelligenceDockProps> = ({
                     </div>
 
                     {/* Compact 12-Col Horizontal Intelligence Grid (~half height, zero dead space) */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-2 px-2.5 py-2 items-stretch">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 px-2.5 py-2 items-stretch">
                         {/* 1. Stock Summary */}
-                        <div className="xl:col-span-2 rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-2 flex flex-col justify-between gap-1.5">
+                        <div className="lg:col-span-2 min-w-0 rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-2 flex flex-col justify-between gap-1.5">
                             <div className="flex items-center justify-between gap-1">
                                 <span className="text-[9px] font-black uppercase tracking-wider text-zinc-500 flex items-center gap-1 truncate">
                                     <Package className="w-3 h-3 text-orange-500 shrink-0" />
@@ -219,7 +219,7 @@ export const ItemIntelligenceDock: React.FC<ItemIntelligenceDockProps> = ({
                         </div>
 
                         {/* 2. Pricing T.P Matrix (2 compact rows max) */}
-                        <div className="xl:col-span-4 rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-2 flex flex-col gap-1.5">
+                        <div className="lg:col-span-4 min-w-0 rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-2 flex flex-col gap-1.5">
                             <div className="flex items-center justify-between gap-1">
                                 <span className="text-[9px] font-black uppercase tracking-wider text-zinc-500 flex items-center gap-1">
                                     <Sparkles className="w-3 h-3 text-orange-500 shrink-0" />
@@ -231,7 +231,7 @@ export const ItemIntelligenceDock: React.FC<ItemIntelligenceDockProps> = ({
                                     </span>
                                 )}
                             </div>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-1 flex-1 content-center">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-1 flex-1 content-center">
                                 {tiers.map((tier) => {
                                     const isCurrentRate =
                                         currentRowRate !== undefined &&
@@ -264,7 +264,7 @@ export const ItemIntelligenceDock: React.FC<ItemIntelligenceDockProps> = ({
                         </div>
 
                         {/* 3. Pricing & Cost Breakdown (2x2 compact grid) */}
-                        <div className="xl:col-span-3 rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-2 flex flex-col gap-1.5">
+                        <div className="lg:col-span-3 min-w-0 rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-2 flex flex-col gap-1.5">
                             <div className="flex items-center gap-1">
                                 <Banknote className="w-3 h-3 text-purple-500 shrink-0" />
                                 <span className="text-[9px] font-black uppercase tracking-wider text-zinc-500">
@@ -300,7 +300,7 @@ export const ItemIntelligenceDock: React.FC<ItemIntelligenceDockProps> = ({
                         </div>
 
                         {/* 4. Last Purchase History (2x2 compact grid) */}
-                        <div className="xl:col-span-3 rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-2 flex flex-col gap-1.5">
+                        <div className="lg:col-span-3 min-w-0 rounded-lg border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/50 p-2 flex flex-col gap-1.5">
                             <div className="flex items-center gap-1">
                                 <Calendar className="w-3 h-3 text-orange-500 shrink-0" />
                                 <span className="text-[9px] font-black uppercase tracking-wider text-zinc-500">
