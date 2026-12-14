@@ -1047,28 +1047,12 @@ class SalesController extends Controller implements HasMiddleware
         $pdfPaymentSummary = $this->getSalePdfPaymentSummary($sale);
 
         $format = $request->get('format', 'big');
-        $view = $format === 'small' ? 'pdf.saleshalf' : 'pdf.sale';
-
-        $pdf = Pdf::loadView($view, compact('sale', 'firm', 'pdfPaymentSummary'));
 
         if ($format === 'small') {
-            // Receipt size for thermal printers.
-            // 28pt per item handles long product names that wrap to 2+ lines.
-            // 400pt base covers header, customer info, table header, totals & footer.
-            $itemCount = count($sale->items);
-            $hasBonus   = $sale->items->sum('bonus_qty_carton') > 0 || $sale->items->sum('bonus_qty_pcs') > 0;
-            $ptPerItem  = $hasBonus ? 30 : 28; // bonus column = slightly taller rows
-            $height = 400 + ($itemCount * $ptPerItem);
-            if ($sale->extra_discount > 0) {
-                $height += 20;
-            }
-            if ($pdfPaymentSummary['applied_advance'] > 0.005 && $pdfPaymentSummary['cash_received'] > 0.005) {
-                $height += 18;
-            }
-            $height = max(400, $height);
-            $pdf->setPaper([0, 0, 226.77, $height], 'portrait'); // ~80mm width
+            $pdf = \App\Support\ThermalPdf::loadView('pdf.saleshalf', compact('sale', 'firm', 'pdfPaymentSummary'));
         } else {
-            $pdf->setPaper('A4', 'portrait');
+            $pdf = Pdf::loadView('pdf.sale', compact('sale', 'firm', 'pdfPaymentSummary'))
+                ->setPaper('A4', 'portrait');
         }
 
         return $pdf->stream("Sale-Invoice-$id.pdf");
@@ -1087,27 +1071,14 @@ class SalesController extends Controller implements HasMiddleware
         $pdfPaymentSummary = $this->getSalePdfPaymentSummary($sale);
 
         $format = $request->get('format', 'big');
-        $view = $format === 'small' ? 'pdf.saleshalf' : 'pdf.sale';
 
         $firm = \App\Models\Firm::find($sale->firm_id) ?? \App\Models\Firm::where('defult', 1)->first() ?? \App\Models\Firm::first();
 
-        $pdf = Pdf::loadView($view, compact('sale', 'firm', 'pdfPaymentSummary'));
-
         if ($format === 'small') {
-            $itemCount  = count($sale->items);
-            $hasBonus   = $sale->items->sum('bonus_qty_carton') > 0 || $sale->items->sum('bonus_qty_pcs') > 0;
-            $ptPerItem  = $hasBonus ? 30 : 28;
-            $height = 400 + ($itemCount * $ptPerItem);
-            if ($sale->extra_discount > 0) {
-                $height += 20;
-            }
-            if ($pdfPaymentSummary['applied_advance'] > 0.005 && $pdfPaymentSummary['cash_received'] > 0.005) {
-                $height += 18;
-            }
-            $height = max(400, $height);
-            $pdf->setPaper([0, 0, 226.77, $height], 'portrait');
+            $pdf = \App\Support\ThermalPdf::loadView('pdf.saleshalf', compact('sale', 'firm', 'pdfPaymentSummary'));
         } else {
-            $pdf->setPaper('A4', 'portrait');
+            $pdf = Pdf::loadView('pdf.sale', compact('sale', 'firm', 'pdfPaymentSummary'))
+                ->setPaper('A4', 'portrait');
         }
 
         return $pdf->download("Sale-Invoice-$id.pdf");

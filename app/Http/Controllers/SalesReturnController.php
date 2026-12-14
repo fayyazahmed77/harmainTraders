@@ -989,19 +989,14 @@ public function getCustomerInvoices($customerId)
     {
         $salesReturn = SalesReturn::with(['customer', 'salesman', 'items.item'])->findOrFail($id);
         $format = $request->get('format', 'big');
-        $view = $format === 'small' ? 'pdf.sales_return_half' : 'pdf.sales_return';
 
         $firm = \App\Models\Firm::find($salesReturn->firm_id) ?? \App\Models\Firm::where('defult', 1)->first() ?? \App\Models\Firm::first();
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView($view, compact('salesReturn', 'firm'));
-
         if ($format === 'small') {
-            $itemCount = count($salesReturn->items);
-            $height = 320 + ($itemCount * 16);
-            $height = max(280, $height);
-            $pdf->setPaper([0, 0, 226.77, $height], 'portrait');
+            $pdf = \App\Support\ThermalPdf::loadView('pdf.sales_return_half', compact('salesReturn', 'firm'));
         } else {
-            $pdf->setPaper('A4', 'portrait');
+            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.sales_return', compact('salesReturn', 'firm'))
+                ->setPaper('A4', 'portrait');
         }
 
         return $pdf->stream("Sales-Return-{$salesReturn->invoice}.pdf");

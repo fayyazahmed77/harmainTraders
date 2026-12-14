@@ -157,14 +157,14 @@ class OnlineOrderPlacementService
                     $loosCtn = (float)$oi->loos_ctn;
                     $price = (float)$oi->price;
 
-                    // If offertype == '1' (Customer Group Offer)
-                    if ((string)$offer->offertype === '1' && $packingQty > 1) {
+                    // If offertype == '1' (Customer Group Offer), respect Carton (pack_ctn) vs Loose (loos_ctn) even when packingQty === 1
+                    if ((string)$offer->offertype === '1') {
                         $pricePiece = $loosCtn > 0 ? $loosCtn : ($price > 0 ? $price / $packingQty : (float)$product->trade_price);
                         $ctnRatePerPc = $packCtn > 0 ? $packCtn : ($price > 0 ? $price : (float)$product->trade_price);
                         $priceCarton = $ctnRatePerPc * $packingQty;
                     } else {
-                        // Market offer or 1-piece packing
-                        $pricePiece = $loosCtn > 0 ? $loosCtn : ($price > 0 ? $price : (float)$product->trade_price);
+                        // Market offer
+                        $pricePiece = $price > 0 ? $price : ($loosCtn > 0 ? $loosCtn : (float)$product->trade_price);
                         $priceCarton = $pricePiece * $packingQty;
                     }
                 } else {

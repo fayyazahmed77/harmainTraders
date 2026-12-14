@@ -14,19 +14,27 @@
         }
 
         body {
-            font-family: 'Helvetica', 'Arial', sans-serif;
+            font-family: 'DejaVu Sans', sans-serif;
             color: #000;
-            font-size: 10px;
+            font-size: 10.5px;
             margin: 0;
             padding: 0;
-            line-height: 1.3;
+            line-height: 1.35;
         }
 
         .receipt-wrapper {
-            width: 66mm;
-            /* Further reduced width for maximum safety on 80mm/58mm printers */
+            width: 70mm;
+            /* Balanced width on 80mm thermal paper while keeping safe print-head margins */
             margin: 0 auto;
-            padding-right: 0mm; /* Safe margin for printer head to prevent cut-off */
+            padding-right: 0mm;
+        }
+
+        .num {
+            font-family: 'DejaVu Sans', sans-serif;
+            font-size: 10px;
+            font-weight: normal;
+            letter-spacing: 0.35px;
+            white-space: nowrap;
         }
 
         .text-center {
@@ -47,7 +55,6 @@
 
         .header {
             margin-bottom: 5px;
-            padding-right: 2mm;
         }
 
         .brand-name {
@@ -57,8 +64,10 @@
         }
 
         .contact-info {
-            font-size: 9px;
+            font-size: 8.5px;
             margin-bottom: 5px;
+            letter-spacing: 0.05px;
+            white-space: nowrap;
         }
 
         .invoice-bar {
@@ -74,23 +83,33 @@
         }
 
         .info-section {
+            display: table;
+            width: 100%;
             margin-bottom: 5px;
-            font-size: 9px;
+            font-size: 9.5px;
         }
 
         .info-row {
-            margin-bottom: 2px;
+            display: table-row;
         }
 
         .info-label {
-            display: inline-block;
-            width: 60px;
+            display: table-cell;
+            width: 68px;
+            padding-bottom: 2px;
+            padding-right: 4px;
             color: #000;
             font-weight: bold;
+            white-space: nowrap;
+            vertical-align: top;
         }
 
         .info-value {
+            display: table-cell;
+            padding-bottom: 2px;
             font-weight: bold;
+            letter-spacing: 0.25px;
+            vertical-align: top;
         }
 
         .items-table {
@@ -109,22 +128,22 @@
 
         .items-table th {
             border-bottom: 1px solid #000;
-            padding: 2px 0;
+            padding: 3px 0.8mm;
             font-size: 9px;
             text-align: left;
         }
 
         .w-bonus {
-            width: 31%;
+            width: 25%;
         }
 
         .w-normal {
-            width: 44%;
+            width: 34%;
         }
 
         .items-table td {
-            padding: 2px 0;
-            font-size: 9px;
+            padding: 3px 0.8mm;
+            font-size: 9.5px;
             vertical-align: top;
             word-wrap: break-word;
         }
@@ -143,7 +162,8 @@
 
         .totals-section {
             width: 100%;
-            font-size: 10px;
+            font-size: 10.5px;
+            line-height: 1.45;
             page-break-inside: avoid;
         }
 
@@ -153,16 +173,23 @@
 
         .total-label {
             float: left;
-            width: 65%;
+            width: 63%;
             text-align: right;
             padding-right: 5px;
         }
 
         .total-value {
             float: right;
-            width: 33%;
+            width: 35%;
             text-align: right;
             padding-right: 2mm;
+            letter-spacing: 0.35px;
+            white-space: nowrap;
+        }
+
+        .total-highlight {
+            font-size: 11.5px;
+            font-weight: bold;
         }
 
         .footer-text {
@@ -229,14 +256,14 @@
         <table class="items-table">
             <thead>
                 <tr class="border-top border-bottom">
-                    <th style="width: 7%; text-align: center; border-left: 1px solid #000;">F</th>
-                    <th style="width: 7%; text-align: center; border-left: 1px solid #000;">P</th>
+                    <th style="width: 6%; text-align: center; border-left: 1px solid #000;">F</th>
+                    <th style="width: 6%; text-align: center; border-left: 1px solid #000;">P</th>
                     @if($hasBonus)
-                    <th style="width: 10%; text-align: center; border-left: 1px solid #000;">Bns</th>
+                    <th style="width: 9%; text-align: center; border-left: 1px solid #000;">Bns</th>
                     @endif
-                    <th class="{{ $hasBonus ? 'w-bonus' : 'w-normal' }}" style="border-left: 1px solid #000;">Item(s)</th>
-                    <th style="width: 13%; text-align: right; border-left: 1px solid #000; padding-right: 1mm;">MRP</th>
-                    <th style="width: 13%; text-align: right; border-left: 1px solid #000; padding-right: 1mm;">Rate</th>
+                    <th class="{{ $hasBonus ? 'w-bonus' : 'w-normal' }}" style="border-left: 1px solid #000; padding-left: 1mm;">Item(s)</th>
+                    <th style="width: 11%; text-align: right; border-left: 1px solid #000; padding-right: 1mm;">MRP</th>
+                    <th style="width: 14%; text-align: right; border-left: 1px solid #000; padding-right: 1mm;">Rate</th>
                     <th style="width: 11%; text-align: right; border-left: 1px solid #000; padding-right: 1mm;">Disc</th>
                     <th style="width: 18%; text-align: right; border-left: 1px solid #000; padding-right: 1mm; border-right: 1px solid #000;">Amount</th>
                 </tr>
@@ -251,16 +278,16 @@
                 if (($item->bonus_qty_pcs ?? 0) > 0) $bonusText .= number_format($item->bonus_qty_pcs, 0).'P';
                 @endphp
                 <tr>
-                    <td class="text-center" style="border-left: 1px solid #000;">{{ (int)$item->qty_carton }}</td>
-                    <td class="text-center" style="border-left: 1px solid #000;">{{ (int)$item->qty_pcs }}</td>
+                    <td class="text-center num" style="border-left: 1px solid #000;">{{ (int)$item->qty_carton }}</td>
+                    <td class="text-center num" style="border-left: 1px solid #000;">{{ (int)$item->qty_pcs }}</td>
                     @if($hasBonus)
-                    <td class="text-center" style="border-left: 1px solid #000;">{{ $bonusText ?: '-' }}</td>
+                    <td class="text-center num" style="border-left: 1px solid #000;">{{ $bonusText ?: '-' }}</td>
                     @endif
-                    <td style="border-left: 1px solid #000;">{{ $item->item->title }}</td>
-                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ format_rate($item->item->retail ?? $item->retail_price ?? 0) }}</td>
-                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ format_rate($item->trade_price) }}</td>
-                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ \App\Support\AmountFormatter::format($disc_percent) }}</td>
-                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm; border-right: 1px solid #000;">{{ \App\Support\AmountFormatter::format($item->subtotal - $item->discount) }}</td>
+                    <td style="border-left: 1px solid #000; padding: 3px 1mm;">{{ $item->item->title }}</td>
+                    <td class="text-right num" style="border-left: 1px solid #000; padding-right: 1mm;">{{ format_rate($item->item->retail ?? $item->retail_price ?? 0) }}</td>
+                    <td class="text-right num" style="border-left: 1px solid #000; padding-right: 1mm;">{{ format_rate($item->trade_price) }}</td>
+                    <td class="text-right num" style="border-left: 1px solid #000; padding-right: 1mm;">{{ \App\Support\AmountFormatter::discountPercent($item->discount, $subtotal_gross) }}</td>
+                    <td class="text-right num" style="border-left: 1px solid #000; padding-right: 1mm; border-right: 1px solid #000;">{{ \App\Support\AmountFormatter::format($item->subtotal - $item->discount) }}</td>
                 </tr>
                 @endforeach
             </tbody>
@@ -301,7 +328,7 @@
             $prev_balance = $supplier_bal - $invoice_total + $paid;
             @endphp
 
-            <div class="total-row clearfix bold">
+            <div class="total-row clearfix bold total-highlight">
                 <span class="total-label">Total Bill :-</span>
                 <span class="total-value">{{ number_format($invoice_total, 0) }}</span>
             </div>
@@ -313,7 +340,7 @@
 
             <div class="dashed-bottom" style="margin: 2px 0;"></div>
 
-            <div class="total-row clearfix bold">
+            <div class="total-row clearfix bold total-highlight">
                 <span class="total-label">Total Balance :-</span>
                 <span class="total-value">{{ number_format($invoice_total + $prev_balance, 0) }}</span>
             </div>
@@ -325,7 +352,7 @@
 
             <div class="dashed-bottom" style="margin: 2px 0;"></div>
 
-            <div class="total-row clearfix bold">
+            <div class="total-row clearfix bold total-highlight">
                 <span class="total-label">Net Payable :</span>
                 <span class="total-value">{{ number_format($invoice_total + $prev_balance - $paid, 0) }}</span>
             </div>
@@ -334,7 +361,7 @@
         <!-- Footer -->
         <div class="footer-text text-center">
             <div style="border-top: 1px dashed #000; margin: 6px 0;"></div>
-            <div style="font-size: 9px; color: #000; margin-bottom: 2px;">
+            <div style="font-size: 9px; color: #000; margin-bottom: 2px; letter-spacing: 0.25px;">
                 Phone: {{ $firm->phone ?? '' }} 
             </div>
             <div style="font-size: 9px; font-weight: bold; color: #000;">

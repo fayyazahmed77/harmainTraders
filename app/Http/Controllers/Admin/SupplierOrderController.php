@@ -316,22 +316,7 @@ class SupplierOrderController extends Controller implements HasMiddleware
         $format = $request->get('format', 'big');
 
         if ($format === 'small' || $format === 'thermal') {
-            $view = 'admin.supplier-order.thermal';
-            $pdf = Pdf::loadView($view, compact('order', 'firm'));
-
-            // Calculate height accounting for wrapped item titles + writable space after each row
-            $rowsHeight = 0;
-            foreach ($order->items as $orderItem) {
-                $titleLen = mb_strlen($orderItem->item->title ?? '');
-                $lines = max(1, (int) ceil($titleLen / 18));
-                $rowsHeight += ($lines * 10) + 19;
-            }
-            $height = 290 + $rowsHeight;
-            if (($order->total_discount ?? 0) > 0) {
-                $height += 16;
-            }
-            $height = max(300, (int) ceil($height));
-            $pdf->setPaper([0, 0, 226.77, $height], 'portrait');
+            $pdf = \App\Support\ThermalPdf::loadView('admin.supplier-order.thermal', compact('order', 'firm'));
 
             return $pdf->stream("Supplier-Order-$id.pdf");
         }

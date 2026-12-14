@@ -835,19 +835,14 @@ class PurchaseReturnController extends Controller implements HasMiddleware
     {
         $purchaseReturn = PurchaseReturn::with(['supplier', 'salesman', 'items.item'])->findOrFail($id);
         $format = $request->get('format', 'big');
-        $view = $format === 'small' ? 'pdf.purchase_return_half' : 'pdf.purchase_return';
 
         $firm = \App\Models\Firm::find($purchaseReturn->firm_id) ?? \App\Models\Firm::where('defult', 1)->first() ?? \App\Models\Firm::first();
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView($view, compact('purchaseReturn', 'firm'));
-
         if ($format === 'small') {
-            $itemCount = count($purchaseReturn->items);
-            $height = 320 + ($itemCount * 16);
-            $height = max(280, $height);
-            $pdf->setPaper([0, 0, 226.77, $height], 'portrait');
+            $pdf = \App\Support\ThermalPdf::loadView('pdf.purchase_return_half', compact('purchaseReturn', 'firm'));
         } else {
-            $pdf->setPaper('A4', 'portrait');
+            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.purchase_return', compact('purchaseReturn', 'firm'))
+                ->setPaper('A4', 'portrait');
         }
 
         return $pdf->stream("Purchase-Return-{$purchaseReturn->invoice}.pdf");

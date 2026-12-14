@@ -214,8 +214,8 @@ $logo_base64 = 'data:image/' . $logo_type . ';base64,' . base64_encode($logo_dat
                     @endif
                 </td>
                 @if($offer->offertype == '1')
-                    <td>{{ $item->pack_ctn }}</td>
-                    <td>{{ $item->loos_ctn }}</td>
+                    <td>{{ \App\Support\AmountFormatter::format($item->pack_ctn) }}</td>
+                    <td>{{ \App\Support\AmountFormatter::format($item->loos_ctn) }}</td>
                 @else
                     <td>{{ \App\Support\AmountFormatter::format($item->price) }}</td>
                 @endif

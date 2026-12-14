@@ -398,7 +398,7 @@ if (file_exists($logo_path)) {
                     @php
                     // Calculations
                     $packing = $item->item->packing_qty ?: 1;
-                    $subtotal_gross = ($item->trade_price / $packing) * $item->total_pcs;
+                    $subtotal_gross = (float)$item->subtotal > 0 ? (float)$item->subtotal : (($item->trade_price / $packing) * $item->total_pcs);
                     $disc_percent = $subtotal_gross > 0 ? ($item->discount / $subtotal_gross) * 100 : 0;
                     $after_disc_rate = $item->trade_price * (1 - ($disc_percent / 100));
                     @endphp
@@ -406,11 +406,11 @@ if (file_exists($logo_path)) {
                         <td>{{ (int)$item->qty_carton }}</td>
                         <td>{{ (int)$item->qty_pcs }}</td>
                         <td class="text-left">{{ $item->item->title }}</td>
-                        <td>{{ number_format($item->item->retail ?? 0, 0) }}</td>
-                        <td>{{ number_format($item->trade_price, 0) }}</td>
-                        <td>{{ number_format($disc_percent, 0) }}</td>
-                        <td>{{ number_format($after_disc_rate, 0) }}</td>
-                        <td class="text-right">{{ number_format($item->subtotal - $item->discount, 0) }}</td>
+                        <td>{{ format_rate($item->item->retail ?? 0) }}</td>
+                        <td>{{ format_rate($item->trade_price) }}</td>
+                        <td>{{ \App\Support\AmountFormatter::discountPercent($item->discount, $subtotal_gross) }}</td>
+                        <td>{{ \App\Support\AmountFormatter::format($after_disc_rate) }}</td>
+                        <td class="text-right">{{ \App\Support\AmountFormatter::format($item->subtotal - $item->discount) }}</td>
                     </tr>
                     @endforeach
                 </tbody>

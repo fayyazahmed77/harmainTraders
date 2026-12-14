@@ -912,15 +912,11 @@ class OnlineOrderAdminController extends Controller implements HasMiddleware
             $previousBalance = (float) ($order->customerUser->account->current_balance ?? 0);
         }
 
-        $view = $format === 'small' ? 'pdf.online-order-small' : 'pdf.online-order';
-        $pdf = Pdf::loadView($view, compact('order', 'firm', 'previousBalance'));
-
         if ($format === 'small') {
-            $itemCount = count($order->items);
-            $height = max(420, 400 + ($itemCount * 28));
-            $pdf->setPaper([0, 0, 226.77, $height], 'portrait');
+            $pdf = \App\Support\ThermalPdf::loadView('pdf.online-order-small', compact('order', 'firm', 'previousBalance'));
         } else {
-            $pdf->setPaper('A4', 'portrait');
+            $pdf = Pdf::loadView('pdf.online-order', compact('order', 'firm', 'previousBalance'))
+                ->setPaper('A4', 'portrait');
         }
 
         $filename = "Order-Invoice-{$order->order_no}.pdf";

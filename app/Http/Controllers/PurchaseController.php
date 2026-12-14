@@ -13,6 +13,7 @@ use App\Models\Payment;
 use App\Models\PaymentAllocation;
 use App\Models\Chequebook;
 use App\Services\AdvanceAllocationService;
+use App\Services\OfferListSyncService;
 use App\Services\StockService;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -565,6 +566,10 @@ class PurchaseController extends Controller implements HasMiddleware
                     }
 
                     $item->save();
+
+                    if ($request->update_prices && $item->wasChanged('trade_price')) {
+                        app(OfferListSyncService::class)->syncItemPricesForActiveOffers($item, true);
+                    }
                 }
             }
 
@@ -1028,6 +1033,10 @@ class PurchaseController extends Controller implements HasMiddleware
                             $newTradePrice = $netRate + ($netRate * $percentage / 100);
                             $item->trade_price = $this->roundTradePrice($newTradePrice);
                             $item->save();
+
+                            if ($item->wasChanged('trade_price')) {
+                                app(OfferListSyncService::class)->syncItemPricesForActiveOffers($item, true);
+                            }
                         }
                     }
                 }
@@ -1074,18 +1083,12 @@ class PurchaseController extends Controller implements HasMiddleware
         $firm = Firm::find($purchase->firm_id);
 
         $format = $request->get('format', 'big');
-        $view = $format === 'small' ? 'pdf.purchasehalf' : 'pdf.purchase';
-
-        $pdf = Pdf::loadView($view, compact('purchase', 'firm'));
 
         if ($format === 'small') {
-            // Receipt size for thermal printers
-            $itemCount = count($purchase->items);
-            $height = 320 + ($itemCount * 16);
-            $height = max(280, $height);
-            $pdf->setPaper([0, 0, 226.77, $height], 'portrait'); // ~80mm width
+            $pdf = \App\Support\ThermalPdf::loadView('pdf.purchasehalf', compact('purchase', 'firm'));
         } else {
-            $pdf->setPaper('A4', 'portrait');
+            $pdf = Pdf::loadView('pdf.purchase', compact('purchase', 'firm'))
+                ->setPaper('A4', 'portrait');
         }
 
         return $pdf->stream("Purchase-Invoice-$id.pdf");

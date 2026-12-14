@@ -377,15 +377,14 @@ $logo_base64 = 'data:image/' . $logo_type . ';base64,' . base64_encode($logo_dat
                         <td>{{ $item->qty_carton }}</td>
                         <td>{{ $item->qty_pcs }}</td>
                         <td class="text-left">{{ $item->item->title }}</td>
-                        <td>{{ number_format($item->trade_price, 0) }}</td>
+                        <td>{{ format_rate($item->trade_price) }}</td>
                         @php
                         $base = $item->subtotal - $item->gst_amount;
                         $taxPer = ($base > 0) ? ($item->gst_amount / $base) * 100 : 0;
                         $discBase = $base + $item->discount;
-                        $discPer = ($discBase > 0) ? ($item->discount / $discBase) * 100 : 0;
                         @endphp
-                        <td>{{ number_format($taxPer, 0) }}</td>
-                        <td>{{ number_format($discPer, 0) }}</td>
+                        <td>{{ \App\Support\AmountFormatter::format($taxPer) }}</td>
+                        <td>{{ \App\Support\AmountFormatter::discountPercent($item->discount, $discBase) }}</td>
                         <td class="text-right" style="border-right: none;">{{ number_format($item->subtotal, 0) }}</td>
                     </tr>
                     @endforeach

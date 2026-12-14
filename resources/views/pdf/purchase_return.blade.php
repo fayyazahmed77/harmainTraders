@@ -376,12 +376,12 @@ $logo_base64 = 'data:image/' . $logo_type . ';base64,' . base64_encode($logo_dat
                         <td>{{ $item->qty_carton }}</td>
                         <td>{{ $item->qty_pcs }}</td>
                         <td class="text-left">{{ $item->item->title }}</td>
-                        <td>{{ number_format($item->trade_price, 0) }}</td>
+                        <td>{{ format_rate($item->trade_price) }}</td>
                         @php
-                        $base = $item->trade_price * $item->total_pcs;
-                        $discPer = ($base > 0) ? ($item->discount / $base) * 100 : 0;
+                        $base = (float)$item->subtotal - (float)($item->gst_amount ?? 0);
+                        $discBase = $base + (float)$item->discount;
                         @endphp
-                        <td>{{ number_format($discPer, 0) }}</td>
+                        <td>{{ \App\Support\AmountFormatter::discountPercent($item->discount, $discBase) }}</td>
                         <td class="text-right" style="border-right: none;">{{ number_format($item->subtotal, 0) }}</td>
                     </tr>
                     @endforeach

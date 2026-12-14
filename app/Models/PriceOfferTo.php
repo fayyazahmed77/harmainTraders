@@ -13,6 +13,9 @@ class PriceOfferTo extends Model
         "firm_id",
         "date",
         "offertype",
+        "carton_tier",
+        "loose_tier",
+        "market_tier",
         "created_by",
         "message_line_id",
         "is_live",
@@ -20,6 +23,9 @@ class PriceOfferTo extends Model
 
     protected $casts = [
         'is_live' => 'boolean',
+        'carton_tier' => 'integer',
+        'loose_tier' => 'integer',
+        'market_tier' => 'integer',
     ];
 
     public function messageLine()

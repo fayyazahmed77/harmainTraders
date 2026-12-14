@@ -734,41 +734,26 @@ class PaymentController extends Controller implements HasMiddleware
     {
         $payment = Payment::with(['account', 'paymentAccount', 'allocations.bill', 'cheque', 'messageLine', 'firm'])->findOrFail($id);
         $format = $request->get('format', 'big');
-        $view = $format === 'small' ? 'pdf.payment-voucher_half' : 'pdf.payment-voucher';
 
         if ($payment->group_id) {
             $groupPayments = Payment::with(['account', 'paymentAccount', 'allocations.bill', 'cheque', 'messageLine', 'firm'])
                 ->where('group_id', $payment->group_id)
                 ->get();
 
-            // For combined slip, we pass the collection
-            $pdf = PDF::loadView($view, [
+            $data = [
                 'payment' => $payment,
                 'groupPayments' => $groupPayments,
-                'isCombined' => true
-            ]);
+                'isCombined' => true,
+            ];
         } else {
-            $pdf = PDF::loadView($view, compact('payment'));
+            $data = compact('payment');
         }
 
         if ($format === 'small') {
-            $rowCount = 1;
-            if ($payment->group_id) {
-                $rowCount = Payment::where('group_id', $payment->group_id)->count();
-            }
-            
-            $height = 330 + ($rowCount * 18);
-            if ($payment->remarks) {
-                $height += 35;
-            }
-            $msgLine = $payment->messageLine ?? $payment->message_line ?? null;
-            if ($msgLine) {
-                $height += 35;
-            }
-            
-            $pdf->setPaper([0, 0, 226.77, $height], 'portrait');
+            $pdf = \App\Support\ThermalPdf::loadView('pdf.payment-voucher_half', $data);
         } else {
-            $pdf->setPaper('A4', 'portrait');
+            $pdf = PDF::loadView('pdf.payment-voucher', $data)
+                ->setPaper('A4', 'portrait');
         }
 
         return $pdf->stream($payment->voucher_no . '.pdf');

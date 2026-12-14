@@ -111,6 +111,9 @@ class OfferListController extends Controller implements HasMiddleware
             'firm_id' => 'nullable|exists:firms,id',
             'date' => 'required|date',
             'price_type' => 'required',
+            'carton_tier' => 'nullable|integer|min:1|max:7',
+            'loose_tier' => 'nullable|integer|min:1|max:7',
+            'market_tier' => 'nullable|integer|min:1|max:7',
             'items' => 'required|array|min:1',
             'items.*.item_id' => 'required|exists:items,id',
             'items.*.price' => 'required|numeric',
@@ -125,18 +128,28 @@ class OfferListController extends Controller implements HasMiddleware
                 'firm_id' => $request->firm_id,
                 'date' => $request->date,
                 'offertype' => (string)$request->price_type,
+                'carton_tier' => (int) ($request->carton_tier ?? 1),
+                'loose_tier' => (int) ($request->loose_tier ?? 2),
+                'market_tier' => (int) ($request->market_tier ?? 7),
                 'created_by' => Auth::id() ?? 1,
                 'message_line_id' => $request->message_line_id,
             ]);
 
+            $priceTypeEnum = ((string) $request->price_type === '2') ? 'retail' : 'trade';
+
             // Create offer items
             foreach ($request->items as $item) {
+                $rawType = $item['price_type'] ?? null;
+                $resolvedType = in_array($rawType, ['trade', 'retail', 'wholesale', 'special', 'trade-retail'], true)
+                    ? $rawType
+                    : $priceTypeEnum;
+
                 OfferList::create([
                     'offer_id' => $offer->id,
                     'item_id' => $item['item_id'],
                     'pack_ctn' => $item['pack_ctn'] ?? 0,
                     'loos_ctn' => $item['loos_ctn'] ?? 0,
-                    'price_type' => $item['price_type'] ?? '1',
+                    'price_type' => $resolvedType,
                     'mrp' => $item['mrp'] ?? null,
                     'price' => $item['price'],
                     'scheme' => $item['scheme'] ?? null,
@@ -195,9 +208,20 @@ class OfferListController extends Controller implements HasMiddleware
 
     public function toggleLive($id)
     {
-        $offer = PriceOfferTo::findOrFail($id);
-        $offer->is_live = !$offer->is_live;
-        $offer->save();
+        DB::transaction(function () use ($id) {
+            $offer = PriceOfferTo::findOrFail($id);
+            $newState = !$offer->is_live;
+
+            if ($newState) {
+                PriceOfferTo::where('offertype', $offer->offertype)
+                    ->where('id', '!=', $offer->id)
+                    ->where('is_live', true)
+                    ->update(['is_live' => false]);
+            }
+
+            $offer->is_live = $newState;
+            $offer->save();
+        });
 
         return redirect()->back()->with('success', 'Offer status updated successfully!');
     }

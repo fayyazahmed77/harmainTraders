@@ -532,7 +532,7 @@ $firm_logo_base64 = 'data:image/' . $f_type . ';base64,' . base64_encode($f_data
                         <td class="text-left">{{ $item->item->title }}</td>
                         <td>{{ number_format($item->item->retail ?? 0, 0) }}</td>
                         <td>{{ number_format($item->trade_price, 0) }}</td>
-                        <td>{{ \App\Support\AmountFormatter::format($disc_percent > 0 ? $disc_percent : 0) }}</td>
+                        <td>{{ \App\Support\AmountFormatter::discountPercent($item->discount, $subtotal_gross) }}</td>
                         <td>{{ \App\Support\AmountFormatter::format($after_disc_rate) }}</td>
                         <td class="text-right">{{ \App\Support\AmountFormatter::format($item->subtotal - $item->discount) }}</td>
                     </tr>

@@ -410,8 +410,8 @@ class ItemsController extends Controller implements HasMiddleware
         ]);
         $item->update($validated);
 
-        // Check if price or packing fields changed and sync active live offers safely
-        $priceFields = ['trade_price', 'retail', 'pt2', 'pt3', 'pt4', 'pt5', 'pt6', 'pt7', 'packing_qty'];
+        // Check if price, tier, packing, or scheme fields changed and sync active live offers safely
+        $priceFields = ['trade_price', 'retail', 'pt2', 'pt3', 'pt4', 'pt5', 'pt6', 'pt7', 'packing_qty', 'scheme', 'scheme2'];
         $hasPriceChanged = false;
         foreach ($priceFields as $field) {
             if ($item->wasChanged($field)) {
@@ -421,7 +421,7 @@ class ItemsController extends Controller implements HasMiddleware
         }
 
         if ($hasPriceChanged || $request->boolean('sync_live_offers')) {
-            app(OfferListSyncService::class)->syncItemPricesForActiveOffers($item);
+            app(OfferListSyncService::class)->syncItemPricesForActiveOffers($item, true);
         }
 
         // Handle deletions
@@ -807,8 +807,8 @@ class ItemsController extends Controller implements HasMiddleware
 
         $item->save();
 
-        // Sync active live offers safely if any pricing tier changed
-        $priceFields = ['trade_price', 'retail', 'pt2', 'pt3', 'pt4', 'pt5', 'pt6', 'pt7'];
+        // Sync active live offers safely if any pricing tier or scheme changed
+        $priceFields = ['trade_price', 'retail', 'pt2', 'pt3', 'pt4', 'pt5', 'pt6', 'pt7', 'scheme', 'scheme2'];
         $hasPriceChanged = false;
         foreach ($priceFields as $field) {
             if ($item->wasChanged($field)) {
@@ -818,7 +818,7 @@ class ItemsController extends Controller implements HasMiddleware
         }
 
         if ($hasPriceChanged) {
-            app(OfferListSyncService::class)->syncItemPricesForActiveOffers($item);
+            app(OfferListSyncService::class)->syncItemPricesForActiveOffers($item, true);
         }
 
         // Attach updated real-time balances for this item

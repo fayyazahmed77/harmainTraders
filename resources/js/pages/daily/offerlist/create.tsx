@@ -379,11 +379,22 @@ export default function OfferListing({
         return items.find((it) => it.id === selectedItemId) ?? null;
     }, [selectedItemId, items]);
 
+    // Helper: Round calculated tier price using the half-rupee ceiling rule (.01-.49 -> .50, .50-.99 -> +1)
+    const roundHalfUp = (price: number): number => {
+        if (!Number.isFinite(price) || price <= 0) return 0;
+        const cents = Math.round(price * 100);
+        const whole = Math.floor(cents / 100);
+        const frac = cents % 100;
+        if (frac === 0) return whole;
+        if (frac <= 49) return whole + 0.5;
+        return whole + 1;
+    };
+
     // Helper: Calculate Category-specific Trade Price
     const calculatePrice = (item: Item, cat: string | number | null, forceTier?: number) => {
-        const actualTradePrice = Number(item.trade_price ?? 0);
+        const actualTradePrice = Number((Number(item.trade_price ?? 0)).toFixed(2));
         const catStr = forceTier ? String(forceTier) : (cat ? String(cat) : null);
-        if (!catStr || actualTradePrice <= 0) return actualTradePrice;
+        if (!catStr || catStr === "1" || actualTradePrice <= 0) return actualTradePrice;
 
         let percentage = 0;
         switch (catStr) {
@@ -395,7 +406,40 @@ export default function OfferListing({
             case "7": percentage = Number(item.pt7 ?? 0); break;
         }
 
-        return percentage > 0 ? Math.round(actualTradePrice * (1 + percentage / 100)) : actualTradePrice;
+        return percentage > 0 ? roundHalfUp(actualTradePrice * (1 + percentage / 100)) : actualTradePrice;
+    };
+
+    // Single helper to compute consistent offer row pricing across create, registry pick, loadAll, and tier switches
+    const computeOfferPricing = (item: Item) => {
+        if (offerType === "1") {
+            const packPrice = calculatePrice(item, null, Number(cartonPriceTier));
+            const loosePrice = calculatePrice(item, null, Number(loosePriceTier));
+            const fallbackMarket = calculatePrice(item, null, Number(marketPriceTier));
+            return {
+                pack_ctn: packPrice,
+                loos_ctn: loosePrice,
+                trade_price: loosePrice,
+                tp6: fallbackMarket,
+                pt7: Number(item[`pt${loosePriceTier}` as keyof Item] ?? 0),
+                scheme: item.scheme ?? "",
+            };
+        }
+
+        let tierNum = Number(marketPriceTier);
+        let pct = Number(item[`pt${tierNum}` as keyof Item] ?? 0);
+        if (tierNum === 7 && pct <= 0) {
+            if (Number(item.pt6 ?? 0) > 0) tierNum = 6;
+            else if (Number(item.pt5 ?? 0) > 0) tierNum = 5;
+        }
+        const marketPrice = calculatePrice(item, null, tierNum);
+        return {
+            pack_ctn: 0,
+            loos_ctn: marketPrice,
+            trade_price: marketPrice,
+            tp6: marketPrice,
+            pt7: Number(item[`pt${tierNum}` as keyof Item] ?? 0),
+            scheme: item.scheme2 ?? "",
+        };
     };
 
     // Smart Pricing Alignment: Auto-select Trade Price and Sync manifest when customer or offer type changes
@@ -405,37 +449,9 @@ export default function OfferListing({
             const item = items.find(i => i.id === row.item_id);
             if (!item) return row;
 
-            const baseTP = Number(item.trade_price ?? 0);
-            const packingQty = Number(item.packing_qty) || 1;
-            
-            let offerPrice = baseTP;
-            let packPrice = baseTP;
-            let loosePrice = baseTP;
-            let tp6Price = baseTP;
-            let selectedPercentage = 0;
-
-            if (offerType === "1") {
-                packPrice = calculatePrice(item, null, Number(cartonPriceTier));
-                loosePrice = calculatePrice(item, null, Number(loosePriceTier));
-                offerPrice = loosePrice; 
-                selectedPercentage = Number(item[`pt${loosePriceTier}` as keyof Item] ?? 0);
-                tp6Price = calculatePrice(item, null, Number(marketPriceTier)); // fallback
-            } else if (offerType === "2") {
-                tp6Price = calculatePrice(item, null, Number(marketPriceTier));
-                offerPrice = tp6Price;
-                loosePrice = tp6Price;
-                selectedPercentage = Number(item[`pt${marketPriceTier}` as keyof Item] ?? 0);
-                packPrice = 0;
-            }
-
             return {
                 ...row,
-                trade_price: offerPrice,
-                pack_ctn: offerType === "1" ? packPrice : row.pack_ctn,
-                loos_ctn: offerType === "1" ? loosePrice : row.loos_ctn,
-                tp6: tp6Price,
-                pt7: selectedPercentage,
-                scheme: (offerType === "2" ? item.scheme2 : item.scheme) ?? ""
+                ...computeOfferPricing(item),
             };
         }));
     }, [selectedAccount, customerCategory, offerType, cartonPriceTier, loosePriceTier, marketPriceTier, items]);
@@ -508,44 +524,17 @@ export default function OfferListing({
         } else {
             const cat = categories.find(c => String(c.id) === String(item.category));
             const catName = cat ? cat.name : "Uncategorized";
-            
-            const baseTP = Number(item.trade_price ?? 0);
-            const packingQty = Number(item.packing_qty) || 1;
-            
-            let offerPrice = baseTP;
-            let packPrice = baseTP;
-            let loosePrice = baseTP;
-            let tp6Price = baseTP;
-            let selectedPercentage = 0;
-
-            if (offerType === "1") {
-                packPrice = calculatePrice(item, null, Number(cartonPriceTier));
-                loosePrice = calculatePrice(item, null, Number(loosePriceTier));
-                offerPrice = loosePrice; 
-                selectedPercentage = Number(item[`pt${loosePriceTier}` as keyof Item] ?? 0);
-                tp6Price = calculatePrice(item, null, Number(marketPriceTier)); // fallback
-            } else if (offerType === "2") {
-                tp6Price = calculatePrice(item, null, Number(marketPriceTier));
-                offerPrice = tp6Price;
-                loosePrice = Math.round(tp6Price / packingQty);
-                selectedPercentage = Number(item[`pt${marketPriceTier}` as keyof Item] ?? 0);
-                packPrice = 0;
-            }
+            const pricing = computeOfferPricing(item);
 
             const newRow: RowData = {
                 id: Date.now() + item.id + Math.random(),
                 item_id: item.id,
                 title: item.title,
-                pack_ctn: offerType === "1" ? packPrice : 0,
-                loos_ctn: offerType === "1" ? loosePrice : 0,
-                trade_price: offerPrice,
+                ...pricing,
                 retail: item.retail,
                 category_name: catName,
                 discount: item.discount?.toString() ?? "",
-                scheme: (offerType === "2" ? item.scheme2 : item.scheme) ?? "",
                 mrp: item.retail,
-                tp6: tp6Price,
-                pt7: selectedPercentage,
                 company: item.company
             };
 
@@ -573,44 +562,17 @@ export default function OfferListing({
         const allItemRows: RowData[] = items.map((item) => {
             const cat = categories.find(c => String(c.id) === String(item.category));
             const catName = cat ? cat.name : "Uncategorized";
-
-            const baseTP = Number(item.trade_price ?? 0);
-            const packingQty = Number(item.packing_qty) || 1;
-            
-            let offerPrice = baseTP;
-            let packPrice = baseTP;
-            let loosePrice = baseTP;
-            let tp6Price = baseTP;
-            let selectedPercentage = 0;
-
-            if (offerType === "1") {
-                packPrice = calculatePrice(item, null, Number(cartonPriceTier));
-                loosePrice = calculatePrice(item, null, Number(loosePriceTier));
-                offerPrice = loosePrice; 
-                selectedPercentage = Number(item[`pt${loosePriceTier}` as keyof Item] ?? 0);
-                tp6Price = calculatePrice(item, null, Number(marketPriceTier)); // fallback
-            } else if (offerType === "2") {
-                tp6Price = calculatePrice(item, null, Number(marketPriceTier));
-                offerPrice = tp6Price;
-                loosePrice = Math.round(tp6Price / packingQty);
-                selectedPercentage = Number(item[`pt${marketPriceTier}` as keyof Item] ?? 0);
-                packPrice = 0;
-            }
+            const pricing = computeOfferPricing(item);
 
             return {
                 id: Date.now() + item.id + Math.random(),
                 item_id: item.id,
                 title: item.title,
-                pack_ctn: offerType === "1" ? packPrice : 0,
-                loos_ctn: offerType === "1" ? loosePrice : 0,
-                trade_price: offerPrice,
+                ...pricing,
                 retail: item.retail,
                 category_name: catName,
                 discount: item.discount?.toString() ?? "",
-                scheme: (offerType === "2" ? item.scheme2 : item.scheme) ?? "",
                 mrp: item.retail,
-                tp6: tp6Price,
-                pt7: selectedPercentage,
                 company: item.company
             };
         });
@@ -635,22 +597,7 @@ export default function OfferListing({
 
         const cat = categories.find(c => String(c.id) === String(selected.category));
         const catName = cat ? cat.name : "Uncategorized";
-        
-        const packingQty = Number(selected.packing_qty) || 1;
-        let offerPrice = Number(selected.trade_price ?? 0);
-        let tp6Price = offerPrice;
-        let selectedPercentage = 0;
-
-        if (offerType === "1") {
-            const loosePrice = calculatePrice(selected, null, Number(loosePriceTier));
-            offerPrice = loosePrice;
-            selectedPercentage = Number(selected[`pt${loosePriceTier}` as keyof Item] ?? 0);
-            tp6Price = calculatePrice(selected, null, Number(marketPriceTier)); // fallback
-        } else if (offerType === "2") {
-            tp6Price = calculatePrice(selected, null, Number(marketPriceTier));
-            offerPrice = tp6Price;
-            selectedPercentage = Number(selected[`pt${marketPriceTier}` as keyof Item] ?? 0);
-        }
+        const pricing = computeOfferPricing(selected);
 
         setRows((prev) =>
             prev.map((row) =>
@@ -659,16 +606,11 @@ export default function OfferListing({
                         ...row,
                         item_id: itemId,
                         title: selected.title,
-                        pack_ctn: offerType === "1" ? calculatePrice(selected, null, Number(cartonPriceTier)) : 0,
-                        loos_ctn: offerType === "1" ? calculatePrice(selected, null, Number(loosePriceTier)) : tp6Price,
-                        trade_price: offerPrice,
+                        ...pricing,
                         retail: selected.retail,
                         category_name: catName,
                         discount: selected.discount?.toString() ?? "",
-                        scheme: (offerType === "2" ? selected.scheme2 : selected.scheme) ?? "",
                         mrp: selected.retail,
-                        tp6: tp6Price,
-                        pt7: selectedPercentage,
                         company: selected.company
                     }
                     : row
@@ -683,7 +625,7 @@ export default function OfferListing({
                 item_id: r.item_id,
                 pack_ctn: r.pack_ctn,
                 loos_ctn: r.loos_ctn,
-                price_type: offerType,
+                price_type: offerType === "2" ? "retail" : "trade",
                 mrp: r.mrp,
                 price: offerType === "1" ? r.trade_price : r.tp6,
                 scheme: r.scheme,
@@ -703,6 +645,9 @@ export default function OfferListing({
             firm_id: selectedFirm && selectedFirm !== "0" ? Number(selectedFirm) : null,
             date: formattedDate,
             price_type: offerType, // 1 or 2
+            carton_tier: Number(cartonPriceTier),
+            loose_tier: Number(loosePriceTier),
+            market_tier: Number(marketPriceTier),
             message_line_id: selectedMessageId && selectedMessageId !== "0" ? Number(selectedMessageId) : null,
             items: itemsData,
         }, {

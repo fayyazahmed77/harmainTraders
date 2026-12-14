@@ -71,6 +71,12 @@ interface Props {
     offer: Offer;
 }
 
+const formatPrice = (val: number | string | null | undefined) => {
+    const n = Number(val ?? 0);
+    if (!Number.isFinite(n)) return '0';
+    return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+};
+
 export default function View({ offer }: Props) {
     // Read optional ?group_by query param or default to 'company'
     const [groupBy, setGroupBy] = React.useState<'category' | 'company'>(() => {
@@ -312,13 +318,11 @@ export default function View({ offer }: Props) {
                                                 <thead className="hidden md:table-header-group">
                                                     <tr className="border-b border-zinc-200 dark:border-zinc-800 h-14 bg-zinc-50/50 dark:bg-zinc-950/20">
                                                         <th className="px-6 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400">Item</th>
-                                                        {offer.offertype === '1' ? (
+                                                        {offer.offertype === '1' && (
                                                             <>
                                                                 <th className="px-4 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 text-center">Carton Price</th>
                                                                 <th className="px-4 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 text-center">Loose Ctn Price</th>
                                                             </>
-                                                        ) : (
-                                                            <th className="px-4 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 text-center">Price</th>
                                                         )}
                                                         <th className="px-4 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 text-center">Retail Price</th>
                                                         <th className="px-4 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400">Scheme</th>
@@ -344,33 +348,26 @@ export default function View({ offer }: Props) {
                                                                     </span>
                                                                 </div>
                                                             </td>
-                                                            {offer.offertype === '1' ? (
+                                                            {offer.offertype === '1' && (
                                                                 <>
                                                                     <td className="md:px-4 py-1 md:py-0 block md:table-cell">
                                                                         <div className="flex flex-row justify-between md:justify-center items-center">
                                                                             <span className="text-[8px] font-black uppercase tracking-tighter text-zinc-400 leading-none md:hidden block">Carton Price</span>
-                                                                            <span className="text-xs font-black tabular-nums text-zinc-600 dark:text-zinc-400">Rs {Number(item.pack_ctn).toLocaleString()}</span>
+                                                                            <span className="text-xs font-black tabular-nums text-zinc-600 dark:text-zinc-400">Rs {formatPrice(item.pack_ctn)}</span>
                                                                         </div>
                                                                     </td>
                                                                     <td className="md:px-4 py-1 md:py-0 block md:table-cell">
                                                                         <div className="flex flex-row justify-between md:justify-center items-center">
                                                                             <span className="text-[8px] font-black uppercase tracking-tighter text-zinc-400 leading-none md:hidden block">Loose Ctn Price</span>
-                                                                            <span className="text-xs font-black tabular-nums text-zinc-600 dark:text-zinc-400">Rs {Number(item.loos_ctn).toLocaleString()}</span>
+                                                                            <span className="text-xs font-black tabular-nums text-zinc-600 dark:text-zinc-400">Rs {formatPrice(item.loos_ctn)}</span>
                                                                         </div>
                                                                     </td>
                                                                 </>
-                                                            ) : (
-                                                                <td className="md:px-4 py-1 md:py-0 block md:table-cell">
-                                                                    <div className="flex flex-row justify-between md:justify-center items-center">
-                                                                        <span className="text-[8px] font-black uppercase tracking-tighter text-zinc-400 leading-none md:hidden block">Price</span>
-                                                                        <span className="text-xs font-black tabular-nums text-blue-600 dark:text-blue-400">Rs {Number(item.price).toLocaleString()}</span>
-                                                                    </div>
-                                                                </td>
                                                             )}
                                                             <td className="md:px-4 py-1 md:py-0 block md:table-cell">
                                                                 <div className="flex flex-row justify-between md:justify-center items-center">
                                                                     <span className="text-[8px] font-black uppercase tracking-tighter text-zinc-400 leading-none md:hidden block">Retail Price</span>
-                                                                    <span className="text-xs font-black tabular-nums text-zinc-600 dark:text-zinc-400">Rs {item.mrp?.toLocaleString()}</span>
+                                                                    <span className="text-xs font-black tabular-nums text-zinc-600 dark:text-zinc-400">Rs {formatPrice(item.mrp)}</span>
                                                                 </div>
                                                             </td>
                                                             <td className="md:px-4 py-1 md:py-0 block md:table-cell">
@@ -385,7 +382,7 @@ export default function View({ offer }: Props) {
                                                                     <div className="flex flex-col items-end">
                                                                         <span className="text-sm font-black tabular-nums text-orange-600 dark:text-orange-400">
                                                                             <span className="text-[10px] mr-1 opacity-50 font-bold">Rs</span>
-                                                                            {Number(item.price).toLocaleString()}
+                                                                            {formatPrice(item.price)}
                                                                         </span>
                                                                         <div className="flex items-center gap-1 mt-0.5">
                                                                             <div className="h-1 w-1 rounded-full bg-emerald-500" />

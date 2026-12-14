@@ -14,18 +14,26 @@
         }
 
         body {
-            font-family: 'Helvetica', 'Arial', sans-serif;
+            font-family: 'DejaVu Sans', sans-serif;
             color: #000;
-            font-size: 10px;
+            font-size: 10.5px;
             margin: 0;
             padding: 0;
-            line-height: 1.3;
+            line-height: 1.35;
         }
 
         .receipt-wrapper {
-            width: 66mm;
+            width: 70mm;
             margin: 0 auto;
-            padding-right: 3mm;
+            padding-right: 0mm;
+        }
+
+        .num {
+            font-family: 'DejaVu Sans', sans-serif;
+            font-size: 10px;
+            font-weight: normal;
+            letter-spacing: 0.35px;
+            white-space: nowrap;
         }
 
         .text-center {
@@ -46,25 +54,26 @@
 
         .header {
             margin-bottom: 5px;
-            padding-right: 2mm;
         }
 
         .brand-name {
-            font-size: 15px;
+            font-size: 16px;
             font-weight: bold;
             text-transform: uppercase;
         }
 
         .contact-info {
-            font-size: 9px;
+            font-size: 7.5px;
             margin-bottom: 5px;
+            letter-spacing: 0.05px;
+            white-space: nowrap;
         }
 
         .invoice-bar {
             border: 1px dashed #000;
             color: #000;
             text-align: center;
-            font-size: 10px;
+            font-size: 11px;
             font-weight: bold;
             padding: 2px 0;
             text-transform: uppercase;
@@ -73,23 +82,33 @@
         }
 
         .info-section {
+            display: table;
+            width: 100%;
             margin-bottom: 5px;
-            font-size: 9px;
+            font-size: 9.5px;
         }
 
         .info-row {
-            margin-bottom: 2px;
+            display: table-row;
         }
 
         .info-label {
-            display: inline-block;
-            width: 60px;
+            display: table-cell;
+            width: 68px;
+            padding-bottom: 2px;
+            padding-right: 4px;
             color: #000;
             font-weight: bold;
+            white-space: nowrap;
+            vertical-align: top;
         }
 
         .info-value {
+            display: table-cell;
+            padding-bottom: 2px;
             font-weight: bold;
+            letter-spacing: 0.25px;
+            vertical-align: top;
         }
 
         .items-table {
@@ -108,14 +127,14 @@
 
         .items-table th {
             border-bottom: 1px solid #000;
-            padding: 2px 0;
-            font-size: 8.5px;
+            padding: 3px 0.8mm;
+            font-size: 9px;
             text-align: left;
         }
 
         .items-table td {
-            padding: 2px 0;
-            font-size: 8.5px;
+            padding: 3px 0.8mm;
+            font-size: 9.5px;
             vertical-align: top;
             word-wrap: break-word;
         }
@@ -134,7 +153,8 @@
 
         .totals-section {
             width: 100%;
-            font-size: 9.5px;
+            font-size: 10.5px;
+            line-height: 1.45;
             page-break-inside: avoid;
         }
 
@@ -154,6 +174,13 @@
             width: 35%;
             text-align: right;
             padding-right: 2mm;
+            letter-spacing: 0.35px;
+            white-space: nowrap;
+        }
+
+        .total-highlight {
+            font-size: 11.5px;
+            font-weight: bold;
         }
 
         .footer-text {
@@ -252,11 +279,11 @@
                         $loosePcs = (int)($it->qty_pcs ?? fmod($totalPcs, $packing));
                     @endphp
                     <tr>
-                        <td class="text-center" style="border-left: 1px solid #000;">{{ $cartons }}</td>
-                        <td class="text-center" style="border-left: 1px solid #000;">{{ $loosePcs }}</td>
+                        <td class="text-center num" style="border-left: 1px solid #000;">{{ $cartons }}</td>
+                        <td class="text-center num" style="border-left: 1px solid #000;">{{ $loosePcs }}</td>
                         <td style="border-left: 1px solid #000; padding-left: 1mm;">{{ $it->item_name_snapshot ?: $it->item_name ?: $it->item?->title }}</td>
-                        <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ \App\Support\AmountFormatter::format($unitPrice) }}</td>
-                        <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm; border-right: 1px solid #000;">{{ \App\Support\AmountFormatter::format($subtotal) }}</td>
+                        <td class="text-right num" style="border-left: 1px solid #000; padding-right: 1mm;">{{ \App\Support\AmountFormatter::format($unitPrice) }}</td>
+                        <td class="text-right num" style="border-left: 1px solid #000; padding-right: 1mm; border-right: 1px solid #000;">{{ \App\Support\AmountFormatter::format($subtotal) }}</td>
                     </tr>
                 @endforeach
             </tbody>
@@ -289,7 +316,7 @@
                 <span class="total-value">-{{ \App\Support\AmountFormatter::format($extraDiscount) }}</span>
             </div>
 
-            <div class="total-row clearfix bold">
+            <div class="total-row clearfix bold total-highlight">
                 <span class="total-label">Total Rs. :-</span>
                 <span class="total-value">{{ \App\Support\AmountFormatter::format($finalPayable) }}</span>
             </div>
@@ -301,7 +328,7 @@
 
             <div class="dashed-bottom" style="margin: 2px 0;"></div>
 
-            <div class="total-row clearfix bold">
+            <div class="total-row clearfix bold total-highlight">
                 <span class="total-label">Total Balance :-</span>
                 <span class="total-value">{{ \App\Support\AmountFormatter::format($totalBalance) }}</span>
             </div>
@@ -313,7 +340,7 @@
 
             <div class="dashed-bottom" style="margin: 2px 0;"></div>
 
-            <div class="total-row clearfix bold">
+            <div class="total-row clearfix bold total-highlight">
                 <span class="total-label">Total Receivable :</span>
                 <span class="total-value">{{ \App\Support\AmountFormatter::format($totalReceivable) }}</span>
             </div>

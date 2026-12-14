@@ -14,18 +14,26 @@
         }
 
         body {
-            font-family: 'Helvetica', 'Arial', sans-serif;
+            font-family: 'DejaVu Sans', sans-serif;
             color: #000;
-            font-size: 10px;
+            font-size: 10.5px;
             margin: 0;
             padding: 0;
-            line-height: 1.3;
+            line-height: 1.35;
         }
 
         .receipt-wrapper {
-            width: 64mm;
+            width: 70mm;
             margin: 0 auto;
-            padding-right: 3mm;
+            padding-right: 0mm;
+        }
+
+        .num {
+            font-family: 'DejaVu Sans', sans-serif;
+            font-size: 10px;
+            font-weight: normal;
+            letter-spacing: 0.35px;
+            white-space: nowrap;
         }
 
         .text-center {
@@ -46,7 +54,6 @@
 
         .header {
             margin-bottom: 5px;
-            padding-right: 2mm;
         }
 
         .brand-name {
@@ -56,8 +63,10 @@
         }
 
         .contact-info {
-            font-size: 9px;
+            font-size: 8.5px;
             margin-bottom: 5px;
+            letter-spacing: 0.05px;
+            white-space: nowrap;
         }
 
         .invoice-bar {
@@ -73,23 +82,33 @@
         }
 
         .info-section {
+            display: table;
+            width: 100%;
             margin-bottom: 5px;
-            font-size: 9px;
+            font-size: 9.5px;
         }
 
         .info-row {
-            margin-bottom: 2px;
+            display: table-row;
         }
 
         .info-label {
-            display: inline-block;
-            width: 60px;
+            display: table-cell;
+            width: 78px;
+            padding-bottom: 2px;
+            padding-right: 4px;
             color: #000;
             font-weight: bold;
+            white-space: nowrap;
+            vertical-align: top;
         }
 
         .info-value {
+            display: table-cell;
+            padding-bottom: 2px;
             font-weight: bold;
+            letter-spacing: 0.25px;
+            vertical-align: top;
         }
 
         .items-table {
@@ -98,25 +117,34 @@
             margin-bottom: 5px;
         }
 
+        .items-table thead {
+            display: table-header-group;
+        }
+
+        .items-table tr {
+            page-break-inside: avoid;
+        }
+
         .items-table th {
             border-bottom: 1px solid #000;
-            padding: 2px 0;
+            padding: 3px 0.8mm;
             font-size: 9px;
             text-align: left;
         }
 
         .w-bonus {
-            width: 34%;
+            width: 31%;
         }
 
         .w-normal {
-            width: 47%;
+            width: 41%;
         }
 
         .items-table td {
-            padding: 2px 0;
-            font-size: 9px;
+            padding: 3px 0.8mm;
+            font-size: 9.5px;
             vertical-align: top;
+            word-wrap: break-word;
         }
 
         .border-top {
@@ -133,7 +161,9 @@
 
         .totals-section {
             width: 100%;
-            font-size: 10px;
+            font-size: 10.5px;
+            line-height: 1.45;
+            page-break-inside: avoid;
         }
 
         .total-row {
@@ -142,16 +172,23 @@
 
         .total-label {
             float: left;
-            width: 65%;
+            width: 63%;
             text-align: right;
             padding-right: 5px;
         }
 
         .total-value {
             float: right;
-            width: 33%;
+            width: 35%;
             text-align: right;
             padding-right: 2mm;
+            letter-spacing: 0.35px;
+            white-space: nowrap;
+        }
+
+        .total-highlight {
+            font-size: 11.5px;
+            font-weight: bold;
         }
 
         .footer-text {
@@ -207,7 +244,7 @@
             </div>
             <div class="info-row">
                 <span class="info-label">Date/Time:</span>
-                <span class="info-value">{{ \Carbon\Carbon::parse($purchaseReturn->date)->format('l F d Y h:i A') }}</span>
+                <span class="info-value">{{ strtoupper(\Carbon\Carbon::parse($purchaseReturn->date)->format('d M Y')) }} {{ $purchaseReturn->created_at ? \Carbon\Carbon::parse($purchaseReturn->created_at)->setTimezone('Asia/Karachi')->format('h:i A') : \Carbon\Carbon::parse($purchaseReturn->date)->format('h:i A') }}</span>
             </div>
             <div class="info-row">
                 <span class="info-label">Officer:</span>
@@ -221,35 +258,37 @@
         @endphp
         <table class="items-table">
             <thead>
-                <tr>
-                    <th style="width: 7%; text-align: center;">F</th>
+                <tr class="border-top border-bottom">
+                    <th style="width: 7%; text-align: center; border-left: 1px solid #000;">F</th>
                     <th style="width: 7%; text-align: center; border-left: 1px solid #000;">P</th>
                     @if($hasBonus)
-                    <th style="width: 10%; text-align: center;">Bns</th>
+                    <th style="width: 10%; text-align: center; border-left: 1px solid #000;">Bns</th>
                     @endif
-                    <th class="{{ $hasBonus ? 'w-bonus' : 'w-normal' }}">Item(s)</th>
-                    <th style="width: 13%; text-align: right; border-left: 1px solid #000; padding-right: 1mm;">Rate</th>
-                    <th style="width: 9%; text-align: right; border-left: 1px solid #000; padding-right: 1mm;">Dis</th>
-                    <th style="width: 17%; text-align: right; border-left: 1px solid #000; padding-right: 1mm;">Amount</th>
+                    <th class="{{ $hasBonus ? 'w-bonus' : 'w-normal' }}" style="border-left: 1px solid #000; padding-left: 1mm;">Item(s)</th>
+                    <th style="width: 15%; text-align: right; border-left: 1px solid #000; padding-right: 1mm;">Rate</th>
+                    <th style="width: 11%; text-align: right; border-left: 1px solid #000; padding-right: 1mm;">Disc</th>
+                    <th style="width: 19%; text-align: right; border-left: 1px solid #000; padding-right: 1mm; border-right: 1px solid #000;">Amount</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach($purchaseReturn->items as $item)
                 @php
+                $base = (float)$item->subtotal - (float)($item->gst_amount ?? 0);
+                $discBase = $base + (float)$item->discount;
                 $bonusText = '';
                 if ($item->bonus_qty_carton > 0) $bonusText .= number_format($item->bonus_qty_carton,0).'B ';
                 if ($item->bonus_qty_pcs > 0) $bonusText .= number_format($item->bonus_qty_pcs,0).'P';
                 @endphp
                 <tr>
-                    <td class="text-center">{{ (int)$item->qty_carton }}</td>
-                    <td class="text-center" style="border-left: 1px solid #000;">{{ (int)$item->qty_pcs }}</td>
+                    <td class="text-center num" style="border-left: 1px solid #000;">{{ (int)$item->qty_carton }}</td>
+                    <td class="text-center num" style="border-left: 1px solid #000;">{{ (int)$item->qty_pcs }}</td>
                     @if($hasBonus)
-                    <td class="text-center">{{ $bonusText ?: '-' }}</td>
+                    <td class="text-center num" style="border-left: 1px solid #000;">{{ $bonusText ?: '-' }}</td>
                     @endif
-                    <td>{{ $item->item->title }}</td>
-                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ number_format($item->trade_price, 0) }}</td>
-                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ number_format($item->discount, 0) }}</td>
-                    <td class="text-right" style="border-left: 1px solid #000; padding-right: 1mm;">{{ number_format($item->subtotal, 0) }}</td>
+                    <td style="border-left: 1px solid #000; padding: 3px 1mm;">{{ $item->item->title }}</td>
+                    <td class="text-right num" style="border-left: 1px solid #000; padding-right: 1mm;">{{ format_rate($item->trade_price) }}</td>
+                    <td class="text-right num" style="border-left: 1px solid #000; padding-right: 1mm;">{{ \App\Support\AmountFormatter::discountPercent($item->discount, $discBase) }}</td>
+                    <td class="text-right num" style="border-left: 1px solid #000; padding-right: 1mm; border-right: 1px solid #000;">{{ \App\Support\AmountFormatter::format($item->subtotal) }}</td>
                 </tr>
                 @endforeach
             </tbody>
@@ -258,7 +297,7 @@
         <!-- Totals -->
         <div class="totals-section border-top">
           
-            <div class="total-row clearfix bold">
+            <div class="total-row clearfix bold total-highlight">
                 <span class="total-label">Net Return Amount :-</span>
                 <span class="total-value">{{ number_format($purchaseReturn->net_total - $purchaseReturn->extra_discount, 0) }}</span>
             </div>
@@ -270,7 +309,7 @@
 
             <div class="dashed-bottom" style="margin: 2px 0;"></div>
 
-            <div class="total-row clearfix bold">
+            <div class="total-row clearfix bold total-highlight">
                 <span class="total-label">Total Balance :-</span>
                 <span class="total-value">{{ \App\Support\AmountFormatter::format($purchaseReturn->previous_balance - ($purchaseReturn->net_total - $purchaseReturn->extra_discount)) }}</span>
             </div>
@@ -282,7 +321,7 @@
 
             <div class="dashed-bottom" style="margin: 2px 0;"></div>
 
-            <div class="total-row clearfix bold">
+            <div class="total-row clearfix bold total-highlight">
                 <span class="total-label">Net Outstanding :</span>
                 <span class="total-value">{{ \App\Support\AmountFormatter::format($purchaseReturn->previous_balance - ($purchaseReturn->net_total - $purchaseReturn->extra_discount) + $purchaseReturn->paid_amount) }}</span>
             </div>
@@ -298,8 +337,8 @@
         <!-- Footer -->
         <div class="footer-text text-center">
             <div style="border-top: 1px dashed #000; margin: 6px 0;"></div>
-            <div style="font-size: 9px; color: #000; margin-bottom: 2px;">
-                Phone: {{ $firm->phone ?? '' }} &nbsp;&middot;&nbsp; Email: {{ $firm->email ?? '' }}
+            <div style="font-size: 9px; color: #000; margin-bottom: 2px; letter-spacing: 0.25px;">
+                Phone: {{ $firm->phone ?? '' }}@if(!empty($firm->email)) &nbsp;&middot;&nbsp; Email: {{ $firm->email }}@endif
             </div>
             <div style="font-size: 9px; font-weight: bold; color: #000; margin-bottom: 2px;">
                 This is a computer-generated receipt.

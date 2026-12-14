@@ -14,18 +14,26 @@
         }
 
         body {
-            font-family: 'Helvetica', 'Arial', sans-serif;
+            font-family: 'DejaVu Sans', sans-serif;
             color: #000;
-            font-size: 9px;
+            font-size: 10px;
             margin: 0;
             padding: 0;
-            line-height: 1.3;
+            line-height: 1.35;
         }
 
         .receipt-wrapper {
-            width: 64mm;
+            width: 70mm;
             margin: 0 auto;
-            padding-right: 2mm; /* Prevent side cut-off */
+            padding-right: 0mm;
+        }
+
+        .num {
+            font-family: 'DejaVu Sans', sans-serif;
+            font-size: 10px;
+            font-weight: normal;
+            letter-spacing: 0.35px;
+            white-space: nowrap;
         }
 
         .text-center {
@@ -56,8 +64,10 @@
         }
 
         .contact-info {
-            font-size: 8px;
+            font-size: 7.5px;
             margin-bottom: 3px;
+            letter-spacing: 0.05px;
+            white-space: nowrap;
         }
 
         .voucher-bar {
@@ -71,23 +81,33 @@
         }
 
         .info-section {
+            display: table;
+            width: 100%;
             margin-bottom: 5px;
-            font-size: 8.5px;
+            font-size: 9.5px;
         }
 
         .info-row {
-            margin-bottom: 2px;
+            display: table-row;
         }
 
         .info-label {
-            display: inline-block;
-            width: 60px;
+            display: table-cell;
+            width: 88px;
+            padding-bottom: 2px;
+            padding-right: 4px;
             color: #000;
             font-weight: bold;
+            white-space: nowrap;
+            vertical-align: top;
         }
 
         .info-value {
+            display: table-cell;
+            padding-bottom: 2px;
             font-weight: bold;
+            letter-spacing: 0.25px;
+            vertical-align: top;
         }
 
         .divider {
@@ -121,15 +141,15 @@
 
         .alloc-table th {
             border-bottom: 1px solid #000;
-            padding: 2px 0;
-            font-size: 8px;
+            padding: 3px 0.8mm;
+            font-size: 9px;
             text-align: left;
             font-weight: bold;
         }
 
         .alloc-table td {
-            padding: 2px 0;
-            font-size: 8px;
+            padding: 3px 0.8mm;
+            font-size: 9px;
             vertical-align: top;
             border-bottom: 1px solid #000;
         }
@@ -262,10 +282,10 @@
         <table class="alloc-table">
             <thead>
                 <tr>
-                    <th style="width: 35%;">Account</th>
-                    <th style="width: 20%;">Method</th>
-                    <th style="width: 25%;">Chq # / Date</th>
-                    <th style="width: 20%;" class="text-right" style="padding-right: 1mm;">Amount</th>
+                    <th style="width: 34%;">Account</th>
+                    <th style="width: 18%;">Method</th>
+                    <th style="width: 26%;">Chq # / Date</th>
+                    <th style="width: 22%; padding-right: 1mm;" class="text-right">Amount</th>
                 </tr>
             </thead>
             <tbody>
@@ -287,21 +307,21 @@
                         <td>{{ $acctTitle }}</td>
                         <td>{{ $methodTitle }}</td>
                         <td>{{ $chqInfo ?: '-' }}</td>
-                        <td class="text-right" style="padding-right: 1mm; font-weight: bold;">{{ $fmtNum($p->amount) }}</td>
+                        <td class="text-right num" style="padding-right: 1mm;">{{ $fmtNum($p->amount) }}</td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
 <!-- Amount & Ledger Summary Band (Redesigned) -->
         <div class="amount-section" style="margin: 6px 0;  padding: 5px;">
-            <div style="display: table; width: 100%; font-size: 8.5px; line-height: 1.4;">
-                <div style="display: table-row; color: #000000; font-size: 9px; font-weight: bold;">
+            <div style="display: table; width: 100%; font-size: 10px; line-height: 1.45;">
+                <div style="display: table-row; color: #000000; font-size: 11px; font-weight: bold;">
                     <div style="display: table-cell; text-align: left;">Total Amount:</div>
-                    <div style="display: table-cell; text-align: right; font-weight: bold;">PKR {{ $fmtNum($totalActualPaid) }}</div>
+                    <div style="display: table-cell; text-align: right; font-weight: bold; letter-spacing: 0.3px; white-space: nowrap;">PKR {{ $fmtNum($totalActualPaid) }}</div>
                 </div>
                 <div style="display: table-row;">
                     <div style="display: table-cell; text-align: left; color: #000000;">Previous Balance:</div>
-                    <div style="display: table-cell; text-align: right; font-weight: bold;">PKR {{ $fmtNum(abs($previous_balance)) }} {{ $previous_balance < 0 ? '' : $orientation }}</div>
+                    <div style="display: table-cell; text-align: right; font-weight: bold; letter-spacing: 0.3px; white-space: nowrap;">PKR {{ $fmtNum(abs($previous_balance)) }} {{ $previous_balance < 0 ? '' : $orientation }}</div>
                 </div>
                 <!-- <div style="display: table-row;">
                     <div style="display: table-cell; text-align: left; color: #000000;">Gross Settlement:</div>
@@ -310,12 +330,12 @@
                 @if($totalDiscount > 0)
                     <div style="display: table-row; color: #000000;">
                         <div style="display: table-cell; text-align: left;">Discount (Adj):</div>
-                        <div style="display: table-cell; text-align: right; font-weight: bold;">PKR {{ $fmtNum($totalDiscount) }}</div>
+                        <div style="display: table-cell; text-align: right; font-weight: bold; letter-spacing: 0.3px; white-space: nowrap;">PKR {{ $fmtNum($totalDiscount) }}</div>
                     </div>
                 @endif
-                <div style="display: table-row; font-size: 9px;">
+                <div style="display: table-row; font-size: 11px;">
                     <div style="display: table-cell; text-align: left; padding-top: 2px; border-top: 1.5px solid #000000; font-weight: bold;">Net Balance:</div>
-                    <div style="display: table-cell; text-align: right; padding-top: 2px; border-top: 1.5px solid #000000; font-weight: bold;">PKR {{ $fmtNum(abs($net_balance)) }} {{ $net_balance < 0 ? '' : $orientation }}</div>
+                    <div style="display: table-cell; text-align: right; padding-top: 2px; border-top: 1.5px solid #000000; font-weight: bold; letter-spacing: 0.3px; white-space: nowrap;">PKR {{ $fmtNum(abs($net_balance)) }} {{ $net_balance < 0 ? '' : $orientation }}</div>
                 </div>
             </div>
             
@@ -389,7 +409,7 @@
 
         <!-- Footer Note -->
         <div class="footer-note text-center">
-            Phone: {{ $f_phone }} &nbsp;·&nbsp; <br>
+            <span style="letter-spacing: 0.25px;">Phone: {{ $f_phone }}</span><br>
             This is a computer-generated receipt.<br>
             Thank you for choosing {{ $f_name }}.
             <div style="font-size: 8px; color: #0e0d0dff; letter-spacing: 0.3px;">
