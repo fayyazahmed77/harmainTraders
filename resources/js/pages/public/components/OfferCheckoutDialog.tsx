@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { unlockOrderSuccessAudio } from './OfferSuccessDialog';
 import { 
     Dialog, 
     DialogContent, 
@@ -272,6 +273,7 @@ export const OfferCheckoutDialog: React.FC<OfferCheckoutDialogProps> = ({
     // Handle Place Order
     const handlePlaceOrder = async () => {
         if (!customerUser) return;
+        unlockOrderSuccessAudio();
         setSubmitting(true);
         setOrderError(null);
 

@@ -346,6 +346,7 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/{offerlist}', [OfferListController::class, 'update'])->name('offerlist.update');
         Route::post('/{id}/toggle-live', [OfferListController::class, 'toggleLive'])->name('offer-list.toggle-live');
         Route::post('/{id}/sync-prices', [OfferListController::class, 'syncPrices'])->name('offer-list.sync-prices');
+        Route::post('/{id}/promo', [OfferListController::class, 'updatePromo'])->name('offer-list.update-promo');
         Route::delete('/{id}', [OfferListController::class, 'destroy'])->name('offerlist.destroy');
     });
 
@@ -378,6 +379,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{id}/reject', [\App\Http\Controllers\Admin\CustomerApprovalAdminController::class, 'reject'])->name('customer-approvals.reject');
         Route::post('/{id}/link-account', [\App\Http\Controllers\Admin\CustomerApprovalAdminController::class, 'linkAccount'])->name('customer-approvals.link-account');
         Route::post('/{id}/create-link-erp', [\App\Http\Controllers\Admin\CustomerApprovalAdminController::class, 'createAndLinkErpAccount'])->name('customer-approvals.create-link-erp');
+        Route::post('/merge', [\App\Http\Controllers\Admin\CustomerApprovalAdminController::class, 'mergeAccounts'])->name('customer-approvals.merge');
     });
 
     //--------------------------------------------Sales-----------------------------------------------

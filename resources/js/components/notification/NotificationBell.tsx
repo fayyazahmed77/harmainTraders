@@ -247,7 +247,12 @@ export function NotificationBell() {
             >
                 <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
                 {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 flex h-4 sm:h-5 min-w-[18px] sm:min-w-[20px] items-center justify-center rounded-full bg-orange-600 px-1 text-[9px] sm:text-[10px] font-black text-white shadow-sm ring-2 ring-white dark:ring-neutral-950">
+                    <span
+                        style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
+                        className={`absolute -top-1.5 -right-1.5 grid place-items-center h-5 rounded-full bg-black text-white text-[11px] font-bold leading-none tabular-nums shadow-sm ring-2 ring-white dark:ring-neutral-950 ${
+                            unreadCount < 10 ? 'w-5' : 'min-w-[20px] px-1.5'
+                        }`}
+                    >
                         {unreadCount > 99 ? '99+' : unreadCount}
                     </span>
                 )}

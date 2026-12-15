@@ -23,7 +23,7 @@ class CustomerApprovalAdminController extends Controller implements HasMiddlewar
             new Middleware('permission:view pending customers|view accounts|view customer approvals', only: ['index', 'searchAccounts', 'searchErpCustomers']),
             new Middleware('permission:approve customers|approve customer accounts', only: ['approve', 'provisionErp', 'provisionErpBulk', 'toggleAccess', 'resetPassword']),
             new Middleware('permission:reject customers|reject customer accounts', only: ['reject']),
-            new Middleware('permission:link customer accounts', only: ['linkAccount', 'createAndLinkErpAccount']),
+            new Middleware('permission:link customer accounts', only: ['linkAccount', 'createAndLinkErpAccount', 'mergeAccounts']),
         ];
     }
 
@@ -37,7 +37,8 @@ class CustomerApprovalAdminController extends Controller implements HasMiddlewar
         $origin = strtolower($request->input('origin', 'all'));
         $access = strtolower($request->input('access', 'all'));
 
-        $query = CustomerUser::with(['account:id,title,code,mobile,address1,city_id', 'account.city:id,name', 'approver:id,name']);
+        $query = CustomerUser::with(['account:id,title,code,mobile,address1,city_id', 'account.city:id,name', 'approver:id,name'])
+            ->withCount('orders');
 
         // Tab Filter
         if ($statusTab && $statusTab !== 'all') {
@@ -81,10 +82,48 @@ class CustomerApprovalAdminController extends Controller implements HasMiddlewar
         ")->orderBy('created_at', 'desc');
 
         $customers = $query->paginate(20)->withQueryString();
-        $customers->getCollection()->each(function ($customer) {
+
+        // Build normalized phone duplicate map across all customer_users
+        $allPortalPhones = CustomerUser::with(['account:id,title,code'])
+            ->withCount('orders')
+            ->whereNotNull('mobile')
+            ->where('mobile', '!=', '')
+            ->get(['id', 'name', 'business_name', 'username', 'mobile', 'account_id', 'registered_via', 'approval_status', 'is_active']);
+
+        $phoneBuckets = [];
+        foreach ($allPortalPhones as $u) {
+            $norm = PhoneNormalizer::normalizeLocal($u->mobile);
+            if ($norm && strlen($norm) >= 10) {
+                $phoneBuckets[$norm][] = $u;
+            }
+        }
+
+        $customers->getCollection()->each(function ($customer) use ($phoneBuckets) {
             if ($customer->relationLoaded('account') && $customer->account) {
                 $customer->account->setHidden(['current_balance', 'guest_link', 'image_url']);
             }
+            $norm = PhoneNormalizer::normalizeLocal($customer->mobile);
+            $matches = [];
+            if ($norm && isset($phoneBuckets[$norm]) && count($phoneBuckets[$norm]) > 1) {
+                foreach ($phoneBuckets[$norm] as $other) {
+                    if ($other->id !== $customer->id) {
+                        $matches[] = [
+                            'id'              => $other->id,
+                            'name'            => $other->name,
+                            'business_name'   => $other->business_name,
+                            'username'        => $other->username,
+                            'mobile'          => $other->mobile,
+                            'account_id'      => $other->account_id,
+                            'account_title'   => $other->account?->title,
+                            'account_code'    => $other->account?->code,
+                            'registered_via'  => $other->registered_via,
+                            'approval_status' => $other->approval_status,
+                            'orders_count'    => (int) ($other->orders_count ?? 0),
+                        ];
+                    }
+                }
+            }
+            $customer->setAttribute('duplicate_matches', $matches);
         });
 
         // Single aggregated query for all status & filter counts (eliminates 6 separate COUNT queries)
@@ -251,10 +290,25 @@ class CustomerApprovalAdminController extends Controller implements HasMiddlewar
             })
             ->select('id', 'code', 'title', 'mobile', 'address1')
             ->limit(15)
-            ->get()
-            ->each(function ($acc) {
-                $acc->setHidden(['current_balance', 'guest_link', 'image_url']);
-            });
+            ->get();
+
+        $linkedMap = CustomerUser::withCount('orders')
+            ->whereIn('account_id', $accounts->pluck('id'))
+            ->get(['id', 'account_id', 'name', 'business_name', 'username', 'mobile', 'registered_via', 'approval_status'])
+            ->keyBy('account_id');
+
+        $accounts->each(function ($acc) use ($linkedMap) {
+            $acc->setHidden(['current_balance', 'guest_link', 'image_url']);
+            $linked = $linkedMap->get($acc->id);
+            $acc->setAttribute('is_linked', $linked !== null);
+            $acc->setAttribute('linked_customer_id', $linked?->id);
+            $acc->setAttribute('linked_customer_name', $linked?->name);
+            $acc->setAttribute('linked_customer_business_name', $linked?->business_name);
+            $acc->setAttribute('linked_customer_username', $linked?->username);
+            $acc->setAttribute('linked_customer_mobile', $linked?->mobile);
+            $acc->setAttribute('linked_customer_registered_via', $linked?->registered_via);
+            $acc->setAttribute('linked_customer_orders_count', (int) ($linked?->orders_count ?? 0));
+        });
 
         return response()->json($accounts);
     }
@@ -267,6 +321,17 @@ class CustomerApprovalAdminController extends Controller implements HasMiddlewar
         $customer = CustomerUser::findOrFail($id);
 
         if ($request->filled('account_id')) {
+            $alreadyLinked = CustomerUser::where('account_id', $request->account_id)
+                ->where('id', '!=', $customer->id)
+                ->first();
+
+            if ($alreadyLinked) {
+                return redirect()->back()->with(
+                    'error',
+                    "This ERP Account is already linked to portal user '{$alreadyLinked->name}' (@{$alreadyLinked->username})."
+                );
+            }
+
             $customer->account_id = $request->account_id;
         }
 
@@ -306,6 +371,18 @@ class CustomerApprovalAdminController extends Controller implements HasMiddlewar
         ]);
 
         $customer = CustomerUser::findOrFail($id);
+
+        $alreadyLinked = CustomerUser::where('account_id', $request->account_id)
+            ->where('id', '!=', $customer->id)
+            ->first();
+
+        if ($alreadyLinked) {
+            return redirect()->back()->with(
+                'error',
+                "This ERP Account is already linked to portal user '{$alreadyLinked->name}' (@{$alreadyLinked->username}). Each ERP account can only be linked to one online portal user."
+            );
+        }
+
         $customer->account_id = $request->account_id;
         $customer->save();
 
@@ -348,6 +425,102 @@ class CustomerApprovalAdminController extends Controller implements HasMiddlewar
             $customer->save();
 
             return redirect()->back()->with('success', "ERP Customer Account '{$erpAccount->title}' [{$erpAccount->code}] created and linked successfully.");
+        });
+    }
+
+    /**
+     * Safely merge two duplicate CustomerUser portal accounts into a single account.
+     * Reassigns all online_orders, notification_deliveries, and polymorphic notifications
+     * atomically inside a transaction so zero records are ever lost.
+     */
+    public function mergeAccounts(Request $request)
+    {
+        $validated = $request->validate([
+            'primary_id'   => 'required|integer|exists:customer_users,id',
+            'secondary_id' => 'required|integer|exists:customer_users,id|different:primary_id',
+        ]);
+
+        return DB::transaction(function () use ($validated) {
+            $primary = CustomerUser::lockForUpdate()->findOrFail($validated['primary_id']);
+            $secondary = CustomerUser::lockForUpdate()->findOrFail($validated['secondary_id']);
+
+            // Safety guard: never merge two accounts linked to two DIFFERENT ERP ledger accounts
+            if ($primary->account_id && $secondary->account_id && (int) $primary->account_id !== (int) $secondary->account_id) {
+                return redirect()->back()->with(
+                    'error',
+                    "Cannot merge: both accounts are linked to different ERP Accounts (#{$primary->account_id} and #{$secondary->account_id})."
+                );
+            }
+
+            $survivingAccountId = $primary->account_id ?: $secondary->account_id;
+
+            // 1. Reassign all Online Orders (prevents ON DELETE CASCADE loss)
+            $movedOrders = DB::table('online_orders')
+                ->where('customer_user_id', $secondary->id)
+                ->update([
+                    'customer_user_id' => $primary->id,
+                    'updated_at'       => now(),
+                ]);
+
+            if ($survivingAccountId) {
+                DB::table('online_orders')
+                    ->where('customer_user_id', $primary->id)
+                    ->whereNull('account_id')
+                    ->update(['account_id' => $survivingAccountId]);
+            }
+
+            // 2. Reassign Notification Deliveries
+            DB::table('notification_deliveries')
+                ->where('customer_user_id', $secondary->id)
+                ->update(['customer_user_id' => $primary->id]);
+
+            // 3. Reassign Polymorphic Notifications
+            DB::table('notifications')
+                ->where('notifiable_type', CustomerUser::class)
+                ->where('notifiable_id', $secondary->id)
+                ->update(['notifiable_id' => $primary->id]);
+
+            // 4. Preserve profile details & release unique account_id before deleting secondary
+            if (empty($primary->business_name) && !empty($secondary->business_name)) {
+                $primary->business_name = $secondary->business_name;
+            }
+            if (empty($primary->address) && !empty($secondary->address)) {
+                $primary->address = $secondary->address;
+            }
+            if (empty($primary->email) && !empty($secondary->email)) {
+                $primary->email = $secondary->email;
+            }
+            if (empty($primary->mobile) && !empty($secondary->mobile)) {
+                $primary->mobile = $secondary->mobile;
+            }
+            if ($primary->approval_status !== 'approved' && $secondary->approval_status === 'approved') {
+                $primary->approval_status = 'approved';
+                $primary->approved_by = $secondary->approved_by ?: Auth::id();
+                $primary->approved_at = $secondary->approved_at ?: now();
+                $primary->is_active = true;
+            }
+
+            $secondaryUsername = $secondary->username;
+            $secondaryName = $secondary->name;
+
+            if ($secondary->account_id && !$primary->account_id) {
+                $secondary->account_id = null;
+                $secondary->save();
+            }
+
+            $secondary->delete();
+
+            if ($survivingAccountId && !$primary->account_id) {
+                $primary->account_id = $survivingAccountId;
+            }
+            $primary->save();
+
+            $ordersNote = $movedOrders > 0 ? " ({$movedOrders} online order" . ($movedOrders === 1 ? '' : 's') . " transferred)" : '';
+
+            return redirect()->back()->with(
+                'success',
+                "Merged '@{$secondaryUsername}' ({$secondaryName}) into '@{$primary->username}' successfully{$ordersNote}."
+            );
         });
     }
 }

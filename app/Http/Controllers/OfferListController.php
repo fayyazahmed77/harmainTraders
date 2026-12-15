@@ -25,7 +25,7 @@ class OfferListController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:view sales', only: ['index', 'view', 'pdf', 'download']),
-            new Middleware('permission:create sales', only: ['create', 'store', 'toggleLive', 'syncPrices']),
+            new Middleware('permission:create sales', only: ['create', 'store', 'toggleLive', 'syncPrices', 'updatePromo']),
             new Middleware('permission:delete sales', only: ['destroy']),
         ];
     }
@@ -232,5 +232,76 @@ class OfferListController extends Controller implements HasMiddleware
         $count = $syncService->syncEntireOffer($id);
 
         return redirect()->back()->with('success', "Successfully synchronized {$count} item price(s) with Item Master setup!");
+    }
+
+    public function updatePromo(Request $request, $id)
+    {
+        $offer = PriceOfferTo::findOrFail($id);
+
+        $validated = $request->validate([
+            'promo_enabled' => 'required|boolean',
+            'promo_title' => 'nullable|string|max:255',
+            'promo_content' => 'nullable|string|max:5000',
+            'promo_image' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:4096',
+            'remove_promo_image' => 'nullable|boolean',
+            'promo_discount_percent' => 'nullable|numeric|min:0|max:100',
+            'promo_expires_at' => 'nullable|date',
+            'promo_deals' => 'nullable',
+        ]);
+
+        $offer->promo_enabled = (bool) $validated['promo_enabled'];
+        $offer->promo_title = isset($validated['promo_title']) && trim($validated['promo_title']) !== ''
+            ? trim($validated['promo_title'])
+            : null;
+        $offer->promo_content = isset($validated['promo_content']) && trim($validated['promo_content']) !== ''
+            ? trim($validated['promo_content'])
+            : null;
+        $offer->promo_discount_percent = isset($validated['promo_discount_percent']) && $validated['promo_discount_percent'] !== ''
+            ? round((float) $validated['promo_discount_percent'], 2)
+            : null;
+        $offer->promo_expires_at = !empty($validated['promo_expires_at'])
+            ? \Carbon\Carbon::parse($validated['promo_expires_at'])
+            : null;
+
+        // Parse & sanitize promo_deals (JSON string from FormData or array)
+        $rawDeals = $request->input('promo_deals');
+        if (is_string($rawDeals)) {
+            $decoded = json_decode($rawDeals, true);
+            $rawDeals = is_array($decoded) ? $decoded : [];
+        }
+        $cleanDeals = [];
+        if (is_array($rawDeals)) {
+            $seenIds = [];
+            foreach ($rawDeals as $deal) {
+                $offerItemId = isset($deal['offer_item_id']) ? (int) $deal['offer_item_id'] : 0;
+                $itemId = isset($deal['item_id']) ? (int) $deal['item_id'] : 0;
+                $discPct = isset($deal['discount_percent']) ? round((float) $deal['discount_percent'], 2) : 0.0;
+                if ($offerItemId > 0 && !isset($seenIds[$offerItemId])) {
+                    $seenIds[$offerItemId] = true;
+                    $cleanDeals[] = [
+                        'offer_item_id' => $offerItemId,
+                        'item_id' => $itemId,
+                        'discount_percent' => max(0.0, min(100.0, $discPct)),
+                    ];
+                }
+            }
+        }
+        $offer->promo_deals = !empty($cleanDeals) ? $cleanDeals : null;
+
+        if ($request->boolean('remove_promo_image') && $offer->promo_image) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($offer->promo_image);
+            $offer->promo_image = null;
+        }
+
+        if ($request->hasFile('promo_image')) {
+            if ($offer->promo_image) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($offer->promo_image);
+            }
+            $offer->promo_image = $request->file('promo_image')->store('offer_promos', 'public');
+        }
+
+        $offer->save();
+
+        return redirect()->back()->with('success', 'Promotional dialog updated successfully!');
     }
 }

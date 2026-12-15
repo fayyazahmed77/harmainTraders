@@ -3,6 +3,85 @@ import { Button } from '@/components/ui/button';
 import { CheckCircle2, ExternalLink, MessageSquare, Sparkles, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
+let sharedAudioCtx: AudioContext | null = null;
+
+function getAudioContext(): AudioContext | null {
+    if (typeof window === 'undefined') return null;
+    const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return null;
+    if (!sharedAudioCtx) {
+        sharedAudioCtx = new Ctor();
+    }
+    return sharedAudioCtx;
+}
+
+export function unlockOrderSuccessAudio(): void {
+    try {
+        const ctx = getAudioContext();
+        if (ctx && ctx.state === 'suspended') {
+            void ctx.resume();
+        }
+    } catch {
+        // Ignore browser audio restriction errors
+    }
+}
+
+export function playOrderSuccessSound(): void {
+    try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+
+        const playNotes = () => {
+            const now = ctx.currentTime + 0.02;
+            const notes = [
+                { freq: 523.25, start: 0.0, duration: 0.22, gain: 0.16 },   // C5
+                { freq: 659.25, start: 0.09, duration: 0.24, gain: 0.17 },  // E5
+                { freq: 783.99, start: 0.18, duration: 0.28, gain: 0.18 },  // G5
+                { freq: 1046.5, start: 0.28, duration: 0.52, gain: 0.2 },   // C6
+            ];
+
+            notes.forEach(({ freq, start, duration, gain }) => {
+                const osc = ctx.createOscillator();
+                const harmonic = ctx.createOscillator();
+                const gainNode = ctx.createGain();
+                const harmonicGain = ctx.createGain();
+
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now + start);
+
+                harmonic.type = 'sine';
+                harmonic.frequency.setValueAtTime(freq * 2, now + start);
+
+                gainNode.gain.setValueAtTime(0.0001, now + start);
+                gainNode.gain.exponentialRampToValueAtTime(gain, now + start + 0.02);
+                gainNode.gain.exponentialRampToValueAtTime(0.0001, now + start + duration);
+
+                harmonicGain.gain.setValueAtTime(0.0001, now + start);
+                harmonicGain.gain.exponentialRampToValueAtTime(gain * 0.25, now + start + 0.02);
+                harmonicGain.gain.exponentialRampToValueAtTime(0.0001, now + start + duration * 0.75);
+
+                osc.connect(gainNode);
+                harmonic.connect(harmonicGain);
+                gainNode.connect(ctx.destination);
+                harmonicGain.connect(ctx.destination);
+
+                osc.start(now + start);
+                harmonic.start(now + start);
+                osc.stop(now + start + duration + 0.02);
+                harmonic.stop(now + start + duration + 0.02);
+            });
+        };
+
+        if (ctx.state === 'suspended') {
+            ctx.resume().then(playNotes).catch(() => {});
+        } else {
+            playNotes();
+        }
+    } catch {
+        // Silently degrade if audio playback is unavailable
+    }
+}
+
 interface OfferSuccessDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -137,6 +216,15 @@ export const OfferSuccessDialog: React.FC<OfferSuccessDialogProps> = ({
     formatCurrency,
     whatsappUrl,
 }) => {
+    const prevOpenRef = useRef(false);
+
+    useEffect(() => {
+        if (open && !prevOpenRef.current) {
+            playOrderSuccessSound();
+        }
+        prevOpenRef.current = open;
+    }, [open]);
+
     const defaultFormatCurrency = (val: number) => {
         return new Intl.NumberFormat('en-PK', {
             style: 'currency',

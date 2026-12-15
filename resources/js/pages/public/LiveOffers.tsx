@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { 
     Search, 
@@ -62,6 +62,7 @@ import { CategoryCarousel, Category } from './components/CategoryCarousel';
 import { OfferCheckoutDialog } from './components/OfferCheckoutDialog';
 import { OfferSuccessDialog } from './components/OfferSuccessDialog';
 import { OfferItemDialog } from './components/OfferItemDialog';
+import { OfferPromoDialog } from './components/OfferPromoDialog';
 import { CustomerAuthDialog } from './components/CustomerAuthDialog';
 
 const DEFAULT_IMAGE = "https://placehold.co/400x400/f8fafc/cbd5e1?text=No+Image";
@@ -76,6 +77,14 @@ export const getItemBrandImage = (item: any) => {
     if (!item) return null;
     return item.companyAccount?.image_url || item.company_account?.image_url || (item.company_account?.image ? `/storage/${item.company_account.image}` : null);
 };
+
+const PKR_FORMATTER = new Intl.NumberFormat('en-PK', {
+    style: 'currency',
+    currency: 'PKR',
+    minimumFractionDigits: 0,
+});
+
+const formatCurrency = (value: number) => PKR_FORMATTER.format(value).replace('PKR', 'Rs');
 
 export const toNum = (val: any): number => {
     if (typeof val === 'number') return Number.isNaN(val) ? 0 : val;
@@ -138,6 +147,14 @@ interface Offer {
     id: number;
     date: string;
     offertype: string;
+    updated_at?: string | null;
+    promo_enabled?: boolean;
+    promo_title?: string | null;
+    promo_content?: string | null;
+    promo_image_url?: string | null;
+    promo_discount_percent?: number | null;
+    promo_expires_at?: string | null;
+    promo_deals?: Array<{ offer_item_id: number; item_id: number; discount_percent: number }> | null;
     items: OfferItem[];
     firm?: { name: string; business: string };
 }
@@ -494,14 +511,6 @@ export default function LiveOffers({ customerOffer, marketOffer, sharedOfferId, 
     const cartCount = cartList.length;
     const cartTotal = cartList.reduce((acc, item) => acc + (item.subtotal || 0), 0);
 
-    const formatCurrency = (value: number) => {
-        return new Intl.NumberFormat('en-PK', {
-            style: 'currency',
-            currency: 'PKR',
-            minimumFractionDigits: 0,
-        }).format(value).replace('PKR', 'Rs');
-    };
-
     const handleSuccess = (invoice: string, customerCode: string, token: string, extra?: any) => {
         const finalAmount = extra?.final_total !== undefined ? extra.final_total : cartTotal;
         setCheckoutOpen(false);
@@ -516,10 +525,10 @@ export default function LiveOffers({ customerOffer, marketOffer, sharedOfferId, 
         });
     };
 
-    const handleOpenItemModal = (offerItem: OfferItem) => {
+    const handleOpenItemModal = useCallback((offerItem: OfferItem) => {
         setSelectedOfferItem(offerItem);
         setItemDialogOpen(true);
-    };
+    }, []);
 
     const handleClearFilters = () => {
         setSearchQuery('');
@@ -662,7 +671,7 @@ export default function LiveOffers({ customerOffer, marketOffer, sharedOfferId, 
                                                     )}>
                                                         <Layers size={14} />
                                                     </div>
-                                                    <span className="text-xs font-bold">All Categories</span>
+                                                    <span className="text-xs font-bold uppercase">All Categories</span>
                                                 </div>
                                                 <span className={cn("text-[10px] font-black", selectedCategory === 'all' ? "text-surface-0/80" : "text-text-muted")}>
                                                     {allOfferItems.length}
@@ -688,7 +697,7 @@ export default function LiveOffers({ customerOffer, marketOffer, sharedOfferId, 
                                                                 <span className="text-[10px] font-black text-text-muted">{cat.name.charAt(0)}</span>
                                                             )}
                                                         </div>
-                                                        <span className="text-xs font-bold truncate">{cat.name}</span>
+                                                        <span className="text-xs font-bold uppercase truncate">{cat.name}</span>
                                                     </div>
                                                     <span className={cn("text-[10px] font-black shrink-0 ml-2", selectedCategory === cat.id ? "text-surface-0/80" : "text-text-muted")}>
                                                         {cat.count}
@@ -706,7 +715,7 @@ export default function LiveOffers({ customerOffer, marketOffer, sharedOfferId, 
                             {/* Sub-Header Toolbar */}
                             <div className="flex items-center justify-between gap-2 mb-3 sm:mb-6 px-1 flex-wrap">
                                 <div className="flex items-center gap-2 min-w-0">
-                                    <h2 className="text-base sm:text-2xl font-display font-black uppercase text-text-primary tracking-tight truncate">
+                                    <h2 className="text-base sm:text-xl font-sans font-extrabold uppercase text-text-primary tracking-normal truncate">
                                         {selectedCompany !== 'all' 
                                             ? selectedCompany 
                                             : (selectedCategory === 'all' 
@@ -791,7 +800,11 @@ export default function LiveOffers({ customerOffer, marketOffer, sharedOfferId, 
                             ) : (
                                 <div className="space-y-6 sm:space-y-10">
                                     {groupedProducts.map(group => (
-                                        <section key={group.id} className="space-y-3 sm:space-y-4">
+                                        <section
+                                            key={group.id}
+                                            className="space-y-3 sm:space-y-4"
+                                            style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 420px' }}
+                                        >
                                             {/* Group Section Header */}
                                             <div className="flex items-center justify-between pb-2 border-b border-border/80">
                                                 <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -808,7 +821,7 @@ export default function LiveOffers({ customerOffer, marketOffer, sharedOfferId, 
                                                             <Layers size={16} className="text-amber" />
                                                         </div>
                                                     )}
-                                                    <h3 className="text-sm sm:text-lg font-display font-black uppercase text-text-primary tracking-tight truncate">
+                                                    <h3 className="text-sm sm:text-base font-sans font-bold uppercase text-text-primary tracking-normal truncate">
                                                         {group.title}
                                                     </h3>
                                                     <Badge variant="outline" className="text-[10px] font-mono-jet font-bold border-border bg-surface-2 text-text-muted shrink-0">
@@ -928,7 +941,7 @@ export default function LiveOffers({ customerOffer, marketOffer, sharedOfferId, 
                             <div className="p-4 sm:p-5 border-b border-border bg-surface-2 flex items-center justify-between">
                                 <div className="flex items-center gap-2">
                                     <ShoppingCart className="w-5 h-5 text-amber" />
-                                    <h3 className="font-display font-black text-base sm:text-lg uppercase tracking-tight text-text-primary">
+                                    <h3 className="font-sans font-bold text-base sm:text-lg uppercase tracking-normal text-text-primary">
                                         Your Offer Order ({cartCount})
                                     </h3>
                                 </div>
@@ -1008,6 +1021,13 @@ export default function LiveOffers({ customerOffer, marketOffer, sharedOfferId, 
                 cartItem={selectedOfferItem ? cart[selectedOfferItem.id] : null}
                 onUpdateCart={updateCartQty}
                 formatCurrency={formatCurrency}
+            />
+
+            {/* Promotional Popup Dialog (shows once per session when enabled on live offer) */}
+            <OfferPromoDialog
+                offer={customerOffer?.promo_enabled ? customerOffer : (marketOffer?.promo_enabled ? marketOffer : activeOffer)}
+                formatCurrency={formatCurrency}
+                onSelectItem={handleOpenItemModal}
             />
 
             {/* Offer Checkout Dialog */}
@@ -1110,8 +1130,8 @@ function SiteHeader({ searchQuery, setSearchQuery, customerId, setCustomerId, ac
                         </div>
                         <div className="grid text-left leading-tight">
                             <div className="flex items-center gap-1">
-                                <span className="font-display font-black text-base sm:text-xl tracking-tight text-text-primary">Haramain</span> 
-                                <span className="font-display font-black text-amber text-base sm:text-xl tracking-tight">Traders</span>
+                                <span className="font-sans font-extrabold text-base sm:text-lg tracking-tight text-text-primary">Haramain</span> 
+                                <span className="font-sans font-extrabold text-amber text-base sm:text-lg tracking-tight">Traders</span>
                             </div>
                             <span className="text-[8px] sm:text-[10px] font-mono-jet uppercase tracking-[0.12em] text-text-muted leading-none">Wholesale Catalog</span>
                         </div>
@@ -1236,17 +1256,7 @@ function SiteHeader({ searchQuery, setSearchQuery, customerId, setCustomerId, ac
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
-                        ) : (
-                            <div className="hidden sm:flex items-center gap-2">
-                                <button
-                                    onClick={() => onOpenAuth('login')}
-                                    className="flex items-center gap-2 h-[38px] px-3.5 rounded-xl border border-amber/40 bg-amber/15 hover:bg-amber/25 text-amber font-display font-black text-xs uppercase tracking-wider transition-all shadow-sm active:scale-95 shrink-0"
-                                >
-                                    <User className="w-4 h-4" />
-                                    <span>Login / Register</span>
-                                </button>
-                            </div>
-                        )}
+                        ) : null}
 
                         {/* Desktop Cart Button (Hidden on Mobile) */}
                         <button
@@ -1265,13 +1275,25 @@ function SiteHeader({ searchQuery, setSearchQuery, customerId, setCustomerId, ac
                         {/* Desktop Theme Toggle (Hidden on Mobile) */}
                         <button
                             onClick={() => updateAppearance(appearance === 'dark' ? 'light' : 'dark')}
-                            className="hidden sm:flex w-[38px] h-[38px] rounded-xl bg-surface-2 border border-border items-center justify-center hover:bg-surface-3 transition-colors shrink-0 active:scale-95"
+                            className="hidden sm:flex w-[38px] h-[38px] rounded-full bg-surface-2 border border-border items-center justify-center hover:bg-surface-3 transition-colors shrink-0 active:scale-95"
                             title="Toggle Light/Dark Theme"
                         >
                             {appearance === 'dark' ? <Sun className="w-4 h-4 text-amber" /> : <Moon className="w-4 h-4 text-amber" />}
                         </button>
 
-                        {/* Mobile ONLY: Single Account Button (Triggers Left Drawer or Auth Dialog) */}
+                        {/* Desktop Rounded User Icon (Right Side — when not logged in) */}
+                        {!customer && (
+                            <button
+                                onClick={() => onOpenAuth('login')}
+                                title="Login / Register"
+                                aria-label="Login / Register"
+                                className="hidden sm:flex w-[38px] h-[38px] rounded-full border border-amber/40 bg-amber/15 hover:bg-amber/25 text-amber items-center justify-center transition-all shadow-sm active:scale-95 shrink-0 cursor-pointer"
+                            >
+                                <User className="w-4 h-4" />
+                            </button>
+                        )}
+
+                        {/* Mobile ONLY: Rounded User Icon (or Name when logged in) */}
                         <button
                             onClick={() => {
                                 if (customer) {
@@ -1280,10 +1302,17 @@ function SiteHeader({ searchQuery, setSearchQuery, customerId, setCustomerId, ac
                                     onOpenAuth('login');
                                 }
                             }}
-                            className="sm:hidden bg-amber text-surface-0 font-display font-bold text-xs uppercase h-[34px] px-3 rounded-xl flex items-center gap-1.5 shadow-sm active:scale-95 transition-transform shrink-0"
+                            title={customer ? customer.name : 'Login / Register'}
+                            aria-label={customer ? customer.name : 'Login / Register'}
+                            className={cn(
+                                "sm:hidden bg-amber/15 border border-amber/40 text-amber flex items-center justify-center shadow-sm active:scale-95 transition-transform shrink-0",
+                                customer
+                                    ? "h-[34px] px-3 rounded-full gap-1.5 font-sans font-bold text-xs"
+                                    : "w-[36px] h-[36px] rounded-full"
+                            )}
                         >
-                            <User size={15} />
-                            <span>{customer ? customer.name.split(' ')[0] : 'Sign In'}</span>
+                            <User size={16} />
+                            {customer && <span>{customer.name.split(' ')[0]}</span>}
                         </button>
                     </div>
                 </div>
@@ -1458,7 +1487,7 @@ function AccountLeftDrawer({ open, onClose, customerId, setCustomerId, loading, 
                                     <User size={18} />
                                 </div>
                                 <div>
-                                    <h3 className="font-display font-black text-base uppercase text-text-primary leading-tight">Account & Portal</h3>
+                                    <h3 className="font-sans font-bold text-base uppercase tracking-normal text-text-primary leading-tight">Account & Portal</h3>
                                     <span className="text-[10px] font-mono-jet text-text-muted uppercase">Haramain Traders</span>
                                 </div>
                             </div>
@@ -1671,7 +1700,7 @@ function CategoryBottomDialog({ open, onClose, categories, selectedCategory, onS
                         <div className="pt-3 pb-2 flex flex-col items-center border-b border-border/60 bg-surface-2/50 shrink-0">
                             <div className="w-12 h-1 bg-border rounded-full mb-2" />
                             <div className="w-full px-4 flex items-center justify-between">
-                                <h3 className="font-display font-black text-lg uppercase tracking-tight text-text-primary">Select Category</h3>
+                                <h3 className="font-sans font-bold text-base sm:text-lg uppercase tracking-normal text-text-primary">Select Category</h3>
                                 <button onClick={onClose} className="p-1 text-text-muted hover:text-text-primary">
                                     <X size={18} />
                                 </button>
@@ -1693,7 +1722,7 @@ function CategoryBottomDialog({ open, onClose, categories, selectedCategory, onS
                                     <div className="w-8 h-8 rounded-lg bg-surface-0/20 flex items-center justify-center shrink-0">
                                         <ShoppingBag size={18} />
                                     </div>
-                                    <span className="text-sm font-bold">All Categories</span>
+                                    <span className="text-sm font-bold uppercase">All Categories</span>
                                 </div>
                                 {selectedCategory === 'all' && <Check size={16} />}
                             </button>
@@ -1717,7 +1746,7 @@ function CategoryBottomDialog({ open, onClose, categories, selectedCategory, onS
                                                 <ShoppingBag size={16} />
                                             )}
                                         </div>
-                                        <span className="text-sm font-bold truncate">{cat.name}</span>
+                                        <span className="text-sm font-bold uppercase truncate">{cat.name}</span>
                                     </div>
                                     {selectedCategory === cat.id && <Check size={16} />}
                                 </button>
@@ -1766,7 +1795,7 @@ function BrandBottomDialog({ open, onClose, companies, selectedCompany, onSelect
                         <div className="pt-3 pb-2 flex flex-col items-center border-b border-border/60 bg-surface-2/50 shrink-0">
                             <div className="w-12 h-1 bg-border rounded-full mb-2" />
                             <div className="w-full px-4 flex items-center justify-between">
-                                <h3 className="font-display font-black text-lg uppercase tracking-tight text-text-primary">Select Brand</h3>
+                                <h3 className="font-sans font-bold text-base sm:text-lg uppercase tracking-normal text-text-primary">Select Brand</h3>
                                 <button onClick={onClose} className="p-1 text-text-muted hover:text-text-primary">
                                     <X size={18} />
                                 </button>
@@ -1837,7 +1866,7 @@ function BrandBottomDialog({ open, onClose, companies, selectedCompany, onSelect
 
 // --- Product Cards & Rows ---
 
-function OfferProductCard({ offerItem, cartItem, onOpenModal, formatCurrency }: {
+const OfferProductCard = React.memo(function OfferProductCard({ offerItem, cartItem, onOpenModal, formatCurrency }: {
     offerItem: OfferItem;
     cartItem?: any;
     onOpenModal: (it: OfferItem) => void;
@@ -1857,11 +1886,10 @@ function OfferProductCard({ offerItem, cartItem, onOpenModal, formatCurrency }: 
     const brandName = getItemBrandName(item) || 'Haramain Direct';
 
     return (
-        <motion.div 
-            whileTap={{ scale: 0.98 }}
+        <div
             onClick={() => onOpenModal(offerItem)}
             className={cn(
-                "bg-surface-1 border rounded-xl sm:rounded-2xl overflow-hidden transition-all flex flex-col justify-between group cursor-pointer h-full relative select-none",
+                "bg-surface-1 border rounded-xl sm:rounded-2xl overflow-hidden transition-all active:scale-[0.98] flex flex-col justify-between group cursor-pointer h-full relative select-none",
                 hasCartQty 
                     ? "border-amber/60 shadow-md ring-1 ring-amber/30" 
                     : "border-border hover:border-amber/40 hover:shadow-lg"
@@ -1887,11 +1915,11 @@ function OfferProductCard({ offerItem, cartItem, onOpenModal, formatCurrency }: 
             </div>
 
             {/* Product Image Container (1:1 Aspect Ratio) */}
-            <div className="relative aspect-square bg-surface-2/80 overflow-hidden flex items-center justify-center p-2">
+            <div className="relative aspect-square bg-white dark:bg-surface-2/80 overflow-hidden flex items-center justify-center">
                 <img 
                     src={primaryImg} 
                     alt={item?.title} 
-                    className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300 rounded-lg"
+                    className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                     onError={(e) => (e.target as HTMLImageElement).src = DEFAULT_IMAGE}
                     loading="lazy"
                 />
@@ -1906,7 +1934,7 @@ function OfferProductCard({ offerItem, cartItem, onOpenModal, formatCurrency }: 
                     </div>
 
                     {/* Product Name (Max 2 lines ellipsis) */}
-                    <h6 className="font-display font-black text-xs sm:text-sm uppercase tracking-tight text-text-primary group-hover:text-amber transition-colors line-clamp-2 leading-snug min-h-[30px]">
+                    <h6 className="font-sans font-bold text-[13px] sm:text-[15px] tracking-normal text-text-primary group-hover:text-amber transition-colors line-clamp-2 leading-snug min-h-[36px] sm:min-h-[40px]">
                         {item?.title}
                     </h6>
                 </div>
@@ -1956,11 +1984,11 @@ function OfferProductCard({ offerItem, cartItem, onOpenModal, formatCurrency }: 
                     </div>
                 </div>
             </div>
-        </motion.div>
+        </div>
     );
-}
+});
 
-function OfferProductRow({ offerItem, cartItem, onOpenModal, formatCurrency }: {
+const OfferProductRow = React.memo(function OfferProductRow({ offerItem, cartItem, onOpenModal, formatCurrency }: {
     offerItem: OfferItem;
     cartItem?: any;
     onOpenModal: (it: OfferItem) => void;
@@ -1991,7 +2019,7 @@ function OfferProductRow({ offerItem, cartItem, onOpenModal, formatCurrency }: {
                 <span className="text-[8px] sm:text-[10px] font-mono-jet uppercase text-text-muted font-bold truncate block">
                     {getItemBrandName(item) || 'Haramain Direct'}
                 </span>
-                <h6 className="font-display font-black text-xs sm:text-base uppercase text-text-primary truncate">
+                <h6 className="font-sans font-bold text-sm sm:text-base tracking-normal text-text-primary leading-snug line-clamp-2 sm:truncate">
                     {item?.title}
                 </h6>
                 {offerItem.scheme && (
@@ -2036,7 +2064,7 @@ function OfferProductRow({ offerItem, cartItem, onOpenModal, formatCurrency }: {
             </div>
         </div>
     );
-}
+});
 
 function EmptyState({ onClear }: { onClear: () => void }) {
     return (
@@ -2045,7 +2073,7 @@ function EmptyState({ onClear }: { onClear: () => void }) {
                 <Search className="w-7 h-7 sm:w-8 sm:h-8" />
             </div>
             <div>
-                <h3 className="font-display font-black text-base sm:text-lg uppercase text-text-secondary">No Matching Offers</h3>
+                <h3 className="font-sans font-bold text-base sm:text-lg uppercase tracking-normal text-text-secondary">No Matching Offers</h3>
                 <p className="text-xs text-text-muted mt-0.5 max-w-xs">We couldn't find any items matching your selected search or filters.</p>
             </div>
             <Button

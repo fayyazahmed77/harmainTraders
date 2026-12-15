@@ -56,13 +56,13 @@ export const OfferItemDialog: React.FC<OfferItemDialogProps> = ({
     useEffect(() => {
         if (open) {
             setCurrentImg(0);
-            const timer = setTimeout(() => {
+            const rafId = requestAnimationFrame(() => {
                 if (inputRef.current) {
                     inputRef.current.focus();
                     inputRef.current.select();
                 }
-            }, 80);
-            return () => clearTimeout(timer);
+            });
+            return () => cancelAnimationFrame(rafId);
         }
     }, [open, offerItem?.id]);
 
@@ -95,26 +95,29 @@ export const OfferItemDialog: React.FC<OfferItemDialogProps> = ({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-md w-[92%] sm:w-full rounded-2xl sm:rounded-3xl p-0 overflow-hidden border-none shadow-2xl [&>button]:hidden bg-surface-1 max-h-[90vh] sm:max-h-[92vh] flex flex-col">
+            <DialogContent className="max-w-md w-[94vw] sm:w-full rounded-2xl sm:rounded-3xl p-0 overflow-hidden border-none shadow-2xl [&>button]:hidden bg-surface-1 max-h-[92dvh] flex flex-col duration-0 data-[state=open]:animate-none data-[state=closed]:animate-none">
                 <div className="flex flex-col overflow-y-auto custom-scrollbar">
-                    {/* Header Image Area */}
-                    <div className="h-36 sm:h-40 relative overflow-hidden bg-surface-2 shrink-0">
+                    {/* Header Image Area - Full Uncropped Product Showcase */}
+                    <div className="relative w-full h-52 sm:h-64 bg-white dark:bg-surface-2 border-b border-border/60 shrink-0 flex items-center justify-center p-3 sm:p-4 overflow-hidden">
                         {images.length > 0 ? (
-                            <div className="w-full h-full relative">
+                            <div className="w-full h-full relative flex items-center justify-center">
                                 {images.map((img: string, idx: number) => (
                                     <img
                                         key={idx}
                                         src={img}
                                         alt={`${item.title} - ${idx + 1}`}
-                                        className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${idx === currentImg ? 'opacity-100' : 'opacity-0'}`}
+                                        className={`absolute inset-0 w-full h-full object-contain p-2 sm:p-3 transition-opacity duration-700 ${idx === currentImg ? 'opacity-100' : 'opacity-0'}`}
                                     />
                                 ))}
                                 {images.length > 1 && (
-                                    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
+                                    <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
                                         {images.map((_: any, idx: number) => (
-                                            <div 
+                                            <button
                                                 key={idx}
-                                                className={`h-1 rounded-full transition-all duration-300 ${idx === currentImg ? 'w-4 bg-amber' : 'w-1.5 bg-white/50'}`}
+                                                type="button"
+                                                onClick={() => setCurrentImg(idx)}
+                                                aria-label={`View image ${idx + 1}`}
+                                                className={`h-1.5 rounded-full transition-all duration-300 ${idx === currentImg ? 'w-4 bg-amber' : 'w-1.5 bg-zinc-300 dark:bg-white/40 hover:bg-zinc-400'}`}
                                             />
                                         ))}
                                     </div>
@@ -122,31 +125,34 @@ export const OfferItemDialog: React.FC<OfferItemDialogProps> = ({
                             </div>
                         ) : (
                             <img
-                                src={primaryImg} 
-                                alt={item.title} 
-                                className="w-full h-full object-cover" 
+                                src={primaryImg}
+                                alt={item.title}
+                                className="w-full h-full object-contain"
                             />
                         )}
 
                         <button 
+                            type="button"
                             onClick={() => onOpenChange(false)}
-                            className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-surface-0/80 backdrop-blur-md border border-white/10 text-text-primary flex items-center justify-center hover:bg-surface-0 transition-colors z-20 shadow-md active:scale-95"
+                            aria-label="Close"
+                            className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-surface-1/90 backdrop-blur-md border border-border/60 text-text-primary flex items-center justify-center hover:bg-surface-2 transition-colors z-20 shadow-md active:scale-95"
                         >
                             <X size={15} className="sm:w-4 sm:h-4" />
                         </button>
-
-                        <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-surface-1 via-surface-1/80 to-transparent p-2.5 sm:p-3 pt-6 sm:pt-8">
-                            <span className="text-[8px] sm:text-[9px] font-mono-jet font-black tracking-widest text-amber uppercase bg-amber/10 px-1.5 py-0.5 rounded border border-amber/20">
-                                {item.companyAccount?.title || 'Haramain Direct'}
-                            </span>
-                            <h3 className="font-display font-black text-base sm:text-lg text-text-primary uppercase tracking-tight mt-0.5 line-clamp-1">
-                                {item.title}
-                            </h3>
-                        </div>
                     </div>
 
                     {/* Content Section */}
                     <div className="p-3 sm:p-4 space-y-3 sm:space-y-3.5">
+                        {/* Title & Brand Header */}
+                        <div className="space-y-1">
+                            <span className="inline-block text-[8px] sm:text-[9px] font-mono-jet font-black tracking-widest text-amber uppercase bg-amber/10 px-1.5 py-0.5 rounded border border-amber/20">
+                                {item.companyAccount?.title || item.company_account?.title || 'Haramain Direct'}
+                            </span>
+                            <h3 className="font-sans font-bold text-base sm:text-lg tracking-normal text-text-primary leading-snug line-clamp-2">
+                                {item.title}
+                            </h3>
+                        </div>
+
                         {/* Price Cards */}
                         {isGroupOffer && packingQty > 1 ? (
                             <div className="grid grid-cols-2 gap-2 sm:gap-2.5">

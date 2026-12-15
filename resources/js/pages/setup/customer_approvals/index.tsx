@@ -34,6 +34,7 @@ import {
     ChevronsLeft,
     ChevronsRight,
     Calendar,
+    GitMerge,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -75,6 +76,20 @@ interface AccountSummary {
     } | null;
 }
 
+interface MergeCandidate {
+    id: number;
+    name: string;
+    business_name?: string | null;
+    username: string;
+    mobile?: string | null;
+    account_id?: number | null;
+    account_title?: string | null;
+    account_code?: string | null;
+    registered_via?: string;
+    approval_status?: string;
+    orders_count?: number;
+}
+
 interface CustomerUser {
     id: number;
     name: string;
@@ -91,6 +106,8 @@ interface CustomerUser {
     must_change_password: boolean;
     registered_via: "self_registered" | "erp_linked" | string;
     created_at: string;
+    orders_count?: number;
+    duplicate_matches?: MergeCandidate[];
     account?: AccountSummary | null;
     approver?: {
         id: number;
@@ -411,6 +428,69 @@ export default function CustomerApprovalsIndex({ customers, filters, counts }: P
                 onFinish: () => {
                     setLinkSubmitting(false);
                     setLinkDialogOpen(false);
+                },
+            }
+        );
+    };
+
+    // ─── Merge Duplicate Portal Accounts Logic ──────────────────────────────────
+    const [mergeDialogOpen, setMergeDialogOpen] = useState(false);
+    const [mergeAccountA, setMergeAccountA] = useState<MergeCandidate | null>(null);
+    const [mergeAccountB, setMergeAccountB] = useState<MergeCandidate | null>(null);
+    const [selectedPrimaryId, setSelectedPrimaryId] = useState<number | null>(null);
+    const [mergeSubmitting, setMergeSubmitting] = useState(false);
+
+    const normalizePhoneLocal = (phone?: string | null): string => {
+        if (!phone) return "";
+        const digits = phone.replace(/\D+/g, "");
+        if (digits.startsWith("0092") && digits.length === 14) return "0" + digits.slice(4);
+        if (digits.startsWith("92") && digits.length === 12) return "0" + digits.slice(2);
+        if (digits.startsWith("3") && digits.length === 10) return "0" + digits;
+        return digits;
+    };
+
+    const toMergeCandidate = (c: CustomerUser): MergeCandidate => ({
+        id: c.id,
+        name: c.name,
+        business_name: c.business_name,
+        username: c.username,
+        mobile: c.mobile,
+        account_id: c.account_id,
+        account_title: c.account?.title || null,
+        account_code: c.account?.code || null,
+        registered_via: c.registered_via,
+        approval_status: c.approval_status,
+        orders_count: c.orders_count ?? 0,
+    });
+
+    const openMergeDialog = (a: MergeCandidate, b: MergeCandidate) => {
+        setMergeAccountA(a);
+        setMergeAccountB(b);
+        // Default primary to whichever account is already linked to ERP (or A if neither/both)
+        if (b.account_id && !a.account_id) {
+            setSelectedPrimaryId(b.id);
+        } else {
+            setSelectedPrimaryId(a.id);
+        }
+        setLinkDialogOpen(false);
+        setMergeDialogOpen(true);
+    };
+
+    const handleMergeSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!mergeAccountA || !mergeAccountB || !selectedPrimaryId) return;
+        const secondaryId = selectedPrimaryId === mergeAccountA.id ? mergeAccountB.id : mergeAccountA.id;
+        setMergeSubmitting(true);
+        router.post(
+            "/customers/approvals/merge",
+            {
+                primary_id: selectedPrimaryId,
+                secondary_id: secondaryId,
+            },
+            {
+                onFinish: () => {
+                    setMergeSubmitting(false);
+                    setMergeDialogOpen(false);
                 },
             }
         );
@@ -912,6 +992,31 @@ export default function CustomerApprovalsIndex({ customers, filters, counts }: P
                                                                             </TooltipTrigger>
                                                                             <TooltipContent side="top">
                                                                                 Reject Customer Registration
+                                                                            </TooltipContent>
+                                                                        </Tooltip>
+                                                                    )}
+
+                                                                    {/* Merge Duplicate Phone Account Button */}
+                                                                    {c.duplicate_matches && c.duplicate_matches.length > 0 && (
+                                                                        <Tooltip>
+                                                                            <TooltipTrigger asChild>
+                                                                                <Button
+                                                                                    type="button"
+                                                                                    size="sm"
+                                                                                    variant="outline"
+                                                                                    onClick={() =>
+                                                                                        openMergeDialog(
+                                                                                            toMergeCandidate(c),
+                                                                                            c.duplicate_matches![0]
+                                                                                        )
+                                                                                    }
+                                                                                    className="h-8 w-8 p-0 rounded-lg border-orange-300 bg-orange-50/80 hover:bg-orange-600 text-orange-700 hover:text-white hover:border-orange-600 dark:bg-orange-950/40 dark:border-orange-800 dark:text-orange-300 transition-all hover:scale-105 shadow-2xs"
+                                                                                >
+                                                                                    <GitMerge className="w-4 h-4" />
+                                                                                </Button>
+                                                                            </TooltipTrigger>
+                                                                            <TooltipContent side="top">
+                                                                                Same phone detected (@{c.duplicate_matches[0].username}) — Merge into one account
                                                                             </TooltipContent>
                                                                         </Tooltip>
                                                                     )}
@@ -1676,27 +1781,71 @@ export default function CustomerApprovalsIndex({ customers, filters, counts }: P
                                         No matching customer accounts found.
                                     </div>
                                 ) : (
-                                    accountSearchResults.map((acc) => (
-                                        <div
-                                            key={acc.id}
-                                            onClick={() => setSelectedAccountId(acc.id)}
-                                            className={`p-2.5 text-xs cursor-pointer transition-colors flex items-center justify-between ${
-                                                selectedAccountId === acc.id
-                                                    ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 font-bold"
-                                                    : "hover:bg-zinc-50 dark:hover:bg-zinc-800"
-                                            }`}
-                                        >
-                                            <div>
-                                                <div>{acc.title}</div>
-                                                <div className="text-[11px] text-zinc-400 font-mono">
-                                                    [{acc.code}] {acc.mobile ? `• ${acc.mobile}` : ""}
+                                    accountSearchResults.map((acc: any) => {
+                                        const isLinkedToOther =
+                                            Boolean(acc.is_linked) && acc.linked_customer_id !== activeCustomer?.id;
+                                        return (
+                                            <div
+                                                key={acc.id}
+                                                onClick={() => {
+                                                    if (!isLinkedToOther) {
+                                                        setSelectedAccountId(acc.id);
+                                                    }
+                                                }}
+                                                className={`p-2.5 text-xs transition-colors flex items-center justify-between gap-2 ${
+                                                    isLinkedToOther
+                                                        ? "bg-zinc-50 dark:bg-zinc-900/50 text-zinc-400 cursor-not-allowed opacity-70"
+                                                        : selectedAccountId === acc.id
+                                                          ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 font-bold cursor-pointer"
+                                                          : "hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer"
+                                                }`}
+                                            >
+                                                <div className="min-w-0">
+                                                    <div className="truncate">{acc.title}</div>
+                                                    <div className="text-[11px] text-zinc-400 font-mono">
+                                                        [{acc.code}] {acc.mobile ? `• ${acc.mobile}` : ""}
+                                                    </div>
                                                 </div>
+                                                {isLinkedToOther ? (
+                                                    <div className="flex items-center gap-1.5 shrink-0">
+                                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                                            Linked: @{acc.linked_customer_username || acc.linked_customer_name}
+                                                        </span>
+                                                        {activeCustomer && (
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="outline"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    openMergeDialog(toMergeCandidate(activeCustomer), {
+                                                                        id: acc.linked_customer_id,
+                                                                        name: acc.linked_customer_name || acc.title,
+                                                                        business_name: acc.linked_customer_business_name || null,
+                                                                        username: acc.linked_customer_username || "",
+                                                                        mobile: acc.linked_customer_mobile || acc.mobile || null,
+                                                                        account_id: acc.id,
+                                                                        account_title: acc.title,
+                                                                        account_code: acc.code,
+                                                                        registered_via: acc.linked_customer_registered_via,
+                                                                        orders_count: acc.linked_customer_orders_count ?? 0,
+                                                                    });
+                                                                }}
+                                                                className="h-6 px-2 text-[10px] font-bold border-orange-300 text-orange-700 bg-orange-50 hover:bg-orange-600 hover:text-white hover:border-orange-600"
+                                                            >
+                                                                <GitMerge className="w-3 h-3 mr-1" />
+                                                                Merge
+                                                            </Button>
+                                                        )}
+                                                    </div>
+                                                ) : (
+                                                    selectedAccountId === acc.id && (
+                                                        <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                                                    )
+                                                )}
                                             </div>
-                                            {selectedAccountId === acc.id && (
-                                                <Check className="w-4 h-4 text-emerald-600" />
-                                            )}
-                                        </div>
-                                    ))
+                                        );
+                                    })
                                 )}
                             </div>
 
@@ -1719,6 +1868,150 @@ export default function CustomerApprovalsIndex({ customers, filters, counts }: P
                                 </Button>
                             </DialogFooter>
                         </form>
+                    </DialogContent>
+                </Dialog>
+
+                {/* ══════════════════════════════════════════════════════════════════ */}
+                {/* ── DIALOG 5: MERGE DUPLICATE CUSTOMER ACCOUNTS ───────────────── */}
+                {/* ══════════════════════════════════════════════════════════════════ */}
+                <Dialog open={mergeDialogOpen} onOpenChange={setMergeDialogOpen}>
+                    <DialogContent className="max-w-lg">
+                        <DialogHeader>
+                            <DialogTitle className="text-base font-bold flex items-center gap-2">
+                                <GitMerge className="w-4 h-4 text-orange-600" />
+                                Merge Into One Customer Account
+                            </DialogTitle>
+                            <DialogDescription className="text-xs">
+                                Select which login credentials (<strong>@username</strong> &amp; password) to keep. All
+                                online orders, notifications, and the linked ERP account will be safely preserved on the
+                                surviving account.
+                            </DialogDescription>
+                        </DialogHeader>
+
+                        {mergeAccountA && mergeAccountB && (() => {
+                            const normA = normalizePhoneLocal(mergeAccountA.mobile);
+                            const normB = normalizePhoneLocal(mergeAccountB.mobile);
+                            const phonesMatch = Boolean(normA && normB && normA === normB);
+                            const hasDifferentErp =
+                                Boolean(mergeAccountA.account_id) &&
+                                Boolean(mergeAccountB.account_id) &&
+                                mergeAccountA.account_id !== mergeAccountB.account_id;
+                            const pair = [mergeAccountA, mergeAccountB];
+
+                            return (
+                                <form onSubmit={handleMergeSubmit} className="space-y-3.5 py-1">
+                                    {/* Phone Match Status Banner */}
+                                    {hasDifferentErp ? (
+                                        <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+                                            <AlertCircle className="w-4 h-4 shrink-0" />
+                                            <span>
+                                                Both accounts are linked to <strong>different ERP accounts</strong> and
+                                                cannot be merged.
+                                            </span>
+                                        </div>
+                                    ) : phonesMatch ? (
+                                        <div className="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
+                                            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                                            <span>
+                                                <strong>Phone number matched ({normA}):</strong> Both accounts belong to
+                                                the same mobile number.
+                                            </span>
+                                        </div>
+                                    ) : (
+                                        <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
+                                            <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
+                                            <span>
+                                                <strong>Different phone numbers:</strong> Verify both accounts belong to
+                                                the same customer before merging.
+                                            </span>
+                                        </div>
+                                    )}
+
+                                    {/* Selectable Primary Login Cards */}
+                                    <div className="space-y-2">
+                                        <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                                            Choose Primary Login to Keep
+                                        </div>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                            {pair.map((acc) => {
+                                                const isPrimary = selectedPrimaryId === acc.id;
+                                                return (
+                                                    <button
+                                                        type="button"
+                                                        key={acc.id}
+                                                        disabled={hasDifferentErp}
+                                                        onClick={() => setSelectedPrimaryId(acc.id)}
+                                                        className={`text-left p-3 rounded-xl border transition-all ${
+                                                            isPrimary
+                                                                ? "border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/30 ring-1 ring-emerald-500/40"
+                                                                : "border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600 bg-white dark:bg-zinc-900"
+                                                        }`}
+                                                    >
+                                                        <div className="flex items-center justify-between gap-1 mb-1">
+                                                            <span
+                                                                className={`text-[10px] font-black uppercase px-1.5 py-0.5 rounded ${
+                                                                    isPrimary
+                                                                        ? "bg-emerald-600 text-white"
+                                                                        : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500"
+                                                                }`}
+                                                            >
+                                                                {isPrimary ? "Keep Primary" : "Will Merge & Remove"}
+                                                            </span>
+                                                            {isPrimary && <Check className="w-4 h-4 text-emerald-600" />}
+                                                        </div>
+                                                        <div className="font-bold text-xs text-zinc-900 dark:text-zinc-100 truncate">
+                                                            {acc.name}
+                                                        </div>
+                                                        <div className="text-[11px] font-mono text-zinc-600 dark:text-zinc-400">
+                                                            @{acc.username}
+                                                        </div>
+                                                        <div className="text-[11px] font-mono text-zinc-500 mt-0.5">
+                                                            {acc.mobile || "No mobile"}
+                                                        </div>
+                                                        <div className="mt-2 pt-2 border-t border-zinc-200/70 dark:border-zinc-800 flex items-center justify-between text-[10px]">
+                                                            <span
+                                                                className={
+                                                                    acc.account_id
+                                                                        ? "font-bold text-emerald-700 dark:text-emerald-400 truncate"
+                                                                        : "text-amber-600 font-semibold"
+                                                                }
+                                                            >
+                                                                {acc.account_id
+                                                                    ? `ERP: ${acc.account_code || `#${acc.account_id}`}`
+                                                                    : "Not Linked"}
+                                                            </span>
+                                                            <span className="text-zinc-500 font-mono shrink-0">
+                                                                {acc.orders_count ?? 0} orders
+                                                            </span>
+                                                        </div>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+
+                                    <DialogFooter>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => setMergeDialogOpen(false)}
+                                            disabled={mergeSubmitting}
+                                            className="h-8 text-xs"
+                                        >
+                                            Cancel
+                                        </Button>
+                                        <Button
+                                            type="submit"
+                                            disabled={hasDifferentErp || !selectedPrimaryId || mergeSubmitting}
+                                            className="bg-orange-600 hover:bg-orange-700 text-white h-8 text-xs font-bold"
+                                        >
+                                            <GitMerge className="w-3.5 h-3.5 mr-1.5" />
+                                            {mergeSubmitting ? "Merging..." : "Confirm Merge"}
+                                        </Button>
+                                    </DialogFooter>
+                                </form>
+                            );
+                        })()}
                     </DialogContent>
                 </Dialog>
 
