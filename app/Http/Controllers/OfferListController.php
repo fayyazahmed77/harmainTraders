@@ -8,6 +8,7 @@ use App\Models\ItemCategory;
 use App\Models\Account;
 use App\Models\PriceOfferTo;
 use App\Models\OfferList;
+use App\Models\OfferSlider;
 use App\Models\Firm;
 use App\Services\OfferListSyncService;
 use App\Services\StockService;
@@ -25,7 +26,7 @@ class OfferListController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('permission:view sales', only: ['index', 'view', 'pdf', 'download']),
-            new Middleware('permission:create sales', only: ['create', 'store', 'toggleLive', 'syncPrices', 'updatePromo']),
+            new Middleware('permission:create sales', only: ['create', 'store', 'toggleLive', 'syncPrices', 'updatePromo', 'storeSlider', 'toggleSlider', 'reorderSliders', 'destroySlider']),
             new Middleware('permission:delete sales', only: ['destroy']),
         ];
     }
@@ -43,10 +44,12 @@ class OfferListController extends Controller implements HasMiddleware
             });
 
         $firms = Firm::where('status', 1)->select('id', 'name')->get();
+        $sliders = OfferSlider::orderBy('sort_order')->orderBy('id')->get();
 
         return inertia('daily/offerlist/index', [
-            'offers' => $offers,
-            'firms'  => $firms,
+            'offers'  => $offers,
+            'firms'   => $firms,
+            'sliders' => $sliders,
         ]);
     }
     //create
@@ -303,5 +306,86 @@ class OfferListController extends Controller implements HasMiddleware
         $offer->save();
 
         return redirect()->back()->with('success', 'Promotional dialog updated successfully!');
+    }
+
+    /**
+     * Upload one or more global hero slider banners for /live-offers.
+     */
+    public function storeSlider(Request $request)
+    {
+        $request->validate([
+            'images'   => 'required|array|min:1|max:10',
+            'images.*' => 'required|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
+            'title'    => 'nullable|string|max:150',
+        ]);
+
+        $maxOrder = (int) (OfferSlider::max('sort_order') ?? 0);
+        $count = 0;
+
+        foreach ($request->file('images', []) as $file) {
+            $path = $file->store('offer_sliders', 'public');
+            $maxOrder++;
+            OfferSlider::create([
+                'title'      => $request->filled('title') ? trim((string) $request->input('title')) : null,
+                'image_path' => $path,
+                'sort_order' => $maxOrder,
+                'is_active'  => true,
+                'created_by' => Auth::id(),
+            ]);
+            $count++;
+        }
+
+        return redirect()->back()->with(
+            'success',
+            $count === 1 ? 'Slider banner uploaded successfully.' : "{$count} slider banners uploaded successfully."
+        );
+    }
+
+    /**
+     * Toggle active/inactive visibility for a slider banner.
+     */
+    public function toggleSlider($id)
+    {
+        $slider = OfferSlider::findOrFail($id);
+        $slider->is_active = !$slider->is_active;
+        $slider->save();
+
+        return redirect()->back()->with(
+            'success',
+            $slider->is_active ? 'Slider banner activated.' : 'Slider banner hidden.'
+        );
+    }
+
+    /**
+     * Reorder slider banners.
+     */
+    public function reorderSliders(Request $request)
+    {
+        $validated = $request->validate([
+            'ids'   => 'required|array|min:1',
+            'ids.*' => 'required|integer|exists:offer_sliders,id',
+        ]);
+
+        DB::transaction(function () use ($validated) {
+            foreach ($validated['ids'] as $index => $sliderId) {
+                OfferSlider::where('id', $sliderId)->update(['sort_order' => $index + 1]);
+            }
+        });
+
+        return redirect()->back()->with('success', 'Slider order updated.');
+    }
+
+    /**
+     * Delete a slider banner and remove its stored image.
+     */
+    public function destroySlider($id)
+    {
+        $slider = OfferSlider::findOrFail($id);
+        if ($slider->image_path) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($slider->image_path);
+        }
+        $slider->delete();
+
+        return redirect()->back()->with('success', 'Slider banner deleted.');
     }
 }

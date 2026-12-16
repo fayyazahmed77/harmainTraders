@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\PriceOfferTo;
+use App\Models\OfferSlider;
 use App\Models\Account;
 use App\Models\ItemCategory;
 use App\Models\Items;
@@ -83,11 +84,17 @@ class PublicOfferController extends Controller
             }
         }
 
+        $sliders = OfferSlider::where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['id', 'title', 'image_path', 'sort_order']);
+
         return Inertia::render('public/LiveOffers', [
             'customerOffer' => $customerOffer,
             'marketOffer' => $marketOffer,
             'sharedOfferId' => $offerId,
             'categories' => $categories,
+            'sliders' => $sliders,
         ]);
     }
 

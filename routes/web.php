@@ -347,6 +347,10 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{id}/toggle-live', [OfferListController::class, 'toggleLive'])->name('offer-list.toggle-live');
         Route::post('/{id}/sync-prices', [OfferListController::class, 'syncPrices'])->name('offer-list.sync-prices');
         Route::post('/{id}/promo', [OfferListController::class, 'updatePromo'])->name('offer-list.update-promo');
+        Route::post('/sliders', [OfferListController::class, 'storeSlider'])->name('offer-list.sliders.store');
+        Route::post('/sliders/reorder', [OfferListController::class, 'reorderSliders'])->name('offer-list.sliders.reorder');
+        Route::post('/sliders/{id}/toggle', [OfferListController::class, 'toggleSlider'])->name('offer-list.sliders.toggle');
+        Route::delete('/sliders/{id}', [OfferListController::class, 'destroySlider'])->name('offer-list.sliders.destroy');
         Route::delete('/{id}', [OfferListController::class, 'destroy'])->name('offerlist.destroy');
     });
 

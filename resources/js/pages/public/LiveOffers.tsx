@@ -63,6 +63,7 @@ import { OfferCheckoutDialog } from './components/OfferCheckoutDialog';
 import { OfferSuccessDialog } from './components/OfferSuccessDialog';
 import { OfferItemDialog } from './components/OfferItemDialog';
 import { OfferPromoDialog } from './components/OfferPromoDialog';
+import { OfferHeroSlider, HeroSliderItem } from './components/OfferHeroSlider';
 import { CustomerAuthDialog } from './components/CustomerAuthDialog';
 
 const DEFAULT_IMAGE = "https://placehold.co/400x400/f8fafc/cbd5e1?text=No+Image";
@@ -164,9 +165,10 @@ interface Props {
     marketOffer: Offer | null;
     sharedOfferId?: string | number | null;
     categories?: Category[];
+    sliders?: HeroSliderItem[];
 }
 
-export default function LiveOffers({ customerOffer, marketOffer, sharedOfferId, categories = [] }: Props) {
+export default function LiveOffers({ customerOffer, marketOffer, sharedOfferId, categories = [], sliders = [] }: Props) {
     const pageProps = usePage().props as any;
     const authCustomer = pageProps?.auth?.customer;
     const { appearance, updateAppearance } = useAppearance();
@@ -566,6 +568,11 @@ export default function LiveOffers({ customerOffer, marketOffer, sharedOfferId, 
             />
 
             <main className="flex-1">
+                {/* Global Hero Banner Slider (Responsive Desktop + Mobile) */}
+                {sliders && sliders.length > 0 && (
+                    <OfferHeroSlider sliders={sliders} />
+                )}
+
                 {/* Category Carousel Bar (Desktop only, Sorted A-Z) */}
                 {sortedCategories && sortedCategories.length > 0 && (
                     <div className="hidden sm:block">
@@ -583,8 +590,8 @@ export default function LiveOffers({ customerOffer, marketOffer, sharedOfferId, 
                     <div className="flex flex-col lg:flex-row gap-4 lg:gap-8">
                         {/* Sidebar: Shop By Brand / Category (Visible on Desktop lg+) */}
                         <aside className="hidden lg:block lg:w-72 shrink-0">
-                            <div className="bg-surface-1 rounded-2xl border border-border shadow-sm overflow-hidden sticky top-[130px]">
-                                <div className="p-4 border-b border-border flex items-center justify-between bg-surface-2/50">
+                            <div className="bg-surface-1 rounded-2xl border border-border shadow-sm overflow-hidden sticky top-[76px] flex flex-col max-h-[calc(100vh-92px)]">
+                                <div className="p-4 border-b border-border flex items-center justify-between bg-surface-2/50 shrink-0">
                                     <div className="flex items-center gap-2">
                                         {groupBy === 'company' ? (
                                             <Building2 size={15} className="text-amber" />
@@ -600,16 +607,16 @@ export default function LiveOffers({ customerOffer, marketOffer, sharedOfferId, 
                                     </Badge>
                                 </div>
                                 
-                                <div className="p-2 max-h-[550px] overflow-y-auto custom-scrollbar space-y-1">
+                                <div className="p-2 flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-1">
                                     {groupBy === 'company' ? (
                                         <>
                                             <button
                                                 onClick={() => setSelectedCompany('all')}
                                                 className={cn(
-                                                    "w-full flex items-center justify-between p-3 rounded-xl transition-all",
+                                                    "w-full flex items-center justify-between p-3 rounded-xl transition-all duration-200 cursor-pointer",
                                                     selectedCompany === 'all' 
-                                                        ? "bg-amber text-surface-0 shadow-lg shadow-amber/20 font-bold" 
-                                                        : "hover:bg-surface-2 text-text-secondary"
+                                                        ? "bg-gradient-to-r from-amber to-orange-500 text-white shadow-md shadow-amber/25 font-bold" 
+                                                        : "hover:bg-surface-2 hover:translate-x-1 text-text-secondary hover:text-text-primary"
                                                 )}
                                             >
                                                 <div className="flex items-center gap-3">
@@ -631,10 +638,10 @@ export default function LiveOffers({ customerOffer, marketOffer, sharedOfferId, 
                                                     key={company.name}
                                                     onClick={() => setSelectedCompany(company.name)}
                                                     className={cn(
-                                                        "w-full flex items-center justify-between p-3 rounded-xl transition-all",
+                                                        "w-full flex items-center justify-between p-3 rounded-xl transition-all duration-200 cursor-pointer",
                                                         selectedCompany === company.name 
-                                                            ? "bg-amber text-surface-0 shadow-lg shadow-amber/20 font-bold" 
-                                                            : "hover:bg-surface-2 text-text-secondary"
+                                                            ? "bg-gradient-to-r from-amber to-orange-500 text-white shadow-md shadow-amber/25 font-bold" 
+                                                            : "hover:bg-surface-2 hover:translate-x-1 text-text-secondary hover:text-text-primary"
                                                     )}
                                                 >
                                                     <div className="flex items-center gap-3 text-left min-w-0">
@@ -658,10 +665,10 @@ export default function LiveOffers({ customerOffer, marketOffer, sharedOfferId, 
                                             <button
                                                 onClick={() => setSelectedCategory('all')}
                                                 className={cn(
-                                                    "w-full flex items-center justify-between p-3 rounded-xl transition-all",
+                                                    "w-full flex items-center justify-between p-3 rounded-xl transition-all duration-200 cursor-pointer",
                                                     selectedCategory === 'all' 
-                                                        ? "bg-amber text-surface-0 shadow-lg shadow-amber/20 font-bold" 
-                                                        : "hover:bg-surface-2 text-text-secondary"
+                                                        ? "bg-gradient-to-r from-amber to-orange-500 text-white shadow-md shadow-amber/25 font-bold" 
+                                                        : "hover:bg-surface-2 hover:translate-x-1 text-text-secondary hover:text-text-primary"
                                                 )}
                                             >
                                                 <div className="flex items-center gap-3">
@@ -683,10 +690,10 @@ export default function LiveOffers({ customerOffer, marketOffer, sharedOfferId, 
                                                     key={cat.id}
                                                     onClick={() => setSelectedCategory(cat.id)}
                                                     className={cn(
-                                                        "w-full flex items-center justify-between p-3 rounded-xl transition-all",
+                                                        "w-full flex items-center justify-between p-3 rounded-xl transition-all duration-200 cursor-pointer",
                                                         selectedCategory === cat.id 
-                                                            ? "bg-amber text-surface-0 shadow-lg shadow-amber/20 font-bold" 
-                                                            : "hover:bg-surface-2 text-text-secondary"
+                                                            ? "bg-gradient-to-r from-amber to-orange-500 text-white shadow-md shadow-amber/25 font-bold" 
+                                                            : "hover:bg-surface-2 hover:translate-x-1 text-text-secondary hover:text-text-primary"
                                                     )}
                                                 >
                                                     <div className="flex items-center gap-3 text-left min-w-0">
@@ -743,9 +750,9 @@ export default function LiveOffers({ customerOffer, marketOffer, sharedOfferId, 
                                         <button
                                             onClick={() => handleGroupByChange('company')}
                                             className={cn(
-                                                "px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5",
+                                                "px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-bold transition-all duration-200 flex items-center gap-1.5 cursor-pointer",
                                                 groupBy === 'company' 
-                                                    ? "bg-amber text-surface-0 shadow-sm" 
+                                                    ? "bg-gradient-to-r from-amber to-orange-500 text-white shadow-sm shadow-amber/30" 
                                                     : "text-text-muted hover:text-text-primary"
                                             )}
                                             title="Display Company wise (A-Z)"
@@ -756,9 +763,9 @@ export default function LiveOffers({ customerOffer, marketOffer, sharedOfferId, 
                                         <button
                                             onClick={() => handleGroupByChange('category')}
                                             className={cn(
-                                                "px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5",
+                                                "px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-bold transition-all duration-200 flex items-center gap-1.5 cursor-pointer",
                                                 groupBy === 'category' 
-                                                    ? "bg-amber text-surface-0 shadow-sm" 
+                                                    ? "bg-gradient-to-r from-amber to-orange-500 text-white shadow-sm shadow-amber/30" 
                                                     : "text-text-muted hover:text-text-primary"
                                             )}
                                             title="Display Category wise (A-Z)"
@@ -1258,24 +1265,28 @@ function SiteHeader({ searchQuery, setSearchQuery, customerId, setCustomerId, ac
                             </DropdownMenu>
                         ) : null}
 
-                        {/* Desktop Cart Button (Hidden on Mobile) */}
+                        {/* Desktop Cart Icon Button (Hidden on Mobile) */}
                         <button
                             onClick={onOpenCart}
-                            className="hidden sm:flex relative bg-surface-2 hover:bg-surface-3 border border-border text-text-primary h-[38px] px-3 rounded-xl items-center gap-1.5 shrink-0 active:scale-95"
+                            title="Shopping Cart"
+                            aria-label="Shopping Cart"
+                            className="hidden sm:flex relative w-[38px] h-[38px] rounded-full bg-surface-2 hover:bg-surface-3 border border-border hover:border-amber/50 text-text-primary items-center justify-center shrink-0 hover:-translate-y-0.5 hover:shadow-md hover:shadow-amber/15 active:scale-95 transition-all duration-200 cursor-pointer"
                         >
                             <ShoppingCart className="w-4 h-4 text-amber" />
-                            <span className="font-mono-jet font-bold text-xs">Cart</span>
                             {cartCount > 0 && (
-                                <Badge className="bg-amber text-surface-0 font-mono-jet font-black text-[9px] px-1.5 py-0 rounded-full">
-                                    {cartCount}
-                                </Badge>
+                                <span
+                                    style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
+                                    className="absolute -top-1 -right-1 grid place-items-center h-4 min-w-[16px] px-1 rounded-full bg-gradient-to-r from-amber to-orange-500 text-white text-[10px] font-bold leading-none tabular-nums shadow-sm ring-2 ring-surface-0"
+                                >
+                                    {cartCount > 99 ? '99+' : cartCount}
+                                </span>
                             )}
                         </button>
 
                         {/* Desktop Theme Toggle (Hidden on Mobile) */}
                         <button
                             onClick={() => updateAppearance(appearance === 'dark' ? 'light' : 'dark')}
-                            className="hidden sm:flex w-[38px] h-[38px] rounded-full bg-surface-2 border border-border items-center justify-center hover:bg-surface-3 transition-colors shrink-0 active:scale-95"
+                            className="hidden sm:flex w-[38px] h-[38px] rounded-full bg-surface-2 border border-border hover:border-amber/50 items-center justify-center hover:bg-surface-3 hover:-translate-y-0.5 hover:shadow-md hover:shadow-amber/15 transition-all duration-200 shrink-0 active:scale-95 cursor-pointer"
                             title="Toggle Light/Dark Theme"
                         >
                             {appearance === 'dark' ? <Sun className="w-4 h-4 text-amber" /> : <Moon className="w-4 h-4 text-amber" />}
@@ -1287,7 +1298,7 @@ function SiteHeader({ searchQuery, setSearchQuery, customerId, setCustomerId, ac
                                 onClick={() => onOpenAuth('login')}
                                 title="Login / Register"
                                 aria-label="Login / Register"
-                                className="hidden sm:flex w-[38px] h-[38px] rounded-full border border-amber/40 bg-amber/15 hover:bg-amber/25 text-amber items-center justify-center transition-all shadow-sm active:scale-95 shrink-0 cursor-pointer"
+                                className="hidden sm:flex w-[38px] h-[38px] rounded-full border border-amber/40 bg-amber/15 hover:bg-gradient-to-r hover:from-amber hover:to-orange-500 text-amber hover:text-white hover:border-transparent items-center justify-center hover:-translate-y-0.5 hover:shadow-md hover:shadow-amber/25 transition-all duration-200 shadow-sm active:scale-95 shrink-0 cursor-pointer"
                             >
                                 <User className="w-4 h-4" />
                             </button>
@@ -1889,10 +1900,10 @@ const OfferProductCard = React.memo(function OfferProductCard({ offerItem, cartI
         <div
             onClick={() => onOpenModal(offerItem)}
             className={cn(
-                "bg-surface-1 border rounded-xl sm:rounded-2xl overflow-hidden transition-all active:scale-[0.98] flex flex-col justify-between group cursor-pointer h-full relative select-none",
+                "offer-card-polish bg-surface-1 border rounded-xl sm:rounded-2xl overflow-hidden active:scale-[0.98] flex flex-col justify-between group cursor-pointer h-full relative select-none",
                 hasCartQty 
-                    ? "border-amber/60 shadow-md ring-1 ring-amber/30" 
-                    : "border-border hover:border-amber/40 hover:shadow-lg"
+                    ? "border-amber/70 shadow-md shadow-amber/15 ring-1 ring-amber/35" 
+                    : "border-border hover:border-amber/55 hover:shadow-xl hover:shadow-amber/10 dark:hover:shadow-amber/15"
             )}
         >
             {/* Top Badges */}
@@ -1942,19 +1953,19 @@ const OfferProductCard = React.memo(function OfferProductCard({ offerItem, cartI
                 {/* Pricing & CTA Section */}
                 <div className="mt-2 pt-2 border-t border-border/60">
                     {showCartonAndLoose ? (
-                        <div className="grid grid-cols-2 gap-1 mb-2 bg-surface-2/70 p-1.5 rounded-lg border border-border/50 text-center">
+                        <div className="grid grid-cols-2 gap-1 mb-2 bg-surface-2/80 p-1.5 rounded-lg border border-border/60 group-hover:border-amber/30 transition-colors duration-200 text-center">
                             <div>
-                                <span className="text-[8px] font-mono-jet uppercase text-black font-bold block leading-none">Carton</span>
-                                <span className="font-mono-jet font-bold text-xs sm:text-sm text-text-primary block mt-0.5">{formatCurrency(cartonRate)}</span>
+                                <span className="text-[8px] font-mono-jet uppercase text-text-secondary font-bold block leading-none">Carton</span>
+                                <span className="font-mono-jet font-bold text-xs sm:text-sm text-amber block mt-0.5">{formatCurrency(cartonRate)}</span>
                             </div>
                             <div className="border-l border-border/60">
-                                <span className="text-[8px] font-mono-jet uppercase text-black font-bold block leading-none">Loose</span>
+                                <span className="text-[8px] font-mono-jet uppercase text-text-secondary font-bold block leading-none">Loose</span>
                                 <span className="font-mono-jet font-bold text-xs sm:text-sm text-text-primary block mt-0.5">{formatCurrency(looseRate)}</span>
                             </div>
                         </div>
                     ) : (
-                        <div className="mb-2 bg-surface-2/70 p-1.5 rounded-lg border border-border/50 flex justify-between items-center px-2">
-                            <span className="text-[8px] font-mono-jet uppercase text-black font-bold">Pcs Rate</span>
+                        <div className="mb-2 bg-surface-2/80 p-1.5 rounded-lg border border-border/60 group-hover:border-amber/30 transition-colors duration-200 flex justify-between items-center px-2">
+                            <span className="text-[8px] font-mono-jet uppercase text-text-secondary font-bold">Pcs Rate</span>
                             <span className="font-mono-jet font-black text-xs sm:text-sm text-amber">{formatCurrency(looseRate || singleRate || cartonRate)}</span>
                         </div>
                     )}
@@ -1962,8 +1973,8 @@ const OfferProductCard = React.memo(function OfferProductCard({ offerItem, cartI
                     {/* MRP & Action Footer */}
                     <div className="flex justify-between items-center gap-1">
                         <div className="text-[9px] sm:text-[10px] font-mono-jet leading-none">
-                            <span className="text-black block text-[8px] uppercase">M.R.P</span>
-                            <span className="font-mono-jet font-black text-xs sm:text-sm text-black">{formatCurrency(offerItem.mrp)}</span>
+                            <span className="text-text-secondary block text-[8px] uppercase">M.R.P</span>
+                            <span className="font-mono-jet font-black text-xs sm:text-sm text-text-primary">{formatCurrency(offerItem.mrp)}</span>
                         </div>
 
                         <button
@@ -1972,10 +1983,10 @@ const OfferProductCard = React.memo(function OfferProductCard({ offerItem, cartI
                                 onOpenModal(offerItem);
                             }}
                             className={cn(
-                                "h-7 sm:h-8 px-2.5 sm:px-3 rounded-lg font-display font-black text-[10px] sm:text-xs uppercase flex items-center justify-center gap-1 shadow-sm transition-all active:scale-95 shrink-0",
+                                "h-7 sm:h-8 px-2.5 sm:px-3 rounded-lg font-display font-black text-[10px] sm:text-xs uppercase flex items-center justify-center gap-1 shadow-sm transition-all duration-200 active:scale-95 shrink-0 cursor-pointer",
                                 hasCartQty
-                                    ? "bg-amber text-surface-0 hover:bg-amber-bright"
-                                    : "bg-surface-2 hover:bg-amber hover:text-surface-0 text-text-primary border border-border"
+                                    ? "bg-gradient-to-r from-amber to-orange-500 text-white hover:shadow-md hover:shadow-amber/30"
+                                    : "bg-surface-2 hover:bg-gradient-to-r hover:from-amber hover:to-orange-500 hover:text-white hover:border-transparent hover:shadow-md hover:shadow-amber/25 text-text-primary border border-border"
                             )}
                         >
                             <Plus size={12} strokeWidth={3} />
@@ -2038,12 +2049,12 @@ const OfferProductRow = React.memo(function OfferProductRow({ offerItem, cartIte
 
                 {showCartonAndLoose ? (
                     <div className="text-[10px] sm:text-xs font-mono-jet space-y-0.5">
-                        <div className="text-text-primary font-bold"><span className="text-blackfont-normal text-[8px] uppercase mr-1">Ctn:</span>{formatCurrency(cartonRate)}</div>
-                        <div className="text-text-primary"><span className="text-black font-normal text-[8px] uppercase mr-1">Loose:</span>{formatCurrency(looseRate)}</div>
+                        <div className="text-text-primary font-bold"><span className="text-text-secondary font-normal text-[8px] uppercase mr-1">Ctn:</span>{formatCurrency(cartonRate)}</div>
+                        <div className="text-text-primary"><span className="text-text-secondary font-normal text-[8px] uppercase mr-1">Loose:</span>{formatCurrency(looseRate)}</div>
                     </div>
                 ) : (
                     <div>
-                        <span className="text-[8px] font-mono-jet uppercase text-black font-bold block">Pcs Rate</span>
+                        <span className="text-[8px] font-mono-jet uppercase text-text-secondary font-bold block">Pcs Rate</span>
                         <span className="font-mono-jet font-black text-xs sm:text-base text-amber">{formatCurrency(looseRate || singleRate || cartonRate)}</span>
                     </div>
                 )}

@@ -37,7 +37,9 @@ import {
     Radio,
     PackageCheck,
     Briefcase,
+    Images,
 } from "lucide-react";
+import OfferSliderManagerDialog, { OfferSliderItem } from "./OfferSliderManagerDialog";
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: "Offers", href: "/offer-list" },
@@ -52,6 +54,7 @@ interface Firm {
 interface Props {
     offers: Offer[];
     firms?: Firm[];
+    sliders?: OfferSliderItem[];
 }
 
 const FieldWrapper = ({
@@ -71,7 +74,8 @@ const FieldWrapper = ({
     </div>
 );
 
-export default function Index({ offers = [], firms = [] }: Props) {
+export default function Index({ offers = [], firms = [], sliders = [] }: Props) {
+    const [sliderDialogOpen, setSliderDialogOpen] = useState(false);
     const [search, setSearch] = useState("");
     const [offerTypeFilter, setOfferTypeFilter] = useState<string>("all");
     const [liveStatusFilter, setLiveStatusFilter] = useState<string>("all");
@@ -208,7 +212,22 @@ export default function Index({ offers = [], firms = [] }: Props) {
                             </p>
                         </div>
 
-                        <div className="flex items-center gap-2.5 shrink-0 relative z-10">
+                        <div className="flex flex-wrap items-center gap-2.5 shrink-0 relative z-10">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setSliderDialogOpen(true)}
+                                className="w-full sm:w-auto border-orange-300 dark:border-orange-800 bg-orange-50/70 dark:bg-orange-950/30 hover:bg-orange-100 dark:hover:bg-orange-950/60 text-orange-700 dark:text-orange-300 transition-all rounded-xl px-4 h-11 font-black text-xs uppercase tracking-wider"
+                            >
+                                <Images className="mr-2 h-4 w-4" />
+                                Banner Slider
+                                {sliders.filter((s) => s.is_active).length > 0 && (
+                                    <span className="ml-2 px-1.5 py-0.5 rounded-full bg-orange-600 text-white text-[10px] font-mono leading-none">
+                                        {sliders.filter((s) => s.is_active).length}
+                                    </span>
+                                )}
+                            </Button>
+
                             <Button
                                 onClick={() => router.visit("/offer-list/create")}
                                 className="w-full sm:w-auto bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white transition-all rounded-xl px-5 h-11 font-black text-xs uppercase tracking-wider shadow-md shadow-orange-500/20 group"
@@ -479,6 +498,12 @@ export default function Index({ offers = [], firms = [] }: Props) {
                         <DataTable data={filteredOffers} />
                     </motion.div>
                 </div>
+
+                <OfferSliderManagerDialog
+                    open={sliderDialogOpen}
+                    onOpenChange={setSliderDialogOpen}
+                    sliders={sliders}
+                />
             </SidebarInset>
         </SidebarProvider>
     );

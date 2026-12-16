@@ -20,9 +20,9 @@
     --color-surface-3: var(--surface-3);
     --color-surface-4: var(--surface-4);
 
-    --color-amber: #E8941A;
-    --color-amber-dim: #9B5F09;
-    --color-amber-bright: #FFBA47;
+    --color-amber: #E88B00;
+    --color-amber-dim: #A66000;
+    --color-amber-bright: #FFB236;
 
     --color-text-primary: var(--text-primary);
     --color-text-secondary: var(--text-secondary);
@@ -99,15 +99,15 @@
     --background: #FFFFFF;
     --foreground: #080706;
 
-    --surface-0: #FFFFFF;
-    --surface-1: #F9F8F6;
-    --surface-2: #F1EFEA;
-    --surface-3: #E9E6DF;
-    --surface-4: #E1DDD4;
+    --surface-0: #FAF8F5;
+    --surface-1: #FFFFFF;
+    --surface-2: #F3EFE9;
+    --surface-3: #EAE4DB;
+    --surface-4: #E0D9CE;
 
-    --text-primary: #080706;
-    --text-secondary: #5C534A;
-    --text-muted: #645d57;
+    --text-primary: #141210;
+    --text-secondary: #524A42;
+    --text-muted: #6E655D;
 
     --card: oklch(1 0 0);
     --card-foreground: oklch(0.141 0.005 285.823);
@@ -141,18 +141,18 @@
 }
 
 .dark {
-    --background: #080706;
-    --foreground: #F5F0E8;
+    --background: #0A0A0B;
+    --foreground: #FAF7F2;
 
-    --surface-0: #080706;
-    --surface-1: #0F0E0D;
-    --surface-2: #181614;
-    --surface-3: #221E1B;
-    --surface-4: #2D2824;
+    --surface-0: #0A0A0B;
+    --surface-1: #141315;
+    --surface-2: #1D1B1F;
+    --surface-3: #27242A;
+    --surface-4: #322E36;
 
-    --text-primary: #F5F0E8;
-    --text-secondary: #9E9186;
-    --text-muted: #5C534A;
+    --text-primary: #FAF7F2;
+    --text-secondary: #D8D0C7;
+    --text-muted: #AEA59C;
 
     --card: oklch(0.21 0.006 285.885);
     --card-foreground: oklch(0.985 0 0);
@@ -319,6 +319,42 @@
             padding-left: 1.5rem;
             padding-right: 1.5rem;
         }
+    }
+}
+
+@keyframes offer-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-offer-fade-in {
+    animation: offer-fade-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.offer-card-polish {
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 240ms ease,
+                border-color 240ms ease;
+}
+
+.offer-card-polish:hover {
+    transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-offer-fade-in,
+    .offer-card-polish {
+        animation: none;
+        transition: none;
+    }
+    .offer-card-polish:hover {
+        transform: none;
     }
 }
 

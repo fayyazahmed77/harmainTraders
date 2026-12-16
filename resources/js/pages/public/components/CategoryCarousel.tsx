@@ -54,23 +54,23 @@ export const CategoryCarousel: React.FC<CategoryCarouselProps> = ({
                 >
                     <button 
                         onClick={() => setSelectedCategory('all')}
-                        className="flex flex-col items-center gap-2 flex-shrink-0 group/item"
+                        className="flex flex-col items-center gap-2 flex-shrink-0 group/item cursor-pointer"
                     >
-                        <div className={`w-16 h-16 rounded-full p-1 transition-all duration-300 border-2 ${selectedCategory === 'all' ? 'border-amber scale-110 shadow-lg shadow-amber/20' : 'border-transparent group-hover/item:border-border'}`}>
+                        <div className={`w-16 h-16 rounded-full p-1 transition-all duration-300 border-2 ${selectedCategory === 'all' ? 'border-amber scale-110 ring-4 ring-amber/20 shadow-lg shadow-amber/25' : 'border-transparent group-hover/item:border-amber/60 group-hover/item:-translate-y-1 group-hover/item:shadow-md group-hover/item:shadow-amber/15'}`}>
                             <div className="w-full h-full rounded-full bg-surface-2 flex items-center justify-center overflow-hidden">
-                                <ShoppingBag size={24} className={`${selectedCategory === 'all' ? 'text-amber' : 'text-text-muted'} transition-colors`} />
+                                <ShoppingBag size={24} className={`${selectedCategory === 'all' ? 'text-amber' : 'text-text-muted group-hover/item:text-amber'} transition-colors duration-200`} />
                             </div>
                         </div>
-                        <span className={`text-[10px] font-mono-jet font-black uppercase tracking-[0.1em] ${selectedCategory === 'all' ? 'text-amber' : 'text-text-muted'} transition-colors`}>All Items</span>
+                        <span className={`text-[10px] font-mono-jet font-black uppercase tracking-[0.1em] ${selectedCategory === 'all' ? 'text-amber' : 'text-text-muted group-hover/item:text-amber'} transition-colors duration-200`}>All Items</span>
                     </button>
 
                     {categories.map(cat => (
                         <button 
                             key={cat.id}
                             onClick={() => setSelectedCategory(cat.id)}
-                            className="flex flex-col items-center gap-2 flex-shrink-0 group/item"
+                            className="flex flex-col items-center gap-2 flex-shrink-0 group/item cursor-pointer"
                         >
-                            <div className={`w-16 h-16 rounded-full p-1 transition-all duration-300 border-2 ${selectedCategory === cat.id ? 'border-amber scale-110 shadow-lg shadow-amber/20' : 'border-transparent group-hover/item:border-border'}`}>
+                            <div className={`w-16 h-16 rounded-full p-1 transition-all duration-300 border-2 ${selectedCategory === cat.id ? 'border-amber scale-110 ring-4 ring-amber/20 shadow-lg shadow-amber/25' : 'border-transparent group-hover/item:border-amber/60 group-hover/item:-translate-y-1 group-hover/item:shadow-md group-hover/item:shadow-amber/15'}`}>
                                 <div className="w-full h-full rounded-full bg-surface-2 flex items-center justify-center overflow-hidden">
                                     {cat.image_url ? (
                                         <img 
@@ -82,11 +82,11 @@ export const CategoryCarousel: React.FC<CategoryCarouselProps> = ({
                                             }}
                                         />
                                     ) : (
-                                        <Package size={24} className={`${selectedCategory === cat.id ? 'text-amber' : 'text-text-muted'} transition-colors`} />
+                                        <Package size={24} className={`${selectedCategory === cat.id ? 'text-amber' : 'text-text-muted group-hover/item:text-amber'} transition-colors duration-200`} />
                                     )}
                                 </div>
                             </div>
-                            <span className={`text-[10px] font-mono-jet font-black uppercase tracking-[0.1em] ${selectedCategory === cat.id ? 'text-amber' : 'text-text-muted'} transition-colors`}>{cat.name}</span>
+                            <span className={`text-[10px] font-mono-jet font-black uppercase tracking-[0.1em] ${selectedCategory === cat.id ? 'text-amber' : 'text-text-muted group-hover/item:text-amber'} transition-colors duration-200`}>{cat.name}</span>
                         </button>
                     ))}
                 </div>

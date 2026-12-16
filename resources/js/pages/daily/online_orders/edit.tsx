@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatAmount } from "@/lib/format-utils";
+import { useInvoiceRowNavigation } from "@/hooks/useInvoiceRowNavigation";
 import { ItemRegistryDialog } from "../sales/components/ItemRegistryDialog";
 import { ItemIntelligenceDock, DockItem } from "../sales/components/ItemIntelligenceDock";
 
@@ -69,7 +70,7 @@ const TechLabel = ({
 );
 
 interface OrderItemRow {
-    id: string | number;
+    id: number;
     product_id: number;
     item_name: string;
     item_code: string;
@@ -103,7 +104,7 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
 
     // Initial items mapping
     const initialRows: OrderItemRow[] = useMemo(() => {
-        return (order.items || []).map((it: any) => {
+        return (order.items || []).map((it: any, index: number) => {
             const product = it.item || it.product;
             const packing = Math.max(
                 1,
@@ -126,8 +127,8 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
                 : (it.available_stock_pcs || 0);
 
             return {
-                id: it.id || `row-${Math.random()}`,
-                product_id: it.product_id,
+                id: Number(it.id) || index + 1,
+                product_id: Number(it.product_id),
                 item_name: it.item_name_snapshot || it.item_name || product?.title || "Item",
                 item_code: it.item_code_snapshot || product?.code || "",
                 packing: packing,
@@ -148,15 +149,10 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
     const [internalNotes, setInternalNotes] = useState<string>(order.internal_notes || "");
     const [isSaving, setIsSaving] = useState(false);
 
-    // UI-only states (matching Sales Edit workspace)
+    // UI-only states (matching Sales Edit workspace: Right panel closed by default)
     const [itemDialogOpen, setItemDialogOpen] = useState(false);
     const [showMobileDetails, setShowMobileDetails] = useState(false);
-    const [showRightSidebar, setShowRightSidebar] = useState<boolean>(() =>
-        typeof window !== "undefined" ? window.innerWidth >= 1280 : true
-    );
-    const [selectedRowId, setSelectedRowId] = useState<string | number | null>(
-        () => initialRows[0]?.id ?? null
-    );
+    const [showRightSidebar, setShowRightSidebar] = useState<boolean>(false);
     const [dockDismissed, setDockDismissed] = useState(false);
 
     // Keyboard shortcut F2 to open Item Registry Dialog (same as Sales)
@@ -214,22 +210,10 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
                 alert("Order must contain at least 1 item. You cannot delete all items.");
                 return;
             }
-            setRows((prev) => {
-                const removed = prev[index];
-                const next = prev.filter((_, i) => i !== index);
-                if (removed && selectedRowId === removed.id) {
-                    setSelectedRowId(next[Math.max(0, index - 1)]?.id ?? null);
-                }
-                return next;
-            });
+            setRows((prev) => prev.filter((_, i) => i !== index));
         },
-        [rows.length, selectedRowId]
+        [rows.length]
     );
-
-    const handleSelectRow = useCallback((rowId: string | number) => {
-        setSelectedRowId(rowId);
-        setDockDismissed(false);
-    }, []);
 
     // ItemRegistryDialog → onAddUpdate callback
     const handleItemRegistryAdd = useCallback(
@@ -271,15 +255,14 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
                     existing.bonus_full += data.bonus_full;
                     existing.bonus_pcs += data.bonus_pcs;
                     updated[existingIdx] = existing;
-                    setSelectedRowId(existing.id);
                     setDockDismissed(false);
                     return updated;
                 }
 
-                const newId = `new-${Date.now()}`;
+                const newId = Date.now() + Math.floor(Math.random() * 1000);
                 const newRow: OrderItemRow = {
                     id: newId,
-                    product_id: item.id,
+                    product_id: Number(item.id),
                     item_name: item.title,
                     item_code: item.code || "",
                     packing: packing,
@@ -291,7 +274,6 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
                     disc_percent: data.discPercent,
                     available_stock_pcs: Number(item.total_stock_pcs || 0),
                 };
-                setSelectedRowId(newId);
                 setDockDismissed(false);
                 return [...prev, newRow];
             });
@@ -312,9 +294,36 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
             const subtotal = Math.round(billablePcs * netRate * 100) / 100;
             const discAmount = Math.max(0, Math.round((grossLine - subtotal) * 100) / 100);
             const isStockExceeded = totalPcs > r.available_stock_pcs;
-            return { ...r, billablePcs, totalPcs, netRate, subtotal, discAmount, isStockExceeded };
+            return { ...r, item_id: r.product_id, billablePcs, totalPcs, netRate, subtotal, discAmount, isStockExceeded };
         });
     }, [rows]);
+
+    // Shared Up/Down arrow key row navigation (exact hook used in Sales Edit)
+    const {
+        selectedRowId,
+        setRowRef,
+        setCellRef,
+        selectRow,
+        handleCellKeyDown,
+        focusRowAtIndex,
+    } = useInvoiceRowNavigation({
+        rows: computedRows,
+        isModalOpen: itemDialogOpen,
+        onRowFocus: () => {
+            setDockDismissed(false);
+        },
+    });
+
+    // Auto-focus first item row's Full qty input on load (matching Sales Edit)
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            if (computedRows.length > 0) {
+                focusRowAtIndex(0, "full");
+            }
+        }, 80);
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const totals = useMemo(() => {
         const grossSubtotal = computedRows.reduce((acc, r) => acc + r.subtotal, 0);
@@ -397,14 +406,14 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
     return (
         <SidebarProvider>
             <AppSidebar variant="inset" />
-            <SidebarInset className="bg-zinc-50 dark:bg-zinc-950 min-w-0 overflow-x-hidden flex flex-col">
+            <SidebarInset className="bg-zinc-50 dark:bg-zinc-950 min-w-0 overflow-x-hidden flex flex-col md:h-screen md:overflow-hidden">
                 <SiteHeader breadcrumbs={breadcrumbs} />
                 <Head title={`Edit Order #${order.order_no} - Haramain Traders`} />
 
                 <div
                     className={cn(
-                        "flex-1 flex flex-col w-full p-3 md:p-4 gap-3 min-w-0 min-h-0",
-                        !showRightSidebar && "pb-20"
+                        "flex-1 flex flex-col w-full p-3 md:p-4 gap-3 min-w-0 min-h-0 md:overflow-hidden",
+                        !showRightSidebar && "pb-20 md:pb-[74px]"
                     )}
                 >
                     {/* ── Mobile Control Deck ── */}
@@ -636,52 +645,57 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
                     </div>
 
                     {/* ── Main Workspace & Collapsible Right Sidebar (Matching Sales Edit) ── */}
-                    <div className="flex-1 flex flex-col lg:flex-row gap-4 min-h-0 min-w-0 items-stretch">
+                    <div
+                        className={cn(
+                            "flex-1 flex flex-col lg:flex-row min-h-0 min-w-0 items-stretch",
+                            showRightSidebar ? "gap-4" : "gap-0"
+                        )}
+                    >
                         {/* Left Area: Full-Height Items Table Card */}
-                        <div className="flex-1 flex flex-col min-w-0 h-full">
-                            <Card className="p-0 overflow-hidden gap-0 border-0 md:border border-zinc-200 dark:border-zinc-800 shadow-none md:shadow-sm bg-transparent md:bg-white dark:md:bg-card min-w-0 flex-1 flex flex-col justify-between min-h-[380px]">
-                                <div className="overflow-visible md:overflow-x-auto min-w-0 flex-1 flex flex-col">
-                                    <div className="w-full md:min-w-[880px] xl:min-w-0 flex-1 flex flex-col">
-                                        {/* Desktop Table Header */}
-                                        <div className="hidden md:grid grid-cols-12 bg-zinc-50 dark:bg-zinc-900/80 p-3 border-b border-zinc-100 dark:border-zinc-800 sticky top-0 z-20 items-center">
-                                            <div className="col-span-4 text-[10px] font-black uppercase tracking-widest text-zinc-700 dark:text-zinc-300">
+                        <div className="flex-1 flex flex-col min-w-0 min-h-0 h-full">
+                            <Card className="p-0 overflow-hidden gap-0 border-0 md:border border-zinc-200 dark:border-zinc-800 shadow-none md:shadow-sm bg-transparent md:bg-card min-w-0 flex-1 min-h-0 flex flex-col justify-between h-full">
+                                <div className="overflow-visible md:overflow-x-auto min-w-0 flex-1 min-h-0 flex flex-col">
+                                    <div className="w-full md:min-w-[950px] xl:min-w-0 flex-1 min-h-0 flex flex-col">
+                                        {/* Desktop Table Header (Matching Sales Edit) */}
+                                        <div className="hidden md:grid grid-cols-12 bg-zinc-50 dark:bg-zinc-900/80 p-3 border-b border-zinc-100 dark:border-zinc-800 shrink-0 z-20 items-center">
+                                            <div className="col-span-4 text-[10px] font-black uppercase tracking-widest">
                                                 Item Identification
                                             </div>
-                                            <div className="col-span-1 text-center text-[10px] font-black uppercase tracking-widest text-zinc-700 dark:text-zinc-300">
+                                            <div className="col-span-1 text-center text-[10px] font-black uppercase tracking-widest">
                                                 Full
                                             </div>
-                                            <div className="col-span-1 text-center text-[10px] font-black uppercase tracking-widest text-zinc-700 dark:text-zinc-300">
+                                            <div className="col-span-1 text-center text-[10px] font-black uppercase tracking-widest">
                                                 Pcs
                                             </div>
-                                            <div className="col-span-1 text-center text-[10px] font-black uppercase tracking-widest text-zinc-700 dark:text-zinc-300">
+                                            <div className="col-span-1 text-center text-[10px] font-black uppercase tracking-widest">
                                                 B.Full
                                             </div>
-                                            <div className="col-span-1 text-center text-[10px] font-black uppercase tracking-widest text-zinc-700 dark:text-zinc-300">
+                                            <div className="col-span-1 text-center text-[10px] font-black uppercase tracking-widest">
                                                 B.Pcs
                                             </div>
-                                            <div className="col-span-1 text-center text-[10px] font-black uppercase tracking-widest text-zinc-700 dark:text-zinc-300">
+                                            <div className="col-span-1 text-center text-[10px] font-black uppercase tracking-widest">
                                                 Rate
                                             </div>
-                                            <div className="col-span-1 text-center text-[10px] font-black uppercase tracking-widest text-zinc-700 dark:text-zinc-300">
+                                            <div className="col-span-1 text-center text-[10px] font-black uppercase tracking-widest">
                                                 Disc %
                                             </div>
-                                            <div className="col-span-1 text-center text-[10px] font-black uppercase tracking-widest text-zinc-700 dark:text-zinc-300">
+                                            <div className="col-span-1 text-center text-[10px] font-black uppercase tracking-widest">
                                                 After
                                             </div>
-                                            <div className="col-span-1 text-right text-[10px] font-black uppercase tracking-widest text-zinc-700 dark:text-zinc-300 pr-7">
+                                            <div className="col-span-1 text-right text-[10px] font-black uppercase tracking-widest">
                                                 Subtotal
                                             </div>
                                         </div>
 
-                                        {/* Table Rows (Scrollable Full-Height Container) */}
-                                        <div className="flex-1 max-h-[calc(100vh-300px)] overflow-y-auto custom-scrollbar space-y-3 md:space-y-0 md:divide-y md:divide-zinc-100 dark:md:divide-zinc-800 text-xs font-medium">
+                                        {/* Table Rows (Scrollable Area Above ItemIntelligenceDock) */}
+                                        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar space-y-3 md:space-y-0 text-sm">
                                             {computedRows.map((row, idx) => {
                                                 const isSelected = selectedRowId === row.id;
                                                 return (
                                                     <React.Fragment key={row.id}>
                                                         {/* Mobile Card View */}
                                                         <div
-                                                            onClick={() => handleSelectRow(row.id)}
+                                                            onClick={() => selectRow(row)}
                                                             className={cn(
                                                                 "block md:hidden p-3 rounded-lg border bg-white dark:bg-card space-y-2.5 shadow-sm transition-colors",
                                                                 row.isStockExceeded
@@ -789,48 +803,76 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
                                                             </div>
                                                         </div>
 
-                                                        {/* Desktop 12-Col Grid Row */}
+                                                        {/* Desktop 12-Col Grid Row (Matching Sales Edit + Up/Down Arrow Keys) */}
                                                         <div
-                                                            onClick={() => handleSelectRow(row.id)}
-                                                            onFocus={() => handleSelectRow(row.id)}
+                                                            ref={setRowRef(row.id)}
+                                                            onClick={() => selectRow(row)}
                                                             className={cn(
-                                                                "hidden md:grid grid-cols-12 gap-2 px-3 py-2.5 items-center group transition-colors cursor-pointer",
+                                                                "hidden md:grid grid-cols-12 gap-2 p-2 items-center border-b transition-colors group",
                                                                 row.isStockExceeded
-                                                                    ? "bg-rose-50/70 dark:bg-rose-950/20 shadow-[inset_4px_0_0_0_#f43f5e]"
+                                                                    ? "bg-rose-50/70 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/50 shadow-[inset_4px_0_0_0_#f43f5e]"
                                                                     : isSelected
-                                                                        ? "bg-orange-50/40 dark:bg-orange-950/15 shadow-[inset_4px_0_0_0_#f97316]"
-                                                                        : "hover:bg-zinc-50 dark:hover:bg-zinc-800/30"
+                                                                        ? "bg-orange-50/80 dark:bg-orange-950/25 border-orange-200 dark:border-orange-900/60 shadow-[inset_4px_0_0_0_#f97316]"
+                                                                        : "border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/30 border-b-zinc-50 dark:border-b-zinc-900/50",
+                                                                isSelected && row.isStockExceeded && "ring-1 ring-inset ring-orange-400"
                                                             )}
                                                         >
-                                                            {/* 1. Item Identification */}
-                                                            <div className="col-span-4 min-w-0 pr-2">
-                                                                <div className="text-xs font-black uppercase tracking-tight truncate text-zinc-900 dark:text-zinc-100">
-                                                                    {row.item_name}
-                                                                </div>
-                                                                <div className="flex items-center gap-2 mt-0.5">
-                                                                    <span className="text-[9px] font-mono text-zinc-400 font-bold uppercase tracking-widest">
+                                                            {/* 1. Item Identification (Matching Sales Edit) */}
+                                                            <div className="col-span-4 min-w-0">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        selectRow(row);
+                                                                        setItemDialogOpen(true);
+                                                                    }}
+                                                                    className="flex flex-col text-left group/item w-full rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50 cursor-pointer"
+                                                                >
+                                                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                                                        <span
+                                                                            className={cn(
+                                                                                "text-xs font-black uppercase tracking-tighter truncate transition-colors",
+                                                                                row.isStockExceeded
+                                                                                    ? "text-rose-700 dark:text-rose-400"
+                                                                                    : "dark:text-zinc-100 group-hover/item:text-orange-500"
+                                                                            )}
+                                                                        >
+                                                                            {row.item_name}
+                                                                        </span>
+                                                                        {row.isStockExceeded && (
+                                                                            <span className="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[8px] font-black uppercase tracking-wider shrink-0">
+                                                                                Low Stock
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                    <span
+                                                                        className={cn(
+                                                                            "text-[9px] font-mono font-bold uppercase tracking-widest",
+                                                                            row.isStockExceeded
+                                                                                ? "text-rose-500/80 dark:text-rose-400/70"
+                                                                                : "text-zinc-400"
+                                                                        )}
+                                                                    >
                                                                         {row.item_code
                                                                             ? row.item_code
                                                                             : `ID: ${String(row.product_id).padStart(5, "0")}`}
                                                                     </span>
-                                                                    {row.isStockExceeded && (
-                                                                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/60 text-[9px] text-rose-700 dark:text-rose-400 font-bold">
-                                                                            <AlertTriangle className="w-2.5 h-2.5" /> Exceeds stock
-                                                                        </span>
-                                                                    )}
-                                                                </div>
+                                                                </button>
                                                             </div>
 
                                                             {/* 2. Full (Cartons Input) */}
                                                             <div className="col-span-1">
                                                                 <Input
+                                                                    ref={setCellRef(row.id, "full")}
                                                                     type="number"
                                                                     min={0}
                                                                     value={row.qty_carton || ""}
                                                                     onChange={(e) =>
                                                                         updateRow(idx, { qty_carton: toNumber(e.target.value) })
                                                                     }
-                                                                    className="h-8 text-center font-mono text-[11px] font-black border-zinc-200 dark:border-zinc-700 focus:border-orange-500 transition-all"
+                                                                    onFocus={() => selectRow(row)}
+                                                                    onClick={() => selectRow(row)}
+                                                                    onKeyDown={(e) => handleCellKeyDown(e, idx, "full")}
+                                                                    className="h-8 text-center font-mono text-[10px] font-black border-zinc-200 dark:border-zinc-700 focus:border-orange-500 transition-all"
                                                                 />
                                                             </div>
 
@@ -838,6 +880,7 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
                                                             <div className="col-span-1">
                                                                 {row.packing > 1 ? (
                                                                     <Input
+                                                                        ref={setCellRef(row.id, "pcs")}
                                                                         type="number"
                                                                         min={0}
                                                                         value={row.qty_pcs || ""}
@@ -846,7 +889,10 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
                                                                                 qty_pcs: toNumber(e.target.value),
                                                                             })
                                                                         }
-                                                                        className="h-8 text-center font-mono text-[11px] font-black border-zinc-200 dark:border-zinc-700 focus:border-orange-500 transition-all"
+                                                                        onFocus={() => selectRow(row)}
+                                                                        onClick={() => selectRow(row)}
+                                                                        onKeyDown={(e) => handleCellKeyDown(e, idx, "pcs")}
+                                                                        className="h-8 text-center font-mono text-[10px] font-black border-zinc-200 dark:border-zinc-700 focus:border-orange-500 transition-all"
                                                                     />
                                                                 ) : (
                                                                     <div className="h-8 flex items-center justify-center text-[10px] text-zinc-300 font-bold uppercase tracking-tighter">
@@ -856,8 +902,9 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
                                                             </div>
 
                                                             {/* 4. B.Full (Bonus Cartons Input) */}
-                                                            <div className="col-span-1 border-l border-zinc-100 dark:border-zinc-800 pl-1">
+                                                            <div className="col-span-1 border-l border-zinc-100 dark:border-zinc-800">
                                                                 <Input
+                                                                    ref={setCellRef(row.id, "bonus_full")}
                                                                     type="number"
                                                                     min={0}
                                                                     value={row.bonus_full || ""}
@@ -866,8 +913,11 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
                                                                             bonus_full: toNumber(e.target.value),
                                                                         })
                                                                     }
+                                                                    onFocus={() => selectRow(row)}
+                                                                    onClick={() => selectRow(row)}
+                                                                    onKeyDown={(e) => handleCellKeyDown(e, idx, "bonus_full")}
                                                                     placeholder=""
-                                                                    className="h-8 text-center font-mono text-[11px] font-black border-zinc-200 dark:border-zinc-700 focus:border-emerald-500 transition-all opacity-75 focus:opacity-100"
+                                                                    className="h-8 text-center font-mono text-[10px] font-black border-zinc-200 dark:border-zinc-700 focus:border-emerald-500 transition-all opacity-50 focus:opacity-100"
                                                                 />
                                                             </div>
 
@@ -875,6 +925,7 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
                                                             <div className="col-span-1">
                                                                 {row.packing > 1 ? (
                                                                     <Input
+                                                                        ref={setCellRef(row.id, "bonus_pcs")}
                                                                         type="number"
                                                                         min={0}
                                                                         value={row.bonus_pcs || ""}
@@ -883,8 +934,11 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
                                                                                 bonus_pcs: toNumber(e.target.value),
                                                                             })
                                                                         }
+                                                                        onFocus={() => selectRow(row)}
+                                                                        onClick={() => selectRow(row)}
+                                                                        onKeyDown={(e) => handleCellKeyDown(e, idx, "bonus_pcs")}
                                                                         placeholder=""
-                                                                        className="h-8 text-center font-mono text-[11px] font-black border-zinc-200 dark:border-zinc-700 focus:border-emerald-500 transition-all opacity-75 focus:opacity-100"
+                                                                        className="h-8 text-center font-mono text-[10px] font-black border-zinc-200 dark:border-zinc-700 focus:border-emerald-500 transition-all opacity-50 focus:opacity-100"
                                                                     />
                                                                 ) : (
                                                                     <div className="h-8 flex items-center justify-center text-[10px] text-zinc-300 font-bold uppercase tracking-tighter">
@@ -896,6 +950,7 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
                                                             {/* 6. Rate Input */}
                                                             <div className="col-span-1">
                                                                 <Input
+                                                                    ref={setCellRef(row.id, "rate")}
                                                                     type="number"
                                                                     step="any"
                                                                     min={0}
@@ -903,13 +958,17 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
                                                                     onChange={(e) =>
                                                                         updateRow(idx, { rate: toNumber(e.target.value) })
                                                                     }
-                                                                    className="h-8 text-right font-mono text-[11px] font-bold border-zinc-200 dark:border-zinc-700 focus:border-orange-500 transition-all"
+                                                                    onFocus={() => selectRow(row)}
+                                                                    onClick={() => selectRow(row)}
+                                                                    onKeyDown={(e) => handleCellKeyDown(e, idx, "rate")}
+                                                                    className="h-8 text-right font-mono text-[10px] border-zinc-200 dark:border-zinc-700 focus:border-orange-500 transition-all"
                                                                 />
                                                             </div>
 
                                                             {/* 7. Disc % Input */}
-                                                            <div className="col-span-1 bg-rose-50/20 dark:bg-rose-900/10 rounded px-1">
+                                                            <div className="col-span-1 bg-rose-50/10 dark:bg-rose-900/5 rounded px-1">
                                                                 <Input
+                                                                    ref={setCellRef(row.id, "disc")}
                                                                     type="number"
                                                                     step="any"
                                                                     min={0}
@@ -920,20 +979,23 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
                                                                             disc_percent: toNumber(e.target.value),
                                                                         })
                                                                     }
-                                                                    className="h-8 border-none bg-transparent text-center font-mono text-[11px] font-bold text-rose-600"
+                                                                    onFocus={() => selectRow(row)}
+                                                                    onClick={() => selectRow(row)}
+                                                                    onKeyDown={(e) => handleCellKeyDown(e, idx, "disc")}
+                                                                    className="h-8 border-none bg-transparent text-center font-mono text-[10px]"
                                                                 />
                                                             </div>
 
                                                             {/* 8. After (Net Rate Display) */}
                                                             <div className="col-span-1">
-                                                                <div className="text-right font-mono text-[11px] font-semibold text-zinc-800 dark:text-zinc-200 bg-zinc-50 dark:bg-zinc-900 h-8 flex items-center justify-end px-2 border border-zinc-100 dark:border-zinc-800 rounded">
+                                                                <div className="text-right font-mono text-[11px] h-8 flex items-center justify-end px-1 border rounded text-zinc-900 dark:text-zinc-100 bg-zinc-50 dark:bg-zinc-900 border-zinc-100 dark:border-zinc-800">
                                                                     {formatAmount(row.netRate)}
                                                                 </div>
                                                             </div>
 
                                                             {/* 9. Subtotal + Hover-Revealed Delete Button */}
-                                                            <div className="col-span-1 flex items-center justify-end gap-1.5">
-                                                                <div className="text-right font-black text-xs tracking-tight text-zinc-900 dark:text-zinc-100 italic tabular-nums">
+                                                            <div className="col-span-1 flex items-center justify-end gap-2 pr-2">
+                                                                <div className="text-right font-black text-[11px] tracking-tighter text-zinc-900 dark:text-zinc-100 italic tabular-nums">
                                                                     {formatAmount(row.subtotal)}
                                                                 </div>
                                                                 <button
@@ -943,9 +1005,9 @@ export default function OnlineOrderEdit({ order, stockBalances, whatsappLink, it
                                                                         removeRow(idx);
                                                                     }}
                                                                     title="Delete Row"
-                                                                    className="h-6 w-6 shrink-0 flex items-center justify-center text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded opacity-40 group-hover:opacity-100 transition-all"
+                                                                    className="opacity-0 group-hover:opacity-100 h-6 w-6 shrink-0 flex items-center justify-center text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded transition-all"
                                                                 >
-                                                                    <Trash2 size={13} />
+                                                                    <Trash2 size={12} />
                                                                 </button>
                                                             </div>
                                                         </div>
