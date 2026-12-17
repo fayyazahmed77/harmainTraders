@@ -15,7 +15,7 @@
 
         body {
             font-family: 'DejaVu Sans', sans-serif;
-            color: #000;
+            color: #000000;
             font-size: 10px;
             margin: 0;
             padding: 0;
@@ -31,8 +31,9 @@
         .num {
             font-family: 'DejaVu Sans', sans-serif;
             font-size: 10px;
-            font-weight: normal;
-            letter-spacing: 0.35px;
+            font-weight: bold;
+            color: #000000;
+            letter-spacing: 0.2px;
             white-space: nowrap;
         }
 
@@ -65,6 +66,8 @@
 
         .contact-info {
             font-size: 7.5px;
+            color: #000000;
+            font-weight: bold;
             margin-bottom: 3px;
             letter-spacing: 0.05px;
             white-space: nowrap;
@@ -150,6 +153,8 @@
         .alloc-table td {
             padding: 3px 0.8mm;
             font-size: 9px;
+            color: #000000;
+            font-weight: bold;
             vertical-align: top;
             border-bottom: 1px solid #000;
         }
@@ -412,7 +417,7 @@
             <span style="letter-spacing: 0.25px;">Phone: {{ $f_phone }}</span><br>
             This is a computer-generated receipt.<br>
             Thank you for choosing {{ $f_name }}.
-            <div style="font-size: 8px; color: #0e0d0dff; letter-spacing: 0.3px;">
+            <div style="font-size: 8px; color: #000000; letter-spacing: 0.3px;">
                 Develop by <strong>AISHTYCOONS</strong> <span style="font-family: DejaVu Sans, serif; font-size: 10px;">&#9829;</span>
             </div>
         </div>

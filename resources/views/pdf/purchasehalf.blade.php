@@ -15,7 +15,7 @@
 
         body {
             font-family: 'DejaVu Sans', sans-serif;
-            color: #000;
+            color: #000000;
             font-size: 10.5px;
             margin: 0;
             padding: 0;
@@ -32,8 +32,9 @@
         .num {
             font-family: 'DejaVu Sans', sans-serif;
             font-size: 10px;
-            font-weight: normal;
-            letter-spacing: 0.35px;
+            font-weight: bold;
+            color: #000000;
+            letter-spacing: 0.2px;
             white-space: nowrap;
         }
 
@@ -65,6 +66,8 @@
 
         .contact-info {
             font-size: 8.5px;
+            color: #000000;
+            font-weight: bold;
             margin-bottom: 5px;
             letter-spacing: 0.05px;
             white-space: nowrap;
@@ -144,6 +147,8 @@
         .items-table td {
             padding: 3px 0.8mm;
             font-size: 9.5px;
+            color: #000000;
+            font-weight: bold;
             vertical-align: top;
             word-wrap: break-word;
         }
@@ -176,6 +181,8 @@
             width: 63%;
             text-align: right;
             padding-right: 5px;
+            color: #000000;
+            font-weight: bold;
         }
 
         .total-value {
@@ -183,7 +190,9 @@
             width: 35%;
             text-align: right;
             padding-right: 2mm;
-            letter-spacing: 0.35px;
+            color: #000000;
+            font-weight: bold;
+            letter-spacing: 0.2px;
             white-space: nowrap;
         }
 
@@ -367,7 +376,7 @@
             <div style="font-size: 9px; font-weight: bold; color: #000;">
                 Thank you for choosing {{ $firm->name ?? 'us' }}.
             </div>
-            <div style="font-size: 7.5px; color: #222121ff; margin-top: 0px; letter-spacing: 0.3px;">
+            <div style="font-size: 7.5px; color: #000000; margin-top: 0px; letter-spacing: 0.3px;">
                 Developed by <strong>AISH TYCOONS</strong> <span style="font-family: DejaVu Sans, sans-serif; color: #e11d48; font-size: 9px;">&#9829;</span> Call 0345-2800819
             </div>
         </div>
