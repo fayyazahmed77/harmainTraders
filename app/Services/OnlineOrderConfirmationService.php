@@ -23,6 +23,7 @@ class OnlineOrderConfirmationService
      * @param string|null $discountType
      * @param float|null $discountRate
      * @param float|null $deliveryCharges
+     * @param bool $allowNegativeStock
      * @return array [success => bool, message => string, sale => Sales|null]
      */
     public function confirmOrder(
@@ -30,14 +31,16 @@ class OnlineOrderConfirmationService
         int $confirmedByUserId,
         ?string $discountType = null,
         ?float $discountRate = null,
-        ?float $deliveryCharges = null
+        ?float $deliveryCharges = null,
+        bool $allowNegativeStock = false
     ): array {
         return DB::transaction(function () use (
             $order,
             $confirmedByUserId,
             $discountType,
             $discountRate,
-            $deliveryCharges
+            $deliveryCharges,
+            $allowNegativeStock
         ) {
             // 1. Lock the order row to prevent concurrent confirmation
             $lockedOrder = OnlineOrder::where('id', $order->id)->lockForUpdate()->first();
@@ -111,6 +114,7 @@ class OnlineOrderConfirmationService
 
             // 4. Verify Live Stock for each item
             $stockBalances = StockService::getBatchBalances($itemIds);
+            $outOfStockItems = [];
 
             foreach ($orderItems as $orderItem) {
                 $item = $lockedItems->get($orderItem->item_id);
@@ -126,11 +130,23 @@ class OnlineOrderConfirmationService
                 $requiredPcs = (float) $orderItem->quantity;
 
                 if ($availablePcs < $requiredPcs) {
-                    return [
-                        'success' => false,
-                        'message' => "Insufficient stock for '{$orderItem->item_name}'. Available: {$availablePcs} pcs, Required: {$requiredPcs} pcs.",
+                    $outOfStockItems[] = [
+                        'item_id' => $orderItem->item_id,
+                        'item_name' => $orderItem->item_name,
+                        'available_pcs' => $availablePcs,
+                        'required_pcs' => $requiredPcs,
                     ];
                 }
+            }
+
+            if (!$allowNegativeStock && !empty($outOfStockItems)) {
+                $first = $outOfStockItems[0];
+                return [
+                    'success' => false,
+                    'needs_stock_override' => true,
+                    'out_of_stock_items' => $outOfStockItems,
+                    'message' => "Insufficient stock for '{$first['item_name']}'. Available: {$first['available_pcs']} pcs, Required: {$first['required_pcs']} pcs.",
+                ];
             }
 
             // 5. Calculate Financial Adjustments (if admin provided overrides upon confirmation)

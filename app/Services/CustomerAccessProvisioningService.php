@@ -69,9 +69,15 @@ class CustomerAccessProvisioningService
     public static function provisionSingle(Account $account, ?string $overrideMobile = null, ?int $adminId = null): array
     {
         $rawPhone = trim($overrideMobile ?: ($account->mobile ?: ''));
-        $normalizedMobile = PhoneNormalizer::normalizeLocal($rawPhone);
+        // Extract first valid mobile if raw ERP string contains extra text/multiple numbers
+        // e.g. "03002063292 ( dc 185" or "0300-1234567 / 0311-7654321"
+        if (preg_match('/(?:\+?92|0092|0)?3\d{2}[\s\-]?\d{7}/', $rawPhone, $m)) {
+            $normalizedMobile = PhoneNormalizer::normalizeLocal($m[0]);
+        } else {
+            $normalizedMobile = PhoneNormalizer::normalizeLocal($rawPhone);
+        }
 
-        if (!$normalizedMobile || strlen($normalizedMobile) < 10) {
+        if (!$normalizedMobile || strlen($normalizedMobile) < 10 || strlen($normalizedMobile) > 20) {
             return [
                 'success' => false,
                 'error' => "Account [{$account->code}] '{$account->title}' does not have a valid mobile number.",
@@ -189,46 +195,52 @@ class CustomerAccessProvisioningService
         $credentials = [];
         $skippedDetails = [];
 
-        DB::beginTransaction();
-        try {
-            foreach ($accounts as $acc) {
-                $overrideMobile = $customMobiles[$acc->id] ?? ($customMobiles[(string) $acc->id] ?? null);
-                $res = self::provisionSingle($acc, $overrideMobile, $adminId);
+        foreach ($accounts as $acc) {
+            $overrideMobile = $customMobiles[$acc->id] ?? ($customMobiles[(string) $acc->id] ?? null);
 
-                if (!$res['success']) {
-                    $summary['skipped']++;
-                    $skippedDetails[] = [
-                        'account_id'    => $acc->id,
-                        'account_code'  => $acc->code,
-                        'customer_name' => $acc->title,
-                        'reason'        => $res['error'],
-                    ];
-                    continue;
-                }
-
-                if (!empty($res['created'])) {
-                    $summary['created']++;
-                    $credentials[] = [
-                        'account_id'    => $acc->id,
-                        'account_code'  => $acc->code,
-                        'customer_name' => $acc->title,
-                        'username'      => $res['username'],
-                        'mobile'        => $res['mobile'],
-                        'temp_password' => $res['temp_password'],
-                        'whatsapp_link' => $res['whatsapp_link'],
-                    ];
-                } elseif (!empty($res['reactivated'])) {
-                    $summary['reactivated']++;
-                } elseif (!empty($res['reconciled'])) {
-                    $summary['reconciled']++;
-                }
+            try {
+                $res = DB::transaction(function () use ($acc, $overrideMobile, $adminId) {
+                    return self::provisionSingle($acc, $overrideMobile, $adminId);
+                });
+            } catch (\Throwable $e) {
+                Log::error("Bulk customer provisioning failed for account #{$acc->id}: " . $e->getMessage());
+                $summary['skipped']++;
+                $skippedDetails[] = [
+                    'account_id'    => $acc->id,
+                    'account_code'  => $acc->code,
+                    'customer_name' => $acc->title,
+                    'reason'        => 'Could not provision account: ' . $e->getMessage(),
+                ];
+                continue;
             }
 
-            DB::commit();
-        } catch (\Throwable $e) {
-            DB::rollBack();
-            Log::error("Bulk customer provisioning failed: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
-            throw $e;
+            if (!$res['success']) {
+                $summary['skipped']++;
+                $skippedDetails[] = [
+                    'account_id'    => $acc->id,
+                    'account_code'  => $acc->code,
+                    'customer_name' => $acc->title,
+                    'reason'        => $res['error'],
+                ];
+                continue;
+            }
+
+            if (!empty($res['created'])) {
+                $summary['created']++;
+                $credentials[] = [
+                    'account_id'    => $acc->id,
+                    'account_code'  => $acc->code,
+                    'customer_name' => $acc->title,
+                    'username'      => $res['username'],
+                    'mobile'        => $res['mobile'],
+                    'temp_password' => $res['temp_password'],
+                    'whatsapp_link' => $res['whatsapp_link'],
+                ];
+            } elseif (!empty($res['reactivated'])) {
+                $summary['reactivated']++;
+            } elseif (!empty($res['reconciled'])) {
+                $summary['reconciled']++;
+            }
         }
 
         return [

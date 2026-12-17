@@ -1,6 +1,7 @@
 import React from "react";
 import { Head, Link } from "@inertiajs/react";
 import CustomerPortalLayout from "@/layouts/CustomerPortalLayout";
+import { formatAmount } from "@/lib/format-utils";
 import {
     ArrowLeft,
     FileText,
@@ -33,12 +34,29 @@ interface CustomerUser {
 
 interface OrderItem {
     id: number;
-    item_id: number;
-    item_name: string;
-    quantity: number;
-    unit_price: number;
-    retail_price: number | null;
-    subtotal: number;
+    item_id?: number;
+    product_id?: number;
+    item_name?: string;
+    item_name_snapshot?: string;
+    quantity?: number;
+    total_pcs?: number;
+    qty_carton?: number | null;
+    qty_pcs?: number | null;
+    packing_qty_snapshot?: number | null;
+    unit_price?: number;
+    price_piece?: number;
+    retail_price?: number | null;
+    subtotal?: number;
+    line_subtotal?: number;
+    item?: {
+        id: number;
+        title: string;
+        code?: string;
+        trade_price?: number;
+        retail?: number;
+        packing_size?: number;
+        packing_qty?: number;
+    } | null;
 }
 
 interface RevisionItem {
@@ -95,6 +113,10 @@ interface OnlineOrder {
         id: number;
         invoice: string;
         net_total: number;
+        extra_discount?: number;
+        total_receivable?: number;
+        paid_amount?: number;
+        remaining_amount?: number;
         status?: string;
     } | null;
 }
@@ -102,9 +124,11 @@ interface OnlineOrder {
 interface Props {
     customer: CustomerUser;
     order: OnlineOrder;
+    previousBalance?: number;
 }
 
-export default function CustomerOrderDetail({ customer, order }: Props) {
+export default function CustomerOrderDetail({ customer, order, previousBalance = 0 }: Props) {
+    const formatRs = (amount: number) => `Rs ${formatAmount(amount)}`;
     const whatsappAdminNumber = "923318102001"; // Haramain WhatsApp Support (0331 8102001)
     const whatsappHelpUrl = `https://wa.me/${whatsappAdminNumber}?text=${encodeURIComponent(
         `Assalam-o-Alaikum, I have an inquiry regarding my Online Order #${order.order_no} (Customer: ${customer.name}, Mobile: ${customer.mobile}).`
@@ -260,81 +284,241 @@ export default function CustomerOrderDetail({ customer, order }: Props) {
                     </div>
                 </div>
 
-                {/* Order Summary & Items Card */}
-                <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 shadow-sm space-y-4">
-                    <h3 className="font-bold text-base text-zinc-900 dark:text-zinc-100">Ordered Products</h3>
+                {/* Invoice Items Manifest & Financial Summary (Exact Match to Admin Order Manifest) */}
+                {(() => {
+                    const lines = (order.items || []).map((item) => {
+                        const productMeta = item.item;
+                        const packing = Math.max(
+                            1,
+                            Number(
+                                item.packing_qty_snapshot ||
+                                    productMeta?.packing_size ||
+                                    productMeta?.packing_qty ||
+                                    1
+                            )
+                        );
+                        const totalPcs = Number(item.total_pcs ?? item.quantity ?? 0);
+                        const boxQty =
+                            item.qty_carton !== undefined && item.qty_carton !== null
+                                ? Number(item.qty_carton)
+                                : Math.floor(totalPcs / packing);
+                        const pcsQty =
+                            item.qty_pcs !== undefined && item.qty_pcs !== null
+                                ? Number(item.qty_pcs)
+                                : totalPcs % packing;
+                        const retailPrice = Number(productMeta?.retail ?? item.retail_price ?? 0);
+                        const rate = Number(item.price_piece ?? item.unit_price ?? productMeta?.trade_price ?? 0);
+                        const billablePcs = boxQty * packing + pcsQty || totalPcs;
+                        const grossLine = billablePcs * rate;
+                        const lineNet = Number(item.line_subtotal ?? item.subtotal ?? grossLine);
+                        const lineDisc = Math.max(0, Math.round((grossLine - lineNet) * 100) / 100);
+                        const discPercent = grossLine > 0 ? (lineDisc / grossLine) * 100 : 0;
+                        const afterDiscRate = rate * (1 - discPercent / 100);
+                        const title = item.item_name || item.item_name_snapshot || productMeta?.title || "Item";
 
-                    <div className="divide-y divide-zinc-100 dark:divide-zinc-800 text-sm">
-                        {order.items.map((item) => (
-                            <div key={item.id} className="py-3 flex justify-between items-center">
-                                <div>
-                                    <div className="font-bold text-zinc-900 dark:text-zinc-100">{item.item_name}</div>
-                                    <div className="text-xs text-zinc-400">
-                                        Qty: {item.quantity} pcs × Rs. {Number(item.unit_price).toLocaleString()}
+                        return {
+                            id: item.id,
+                            title,
+                            boxQty,
+                            pcsQty,
+                            retailPrice,
+                            rate,
+                            discPercent,
+                            lineDisc,
+                            afterDiscRate,
+                            lineNet,
+                        };
+                    });
+
+                    const totalBoxes = lines.reduce((a, b) => a + b.boxQty, 0);
+                    const totalPcs = lines.reduce((a, b) => a + b.pcsQty, 0);
+                    const totalItemDiscount = lines.reduce((a, b) => a + b.lineDisc, 0);
+                    const itemsNetTotal = lines.reduce((a, b) => a + b.lineNet, 0);
+
+                    const courierCharges = Number(order.delivery_charges || 0);
+                    const extraDiscount = Number(order.discount_amount || 0);
+                    const totalRs = Number(
+                        order.payable_amount ?? Math.max(0, itemsNetTotal + courierCharges - extraDiscount)
+                    );
+                    const prevBal = Number(previousBalance || 0);
+                    const totalBalance = totalRs + prevBal;
+                    const cashReceived = Number(order.sale?.paid_amount || 0);
+                    const totalReceivable = totalBalance - cashReceived;
+
+                    return (
+                        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden">
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-xs border-collapse min-w-[720px]">
+                                    <thead>
+                                        <tr className="bg-zinc-50/80 dark:bg-zinc-950/40 text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-800">
+                                            <th
+                                                rowSpan={2}
+                                                className="px-4 py-2.5 text-left font-bold uppercase tracking-wider text-[10px] w-10"
+                                            >
+                                                #
+                                            </th>
+                                            <th
+                                                rowSpan={2}
+                                                className="px-3 py-2.5 text-left font-bold uppercase tracking-wider text-[10px]"
+                                            >
+                                                Description of Goods
+                                            </th>
+                                            <th
+                                                colSpan={2}
+                                                className="px-3 py-1.5 text-center font-bold uppercase tracking-wider text-[10px] border-b border-zinc-200/80 dark:border-zinc-800"
+                                            >
+                                                Quantity
+                                            </th>
+                                            <th
+                                                rowSpan={2}
+                                                className="px-4 py-2.5 text-right font-bold uppercase tracking-wider text-[10px]"
+                                            >
+                                                Retail
+                                            </th>
+                                            <th
+                                                rowSpan={2}
+                                                className="px-4 py-2.5 text-right font-bold uppercase tracking-wider text-[10px]"
+                                            >
+                                                Rate
+                                            </th>
+                                            <th
+                                                rowSpan={2}
+                                                className="px-4 py-2.5 text-right font-bold uppercase tracking-wider text-[10px]"
+                                            >
+                                                Disc %
+                                            </th>
+                                            <th
+                                                rowSpan={2}
+                                                className="px-4 py-2.5 text-right font-bold uppercase tracking-wider text-[10px]"
+                                            >
+                                                After Discount
+                                            </th>
+                                            <th
+                                                rowSpan={2}
+                                                className="px-5 py-2.5 text-right font-bold uppercase tracking-wider text-[10px]"
+                                            >
+                                                Net Amount
+                                            </th>
+                                        </tr>
+                                        <tr className="bg-zinc-50/80 dark:bg-zinc-950/40 text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-800">
+                                            <th className="px-3 py-1.5 text-center font-bold uppercase tracking-wider text-[10px] w-16">
+                                                Box
+                                            </th>
+                                            <th className="px-3 py-1.5 text-center font-bold uppercase tracking-wider text-[10px] w-16">
+                                                Pcs
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                                        {lines.map((line, index) => (
+                                            <tr
+                                                key={line.id}
+                                                className="hover:bg-zinc-50/60 dark:hover:bg-zinc-800/30 transition-colors"
+                                            >
+                                                <td className="px-4 py-3.5 text-zinc-400 font-mono">{index + 1}</td>
+                                                <td className="px-3 py-3.5">
+                                                    <p className="font-bold text-zinc-900 dark:text-zinc-100 uppercase">
+                                                        {line.title}
+                                                    </p>
+                                                </td>
+                                                <td className="px-3 py-3.5 text-center font-mono font-bold text-zinc-900 dark:text-zinc-100">
+                                                    {formatAmount(line.boxQty)}
+                                                </td>
+                                                <td className="px-3 py-3.5 text-center font-mono font-bold text-zinc-900 dark:text-zinc-100">
+                                                    {formatAmount(line.pcsQty)}
+                                                </td>
+                                                <td className="px-4 py-3.5 text-right font-mono font-bold text-zinc-900 dark:text-zinc-100">
+                                                    {formatRs(line.retailPrice)}
+                                                </td>
+                                                <td className="px-4 py-3.5 text-right font-mono font-bold text-zinc-900 dark:text-zinc-100">
+                                                    {formatRs(line.rate)}
+                                                </td>
+                                                <td className="px-4 py-3.5 text-right font-mono font-bold text-zinc-900 dark:text-zinc-100">
+                                                    {formatAmount(line.discPercent)}
+                                                </td>
+                                                <td className="px-4 py-3.5 text-right font-mono font-bold text-zinc-900 dark:text-zinc-100">
+                                                    {formatRs(line.afterDiscRate)}
+                                                </td>
+                                                <td className="px-5 py-3.5 text-right font-mono font-bold text-zinc-900 dark:text-zinc-100">
+                                                    {formatRs(line.lineNet)}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                    <tfoot className="bg-zinc-50/50 dark:bg-zinc-950/20 font-black text-xs border-t border-zinc-200 dark:border-zinc-800">
+                                        <tr>
+                                            <td colSpan={2} className="px-4 py-3 text-zinc-600 dark:text-zinc-400 font-bold">
+                                                Total
+                                            </td>
+                                            <td className="px-3 py-3 text-center font-mono text-zinc-900 dark:text-zinc-100">
+                                                {formatAmount(totalBoxes)}
+                                            </td>
+                                            <td className="px-3 py-3 text-center font-mono text-zinc-900 dark:text-zinc-100">
+                                                {formatAmount(totalPcs)}
+                                            </td>
+                                            <td colSpan={2} />
+                                            <td className="px-4 py-3 text-right font-mono text-zinc-900 dark:text-zinc-100">
+                                                -{formatRs(totalItemDiscount)}
+                                            </td>
+                                            <td />
+                                            <td className="px-5 py-3 text-right font-mono text-zinc-900 dark:text-zinc-100">
+                                                {formatRs(itemsNetTotal)}
+                                            </td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+
+                            {/* Bottom 2-Column Summary (Matching Admin Invoice Manifest) */}
+                            <div className="p-5 sm:p-6 border-t border-zinc-200 dark:border-zinc-800 grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                                <div className="space-y-12">
+                                    <div className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
+                                        Total # Of Items:{" "}
+                                        <span className="font-mono font-black ml-1">{lines.length}</span>
+                                    </div>
+                                    <div className="w-48 pt-2 border-t border-zinc-200 dark:border-zinc-700 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                                        Check By Name &amp; Time
                                     </div>
                                 </div>
-                                <div className="font-bold text-zinc-900 dark:text-zinc-100">
-                                    Rs. {Number(item.subtotal).toLocaleString()}
+
+                                <div className="space-y-2.5 text-xs">
+                                    <div className="flex items-center justify-between text-zinc-600 dark:text-zinc-400">
+                                        <span>Courier Charges :-</span>
+                                        <span className="font-mono font-bold text-zinc-900 dark:text-zinc-100">
+                                            {formatRs(courierCharges)}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center justify-between text-zinc-900 dark:text-zinc-100 font-bold">
+                                        <span>Extra Discount :-</span>
+                                        <span className="font-mono">-{formatRs(extraDiscount)}</span>
+                                    </div>
+                                    <div className="flex items-center justify-between text-zinc-900 dark:text-zinc-100 font-bold">
+                                        <span>Total Rs. :-</span>
+                                        <span className="font-mono">{formatRs(totalRs)}</span>
+                                    </div>
+                                    <div className="flex items-center justify-between text-zinc-500 dark:text-zinc-400">
+                                        <span>Previous Balance :-</span>
+                                        <span className="font-mono font-bold text-zinc-900 dark:text-zinc-100">
+                                            {formatRs(prevBal)}
+                                        </span>
+                                    </div>
+                                    <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between text-zinc-900 dark:text-zinc-100 font-bold">
+                                        <span>Total Balance :-</span>
+                                        <span className="font-mono">{formatRs(totalBalance)}</span>
+                                    </div>
+                                    <div className="flex items-center justify-between text-zinc-900 dark:text-zinc-100 font-bold">
+                                        <span>Cash Received :-</span>
+                                        <span className="font-mono">{formatRs(cashReceived)}</span>
+                                    </div>
+                                    <div className="pt-2.5 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between text-sm font-black text-zinc-950 dark:text-zinc-50">
+                                        <span>Total Receivable :</span>
+                                        <span className="font-mono">{formatRs(totalReceivable)}</span>
+                                    </div>
                                 </div>
                             </div>
-                        ))}
-                    </div>
-
-                    {/* Financial Breakdown */}
-                    <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800 space-y-2.5 text-xs">
-                        <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
-                            <span>Order Subtotal:</span>
-                            <span className="font-semibold text-zinc-800 dark:text-zinc-200">
-                                Rs. {Number(order.subtotal).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </span>
                         </div>
-
-                        <div className="flex justify-between items-center text-zinc-600 dark:text-zinc-400">
-                            <span className="flex items-center gap-1.5">
-                                <Truck className="w-3.5 h-3.5 text-zinc-400" />
-                                <span>Courier / Delivery Charges:</span>
-                            </span>
-                            <span className="font-semibold text-zinc-800 dark:text-zinc-200">
-                                {Number(order.delivery_charges) > 0 ? (
-                                    `+Rs. ${Number(order.delivery_charges).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                                ) : (
-                                    <span className="text-emerald-600 dark:text-emerald-400 font-medium">Rs. 0.00 (Standard / Free Delivery)</span>
-                                )}
-                            </span>
-                        </div>
-
-                        <div className="flex justify-between items-center text-zinc-600 dark:text-zinc-400">
-                            <span className="flex items-center gap-1.5">
-                                <Tag className="w-3.5 h-3.5 text-zinc-400" />
-                                <span>Discount Given by Admin:</span>
-                                {Number(order.discount_rate) > 0 && (
-                                    <span className="text-[10px] bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 px-1.5 py-0.5 rounded font-bold border border-rose-200">
-                                        {order.discount_rate}% OFF
-                                    </span>
-                                )}
-                            </span>
-                            <span className="font-semibold">
-                                {Number(order.discount_amount) > 0 ? (
-                                    <span className="text-rose-600 dark:text-rose-400 font-bold">
-                                        -Rs. {Number(order.discount_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                    </span>
-                                ) : (
-                                    <span className="text-zinc-400">Rs. 0.00</span>
-                                )}
-                            </span>
-                        </div>
-
-                        <div className="pt-3 border-t border-zinc-200 dark:border-zinc-800 flex justify-between items-center">
-                            <div>
-                                <div className="text-xs uppercase font-extrabold tracking-wider text-zinc-400">Total Payable Amount</div>
-                                <div className="text-[11px] text-zinc-400">Inclusive of all applied discounts & delivery</div>
-                            </div>
-                            <div className="text-lg sm:text-xl font-black text-emerald-700 dark:text-emerald-400">
-                                Rs. {Number(order.payable_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                    );
+                })()}
 
                 {/* Activity Log */}
                 <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 shadow-sm space-y-3">

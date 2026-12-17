@@ -582,6 +582,7 @@ class OnlineOrderAdminController extends Controller implements HasMiddleware
             'discount_type' => 'nullable|in:none,fixed,percentage',
             'discount_rate' => 'nullable|numeric|min:0',
             'delivery_charges' => 'nullable|numeric|min:0',
+            'allow_negative_stock' => 'nullable|boolean',
         ]);
 
         $confirmationService = app(OnlineOrderConfirmationService::class);
@@ -592,10 +593,14 @@ class OnlineOrderAdminController extends Controller implements HasMiddleware
             confirmedByUserId: Auth::id(),
             discountType: $request->discount_type ?? $order->discount_type,
             discountRate: $request->discount_rate !== null ? (float)$request->discount_rate : (float)$order->discount_rate,
-            deliveryCharges: $request->delivery_charges !== null ? (float)$request->delivery_charges : (float)$order->delivery_charges
+            deliveryCharges: $request->delivery_charges !== null ? (float)$request->delivery_charges : (float)$order->delivery_charges,
+            allowNegativeStock: $request->boolean('allow_negative_stock', false)
         );
 
         if (!$result['success']) {
+            if (!empty($result['needs_stock_override'])) {
+                return redirect()->back()->withErrors(['stock_override' => $result['message']]);
+            }
             return redirect()->back()->with('error', $result['message']);
         }
 

@@ -8,6 +8,8 @@ use Inertia\Inertia;
 use App\Models\CustomerUser;
 use App\Models\Account;
 use App\Models\AccountType;
+use App\Models\Saleman;
+use App\Models\PriceOfferTo;
 use App\Services\CustomerAccessProvisioningService;
 use App\Services\PhoneNormalizer;
 use Illuminate\Support\Facades\DB;
@@ -145,15 +147,40 @@ class CustomerApprovalAdminController extends Controller implements HasMiddlewar
             'disabled'   => (int) ($statsRow->total_disabled ?? 0),
         ];
 
+        $salemans = Saleman::orderBy('name')->get(['id', 'name', 'shortname', 'defult']);
+        $onlineSaleman = $salemans->first(fn ($s) => strtolower(trim((string) $s->name)) === 'online')
+            ?: $salemans->first(fn ($s) => str_contains(strtolower((string) $s->name), 'online'))
+            ?: $salemans->first(fn ($s) => (bool) $s->defult)
+            ?: $salemans->first();
+
+        $liveOffer = PriceOfferTo::where('is_live', true)
+            ->orderByRaw("CASE WHEN offertype = '1' THEN 0 ELSE 1 END")
+            ->orderByDesc('id')
+            ->first(['id', 'offertype', 'carton_tier', 'loose_tier', 'market_tier']);
+
+        $defaultItemCategory = (int) ($liveOffer?->carton_tier ?: $liveOffer?->loose_tier ?: 3);
+        if ($defaultItemCategory < 1 || $defaultItemCategory > 7) {
+            $defaultItemCategory = 3;
+        }
+
         return Inertia::render('setup/customer_approvals/index', [
-            'customers' => $customers,
-            'filters'   => [
+            'customers'           => $customers,
+            'filters'             => [
                 'tab'    => $statusTab,
                 'search' => $search,
                 'origin' => $origin,
                 'access' => $access,
             ],
-            'counts'    => $counts,
+            'counts'              => $counts,
+            'salemans'            => $salemans,
+            'defaultSalemanId'    => $onlineSaleman?->id,
+            'defaultItemCategory' => $defaultItemCategory,
+            'liveOfferTiers'      => $liveOffer ? [
+                'offer_id'    => $liveOffer->id,
+                'carton_tier' => $liveOffer->carton_tier,
+                'loose_tier'  => $liveOffer->loose_tier,
+                'market_tier' => $liveOffer->market_tier,
+            ] : null,
         ]);
     }
 
@@ -231,6 +258,8 @@ class CustomerApprovalAdminController extends Controller implements HasMiddlewar
      */
     public function provisionErpBulk(Request $request)
     {
+        @set_time_limit(120);
+
         $request->validate([
             'account_ids'    => 'required|array|min:1',
             'account_ids.*'  => 'exists:accounts,id',
@@ -390,7 +419,7 @@ class CustomerApprovalAdminController extends Controller implements HasMiddlewar
     }
 
     /**
-     * Automatically create a new Customer Account in Chart of Accounts and link it.
+     * Create a new Customer Account in Chart of Accounts, link it, and auto-approve the online customer.
      */
     public function createAndLinkErpAccount(Request $request, $id)
     {
@@ -400,31 +429,88 @@ class CustomerApprovalAdminController extends Controller implements HasMiddlewar
             return redirect()->back()->with('error', "Customer '{$customer->name}' already has a linked ERP Account (#{$customer->account_id}).");
         }
 
-        return DB::transaction(function () use ($customer) {
+        // Normalize title to uppercase single-spaced format (matching /account/create)
+        $rawTitle = $request->input('title');
+        if (empty(trim((string) $rawTitle))) {
+            $rawTitle = $customer->business_name ? "{$customer->name} ({$customer->business_name})" : $customer->name;
+        }
+        $normalizedTitle = strtoupper(preg_replace('/\s+/', ' ', trim((string) $rawTitle)));
+        $request->merge(['title' => $normalizedTitle]);
+
+        $validated = $request->validate([
+            'title'         => 'required|string|max:255|unique:accounts,title',
+            'saleman_id'    => 'required|integer|exists:salemen,id',
+            'item_category' => 'required|integer|min:1|max:7',
+            'sale'          => 'nullable|boolean',
+            'cashbank'      => 'nullable|boolean',
+            'purchase'      => 'nullable|boolean',
+        ], [
+            'title.unique' => 'Account name already exists in ERP Chart of Accounts.',
+        ]);
+
+        $sale = $request->boolean('sale');
+        $cashbank = $request->boolean('cashbank');
+        $purchase = $request->boolean('purchase');
+
+        if (!$sale && !$cashbank && !$purchase) {
+            return redirect()->back()->withErrors([
+                'sale' => 'Please select at least one Account Permission (Sale, Cash/Bank, or Purchase).',
+            ]);
+        }
+
+        return DB::transaction(function () use ($customer, $validated, $sale, $cashbank, $purchase) {
             $customerTypeId = AccountType::where('name', 'Customers')->value('id') ?? 3;
 
-            // Generate next sequential code for Customers
-            $latestAccount = Account::where('type', $customerTypeId)->latest('id')->first();
-            $nextNumber = $latestAccount ? intval($latestAccount->code) + 1 : 1;
-            $code = str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
+            // Generate next sequential 6-digit code for Customers safely
+            $maxNumericCode = (int) (Account::where('type', $customerTypeId)
+                ->selectRaw('MAX(CAST(code AS UNSIGNED)) as max_code')
+                ->value('max_code') ?? 0);
+            $nextNumber = $maxNumericCode + 1;
+            $code = str_pad((string) $nextNumber, 6, '0', STR_PAD_LEFT);
+            while (Account::where('code', $code)->exists()) {
+                $nextNumber++;
+                $code = str_pad((string) $nextNumber, 6, '0', STR_PAD_LEFT);
+            }
 
             $erpAccount = Account::create([
-                'code'            => $code,
-                'title'           => $customer->business_name ? "{$customer->name} ({$customer->business_name})" : $customer->name,
-                'type'            => $customerTypeId,
-                'mobile'          => $customer->mobile,
-                'email'           => $customer->email,
-                'address1'        => $customer->address,
-                'status'          => 1,
-                'opening_balance' => 0,
-                'opening_type'    => 'DR',
-                'created_by'      => Auth::id(),
+                'code'                 => $code,
+                'title'                => $validated['title'],
+                'type'                 => $customerTypeId,
+                'purchase'             => $purchase,
+                'cashbank'             => $cashbank,
+                'sale'                 => $sale,
+                'saleman_id'           => (int) $validated['saleman_id'],
+                'item_category'        => (int) $validated['item_category'],
+                'credit_limit'         => 99999999,
+                'aging_days'           => 0,
+                'opening_balance'      => 0,
+                'opening_balance_type' => 'DR',
+                'opening_date'         => now()->toDateString(),
+                'mobile'               => $customer->mobile,
+                'email'                => $customer->email,
+                'address1'             => $customer->address,
+                'status'               => true,
             ]);
 
+            // Link ERP account & Auto-Approve online portal customer
             $customer->account_id = $erpAccount->id;
+            $customer->approval_status = 'approved';
+            $customer->is_active = true;
+            $customer->approved_by = Auth::id();
+            $customer->approved_at = $customer->approved_at ?: now();
+            $customer->rejection_reason = null;
             $customer->save();
 
-            return redirect()->back()->with('success', "ERP Customer Account '{$erpAccount->title}' [{$erpAccount->code}] created and linked successfully.");
+            // Backfill any unlinked online orders belonging to this customer
+            DB::table('online_orders')
+                ->where('customer_user_id', $customer->id)
+                ->whereNull('account_id')
+                ->update(['account_id' => $erpAccount->id]);
+
+            return redirect()->back()->with(
+                'success',
+                "ERP Customer '{$erpAccount->title}' [{$erpAccount->code}] created, linked & approved successfully."
+            );
         });
     }
 

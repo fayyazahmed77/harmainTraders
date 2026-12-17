@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { formatAmount } from "@/lib/format-utils";
 import { Head, router, Link } from "@inertiajs/react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { SiteHeader } from "@/components/site-header";
@@ -8,6 +9,7 @@ import {
     ShoppingCart,
     Clock,
     AlertCircle,
+    AlertTriangle,
     CheckCircle2,
     XCircle,
     MessageCircle,
@@ -177,11 +179,7 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
     ];
 
     const formatRs = (amount: number) => {
-        const num = Number(amount || 0);
-        return `Rs ${num.toLocaleString("en-PK", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-        })}`;
+        return `Rs ${formatAmount(amount)}`;
     };
 
     const handlePrintOrder = (format: "small" | "big") => {
@@ -206,10 +204,35 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
     const [cancelSubmitting, setCancelSubmitting] = useState(false);
 
     const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
-    const [confirmDiscountType, setConfirmDiscountType] = useState<string>(order.discount_type || "none");
-    const [confirmDiscountRate, setConfirmDiscountRate] = useState<number>(order.discount_rate || 0);
-    const [confirmDeliveryCharges, setConfirmDeliveryCharges] = useState<number>(order.delivery_charges || 0);
+    const [confirmDiscountType, setConfirmDiscountType] = useState<string>(
+        order.discount_type && order.discount_type !== "none" ? order.discount_type : "percentage"
+    );
+    const [confirmDiscountRate, setConfirmDiscountRate] = useState<string>(
+        Number(order.discount_rate) > 0 ? String(Number(order.discount_rate)) : ""
+    );
+    const [confirmDeliveryCharges, setConfirmDeliveryCharges] = useState<string>(
+        Number(order.delivery_charges) > 0 ? String(Number(order.delivery_charges)) : ""
+    );
     const [confirmSubmitting, setConfirmSubmitting] = useState(false);
+    const [stockWarningDialogOpen, setStockWarningDialogOpen] = useState(false);
+    const [stockOverrideFallbackMsg, setStockOverrideFallbackMsg] = useState<string | null>(null);
+
+    const outOfStockItems = (order.items || [])
+        .map((i: any) => {
+            const productId = i.product_id ?? i.item_id;
+            const available = Number(
+                i.stock_balance?.balance_pcs ??
+                (stockBalances && productId ? stockBalances[productId]?.balance_pcs : 0) ??
+                0
+            );
+            const required = Number(i.total_pcs ?? i.quantity ?? 0);
+            return {
+                item_name: i.item_name ?? i.item_name_snapshot ?? i.item?.name ?? "Item",
+                available_pcs: available,
+                required_pcs: required,
+            };
+        })
+        .filter((it) => it.available_pcs < it.required_pcs);
 
     const buildDefaultRevItems = (): RevItem[] => {
         return (order.items || []).map((i: any) => {
@@ -287,23 +310,45 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
         );
     };
 
-    const handleConfirmSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
+    const executeConfirmOrder = (allowNegativeStock: boolean) => {
         setConfirmSubmitting(true);
+        const numericDiscountRate = parseFloat(confirmDiscountRate) || 0;
+        const numericDeliveryCharges = parseFloat(confirmDeliveryCharges) || 0;
         router.post(
             `/online-orders/${order.id}/confirm`,
             {
-                discount_type: confirmDiscountType,
-                discount_rate: confirmDiscountRate,
-                delivery_charges: confirmDeliveryCharges,
+                discount_type: numericDiscountRate > 0 ? confirmDiscountType : "none",
+                discount_rate: numericDiscountRate,
+                delivery_charges: numericDeliveryCharges,
+                allow_negative_stock: allowNegativeStock,
             },
             {
+                onError: (errors: Record<string, string>) => {
+                    if (errors?.stock_override) {
+                        setStockOverrideFallbackMsg(errors.stock_override);
+                        setStockWarningDialogOpen(true);
+                    }
+                },
+                onSuccess: () => {
+                    setConfirmDialogOpen(false);
+                    setStockWarningDialogOpen(false);
+                    setStockOverrideFallbackMsg(null);
+                },
                 onFinish: () => {
                     setConfirmSubmitting(false);
-                    setConfirmDialogOpen(false);
                 },
             }
         );
+    };
+
+    const handleConfirmSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (outOfStockItems.length > 0) {
+            setStockOverrideFallbackMsg(null);
+            setStockWarningDialogOpen(true);
+            return;
+        }
+        executeConfirmOrder(false);
     };
 
     const handleRevisionCartonChange = (index: number, cartons: number) => {
@@ -443,13 +488,15 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
 
     // Derived totals for confirmation dialog preview
     const calcSubtotal = order.subtotal;
+    const numericConfirmDiscountRate = parseFloat(confirmDiscountRate) || 0;
+    const numericConfirmDeliveryCharges = parseFloat(confirmDeliveryCharges) || 0;
     let calcDiscount = 0;
-    if (confirmDiscountType === "percentage" && confirmDiscountRate > 0) {
-        calcDiscount = Math.round(((calcSubtotal * confirmDiscountRate) / 100) * 100) / 100;
-    } else if (confirmDiscountType === "fixed" && confirmDiscountRate > 0) {
-        calcDiscount = Math.min(calcSubtotal, confirmDiscountRate);
+    if (confirmDiscountType === "percentage" && numericConfirmDiscountRate > 0) {
+        calcDiscount = Math.round(((calcSubtotal * numericConfirmDiscountRate) / 100) * 100) / 100;
+    } else if (confirmDiscountType === "fixed" && numericConfirmDiscountRate > 0) {
+        calcDiscount = Math.min(calcSubtotal, numericConfirmDiscountRate);
     }
-    const calcPayable = Math.max(0, calcSubtotal - calcDiscount + Number(confirmDeliveryCharges));
+    const calcPayable = Math.max(0, calcSubtotal - calcDiscount + numericConfirmDeliveryCharges);
 
     // Revision derived totals
     const revSubtotal = revItems.reduce((acc, it) => acc + it.quantity * it.unit_price, 0);
@@ -470,20 +517,20 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
 
                 <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1600px] mx-auto w-full">
                     {/* Header Bar */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-zinc-900 p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm">
-                        <div className="space-y-1">
+                    <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-white dark:bg-zinc-900 px-4 py-3.5 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-sm">
+                        <div className="min-w-0 space-y-0.5 shrink-0">
                             <div className="flex items-center gap-2">
                                 <Link
                                     href="/online-orders"
-                                    className="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 mr-1"
+                                    className="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 shrink-0"
                                 >
-                                    <ArrowLeft className="w-5 h-5" />
+                                    <ArrowLeft className="w-4 h-4" />
                                 </Link>
-                                <h1 className="text-2xl font-black text-zinc-900 dark:text-zinc-100">
+                                <h1 className="text-base sm:text-lg font-black text-zinc-900 dark:text-zinc-100 whitespace-nowrap tracking-tight">
                                     Order #{order.order_no}
                                 </h1>
                                 <Badge
-                                    className={`px-3 py-1 text-xs font-bold ${
+                                    className={`px-2 py-0.5 text-[10px] font-bold shrink-0 ${
                                         order.status === "confirmed"
                                             ? "bg-emerald-100 text-emerald-800 border-emerald-300"
                                             : order.status === "canceled"
@@ -498,46 +545,51 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
                                     {order.status.replace(/_/g, " ").toUpperCase()}
                                 </Badge>
                             </div>
-                            <p className="text-xs text-zinc-500">
-                                Submitted on{" "}
+                            <p className="text-[11px] text-zinc-500 pl-6 truncate">
+                                Submitted{" "}
                                 {new Date(order.submitted_at).toLocaleString("en-PK", {
-                                    dateStyle: "full",
-                                    timeStyle: "short",
+                                    day: "2-digit",
+                                    month: "short",
+                                    year: "numeric",
+                                    hour: "numeric",
+                                    minute: "2-digit",
                                 })}
                             </p>
                         </div>
 
-                        {/* Top Action Buttons */}
-                        <div className="flex flex-wrap items-center gap-2">
-                            {/* Print Small, Print Large, Download PDF Buttons */}
+                        {/* Top Action Buttons — Compact Single-Line Toolbar */}
+                        <div className="flex flex-wrap xl:flex-nowrap items-center gap-1.5">
                             <Button
                                 type="button"
                                 variant="outline"
                                 onClick={() => handlePrintOrder("small")}
-                                className="h-9 px-3.5 text-xs font-bold rounded-xl border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/80 transition-all shadow-xs flex items-center gap-1.5"
+                                title="Print Small (Thermal)"
+                                className="h-8 px-2.5 text-[11px] font-bold rounded-lg border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/80 transition-all shadow-2xs flex items-center gap-1 whitespace-nowrap"
                             >
-                                <Printer className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300" />
-                                Print Small
+                                <Printer className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300 shrink-0" />
+                                Small
                             </Button>
 
                             <Button
                                 type="button"
                                 variant="outline"
                                 onClick={() => handlePrintOrder("big")}
-                                className="h-9 px-3.5 text-xs font-bold rounded-xl border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/80 transition-all shadow-xs flex items-center gap-1.5"
+                                title="Print Large (A4)"
+                                className="h-8 px-2.5 text-[11px] font-bold rounded-lg border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/80 transition-all shadow-2xs flex items-center gap-1 whitespace-nowrap"
                             >
-                                <Printer className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300" />
-                                Print Large
+                                <Printer className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300 shrink-0" />
+                                Large
                             </Button>
 
                             <Button
                                 type="button"
                                 variant="outline"
                                 onClick={handleDownloadOrderPdf}
-                                className="h-9 px-3.5 text-xs font-bold rounded-xl border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/80 transition-all shadow-xs flex items-center gap-1.5"
+                                title="Download Order PDF"
+                                className="h-8 px-2.5 text-[11px] font-bold rounded-lg border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/80 transition-all shadow-2xs flex items-center gap-1 whitespace-nowrap"
                             >
-                                <Download className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300" />
-                                Download PDF
+                                <Download className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300 shrink-0" />
+                                PDF
                             </Button>
 
                             {whatsappDirectLink && (
@@ -548,10 +600,11 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
                                 >
                                     <Button
                                         size="sm"
-                                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs h-9 rounded-xl shadow-xs"
+                                        title="WhatsApp Customer"
+                                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] h-8 px-2.5 rounded-lg shadow-2xs whitespace-nowrap flex items-center gap-1"
                                     >
-                                        <MessageCircle className="w-4 h-4 mr-1.5" />
-                                        WhatsApp Customer
+                                        <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                                        WhatsApp
                                     </Button>
                                 </a>
                             )}
@@ -560,10 +613,11 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
                                 <Button
                                     size="sm"
                                     onClick={handleStartReview}
-                                    className="bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs h-9 rounded-xl shadow-xs"
+                                    title="Start Review"
+                                    className="bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] h-8 px-2.5 rounded-lg shadow-2xs whitespace-nowrap flex items-center gap-1"
                                 >
-                                    <RefreshCw className="w-4 h-4 mr-1.5" />
-                                    Start Review
+                                    <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                                    Review
                                 </Button>
                             )}
 
@@ -572,20 +626,22 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
                                     <Link href={`/online-orders/${order.id}/edit`}>
                                         <Button
                                             size="sm"
-                                            className="bg-orange-600 hover:bg-orange-700 text-white font-semibold text-xs h-9 rounded-xl shadow-xs"
+                                            title="Propose Revision / Edit Order"
+                                            className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] h-8 px-2.5 rounded-lg shadow-2xs whitespace-nowrap flex items-center gap-1"
                                         >
-                                            <Edit3 className="w-4 h-4 mr-1.5" />
-                                            Propose Revision / Edit
+                                            <Edit3 className="w-3.5 h-3.5 shrink-0" />
+                                            Edit
                                         </Button>
                                     </Link>
 
                                     <Button
                                         size="sm"
                                         onClick={() => setConfirmDialogOpen(true)}
-                                        className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs h-9 rounded-xl shadow-xs"
+                                        title="Confirm into ERP Sale"
+                                        className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px] h-8 px-2.5 rounded-lg shadow-2xs whitespace-nowrap flex items-center gap-1"
                                     >
-                                        <Check className="w-4 h-4 mr-1.5" />
-                                        Confirm into ERP Sale
+                                        <Check className="w-3.5 h-3.5 shrink-0" />
+                                        Confirm Sale
                                     </Button>
                                 </>
                             )}
@@ -595,10 +651,11 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
                                     size="sm"
                                     variant="outline"
                                     onClick={() => setCancelDialogOpen(true)}
-                                    className="text-rose-600 border-rose-300 hover:bg-rose-50 font-semibold text-xs h-9 rounded-xl"
+                                    title="Cancel Order"
+                                    className="text-rose-600 border-rose-300 hover:bg-rose-50 font-bold text-[11px] h-8 px-2.5 rounded-lg whitespace-nowrap flex items-center gap-1"
                                 >
-                                    <X className="w-4 h-4 mr-1.5" />
-                                    Cancel Order
+                                    <X className="w-3.5 h-3.5 shrink-0" />
+                                    Cancel
                                 </Button>
                             )}
                         </div>
@@ -724,11 +781,11 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
                                             </Badge>
                                         </div>
                                         <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                                            Final Payable: Rs. {Number(order.sale.total_receivable ?? (order.sale.net_total - (order.sale.extra_discount || 0))).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            Final Payable: Rs. {formatAmount(order.sale.total_receivable ?? (order.sale.net_total - (order.sale.extra_discount || 0)))}
                                         </div>
                                         {Number(order.sale.extra_discount || 0) > 0 && (
                                             <div className="text-[11px] text-zinc-500">
-                                                (Gross + Delivery: Rs. {Number(order.sale.net_total).toLocaleString(undefined, { minimumFractionDigits: 2 })} | Discount: -Rs. {Number(order.sale.extra_discount).toLocaleString(undefined, { minimumFractionDigits: 2 })})
+                                                (Gross + Delivery: Rs. {formatAmount(order.sale.net_total)} | Discount: -Rs. {formatAmount(order.sale.extra_discount)})
                                             </div>
                                         )}
                                     </div>
@@ -885,10 +942,10 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
                                                     </div>
                                                 </td>
                                                 <td className="px-3 py-3.5 text-center font-mono text-black dark:text-zinc-100 font-bold">
-                                                    {boxQty.toFixed(2)}
+                                                    {formatAmount(boxQty)}
                                                 </td>
                                                 <td className="px-3 py-3.5 text-center font-mono text-black dark:text-zinc-100 font-bold">
-                                                    {pcsQty.toFixed(2)}
+                                                    {formatAmount(pcsQty)}
                                                 </td>
                                                 <td className="px-4 py-3.5 text-right font-mono text-black dark:text-zinc-100 font-bold">
                                                     {formatRs(retailPrice)}
@@ -897,7 +954,7 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
                                                     {formatRs(rate)}
                                                 </td>
                                                 <td className="px-4 py-3.5 text-right font-mono text-black dark:text-zinc-100 font-bold">
-                                                    {discPercent > 0 ? discPercent.toFixed(2) : "0.00"}
+                                                    {formatAmount(discPercent)}
                                                 </td>
                                                 <td className="px-4 py-3.5 text-right font-mono text-black dark:text-zinc-100 font-bold">
                                                     {formatRs(afterDiscRate)}
@@ -1149,8 +1206,9 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
                                         type="number"
                                         min="0"
                                         step="0.01"
+                                        placeholder="0"
                                         value={confirmDiscountRate}
-                                        onChange={(e) => setConfirmDiscountRate(parseFloat(e.target.value) || 0)}
+                                        onChange={(e) => setConfirmDiscountRate(e.target.value)}
                                         disabled={confirmDiscountType === "none"}
                                         className="mt-1"
                                     />
@@ -1163,8 +1221,9 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
                                     type="number"
                                     min="0"
                                     step="0.01"
+                                    placeholder="0"
                                     value={confirmDeliveryCharges}
-                                    onChange={(e) => setConfirmDeliveryCharges(parseFloat(e.target.value) || 0)}
+                                    onChange={(e) => setConfirmDeliveryCharges(e.target.value)}
                                     className="mt-1"
                                 />
                             </div>
@@ -1181,7 +1240,7 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
                                 </div>
                                 <div className="flex justify-between">
                                     <span>Delivery Charges:</span>
-                                    <span>+Rs. {Number(confirmDeliveryCharges).toLocaleString()}</span>
+                                    <span>+Rs. {numericConfirmDeliveryCharges.toLocaleString()}</span>
                                 </div>
                                 <div className="pt-2 border-t border-zinc-200 dark:border-zinc-700 flex justify-between font-black text-sm text-emerald-800 dark:text-emerald-300">
                                     <span>Total Payable:</span>
@@ -1211,6 +1270,62 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
                                 </Button>
                             </DialogFooter>
                         </form>
+                    </DialogContent>
+                </Dialog>
+
+                {/* Out of Stock Warning Confirmation Dialog */}
+                <Dialog open={stockWarningDialogOpen} onOpenChange={setStockWarningDialogOpen}>
+                    <DialogContent className="sm:max-w-md rounded-2xl">
+                        <DialogHeader>
+                            <DialogTitle className="text-lg font-black text-rose-600 flex items-center gap-2">
+                                <AlertTriangle className="w-5 h-5 shrink-0" />
+                                Items Out of Stock
+                            </DialogTitle>
+                            <DialogDescription className="text-xs text-zinc-600 dark:text-zinc-400">
+                                The following item(s) have insufficient live stock. Do you want to proceed and confirm this order into an ERP Sale anyway?
+                            </DialogDescription>
+                        </DialogHeader>
+
+                        <div className="space-y-2 max-h-56 overflow-y-auto py-1">
+                            {outOfStockItems.length > 0 ? (
+                                outOfStockItems.map((it, idx) => (
+                                    <div
+                                        key={idx}
+                                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 text-xs"
+                                    >
+                                        <span className="font-bold text-zinc-900 dark:text-zinc-100 truncate">
+                                            {it.item_name}
+                                        </span>
+                                        <span className="shrink-0 font-mono font-bold text-rose-700 dark:text-rose-400">
+                                            Avail: {it.available_pcs} | Req: {it.required_pcs}
+                                        </span>
+                                    </div>
+                                ))
+                            ) : stockOverrideFallbackMsg ? (
+                                <div className="px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 text-xs font-semibold text-rose-700 dark:text-rose-400">
+                                    {stockOverrideFallbackMsg}
+                                </div>
+                            ) : null}
+                        </div>
+
+                        <DialogFooter className="gap-2 sm:gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setStockWarningDialogOpen(false)}
+                                disabled={confirmSubmitting}
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                type="button"
+                                onClick={() => executeConfirmOrder(true)}
+                                disabled={confirmSubmitting}
+                                className="bg-rose-600 hover:bg-rose-700 text-white font-bold"
+                            >
+                                {confirmSubmitting ? "Confirming..." : "Proceed & Confirm"}
+                            </Button>
+                        </DialogFooter>
                     </DialogContent>
                 </Dialog>
 
@@ -1421,7 +1536,7 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
                                                             />
                                                         </td>
                                                         <td className="px-3 py-2.5 text-right font-bold text-zinc-900 dark:text-zinc-100">
-                                                            Rs. {Number(itemSubtotal).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                            Rs. {formatAmount(itemSubtotal)}
                                                         </td>
                                                         <td className="px-3 py-2.5 text-center">
                                                             <Button
@@ -1517,20 +1632,20 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
                                         <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
                                             <span>Revised Items Subtotal:</span>
                                             <span className="font-semibold text-zinc-900 dark:text-zinc-100">
-                                                Rs. {Number(revSubtotal).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                Rs. {formatAmount(revSubtotal)}
                                             </span>
                                         </div>
                                         {revDiscountAmt > 0 && (
                                             <div className="flex justify-between text-rose-600 font-semibold">
                                                 <span>Special Discount ({revDiscountType === 'percentage' ? `${revDiscountRate}%` : 'Fixed'}):</span>
-                                                <span>-Rs. {Number(revDiscountAmt).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                                                <span>-Rs. {formatAmount(revDiscountAmt)}</span>
                                             </div>
                                         )}
                                         {revDelivery > 0 && (
                                             <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
                                                 <span>Courier / Delivery Charges:</span>
                                                 <span className="font-semibold text-zinc-900 dark:text-zinc-100">
-                                                    +Rs. {Number(revDelivery).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                    +Rs. {formatAmount(revDelivery)}
                                                 </span>
                                             </div>
                                         )}
@@ -1539,7 +1654,7 @@ export default function OnlineOrderShow({ order, whatsappDirectLink, stockBalanc
                                                 Revised Final Payable:
                                             </span>
                                             <span className="text-lg font-black text-amber-700 dark:text-amber-400">
-                                                Rs. {Number(revPayable).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                Rs. {formatAmount(revPayable)}
                                             </span>
                                         </div>
                                     </div>

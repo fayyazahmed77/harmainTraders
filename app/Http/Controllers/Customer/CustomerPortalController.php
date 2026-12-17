@@ -124,17 +124,31 @@ class CustomerPortalController extends Controller
             })
             ->where('customer_user_id', $customerUser->id)
             ->with([
-                'items.item:id,title,code,trade_price,retail',
+                'items.item:id,title,code,trade_price,retail,packing_size,packing_qty',
                 'revisions.items.item:id,title,code',
                 'histories',
                 'activeRevision.items.item:id,title,code',
-                'sale:id,invoice,net_total,extra_discount,total_receivable,status',
+                'sale:id,invoice,net_total,extra_discount,total_receivable,paid_amount,remaining_amount,status',
             ])
             ->firstOrFail();
 
+        $previousBalance = 0.0;
+        if ($order->sale) {
+            $totalRec = (float) ($order->sale->total_receivable ?? 0);
+            $remAmt = (float) ($order->sale->remaining_amount ?? 0);
+            $paidAmt = (float) ($order->sale->paid_amount ?? 0);
+            if ($totalRec > 0) {
+                $previousBalance = max(0, round($totalRec - ($remAmt + $paidAmt), 2));
+            }
+        } elseif ($customerUser->account_id) {
+            $customerUser->loadMissing('account');
+            $previousBalance = (float) ($customerUser->account?->current_balance ?? 0);
+        }
+
         return Inertia::render('customer/OrderDetail', [
-            'customer' => $customerUser,
-            'order'    => $order,
+            'customer'        => $customerUser,
+            'order'           => $order,
+            'previousBalance' => $previousBalance,
         ]);
     }
 
@@ -152,7 +166,7 @@ class CustomerPortalController extends Controller
                 }
             })
             ->where('customer_user_id', $customerUser->id)
-            ->with(['items.item', 'customerUser'])
+            ->with(['items.item', 'customerUser.account', 'sale'])
             ->firstOrFail();
 
         // If order has already been confirmed as an ERP Sale, show official sales invoice
@@ -172,8 +186,11 @@ class CustomerPortalController extends Controller
             return $pdf->stream("Invoice-{$sale->invoice}.pdf");
         }
 
-        // Otherwise stream the Provisional Online Order Invoice
-        $pdf = Pdf::loadView('pdf.online-order', compact('order'));
+        $firm = Firm::where('defult', 1)->first() ?? Firm::first();
+        $previousBalance = (float) ($order->customerUser?->account?->current_balance ?? 0);
+
+        // Otherwise stream the Online Order Invoice (exact Sales A4 layout)
+        $pdf = Pdf::loadView('pdf.online-order', compact('order', 'firm', 'previousBalance'));
         $pdf->setPaper('A4', 'portrait');
 
         return $pdf->stream("Order-Invoice-{$order->order_no}.pdf");

@@ -11,7 +11,9 @@ if (file_exists($logo_path)) {
     $logo_base64 = 'data:image/' . $logo_type . ';base64,' . base64_encode($logo_data);
 }
 
-// Firm Logo Base64 if available
+$firm = $firm ?? \App\Models\Firm::where('defult', 1)->first() ?? \App\Models\Firm::first();
+
+// Firm Logo Base64
 $firm_logo_base64 = "";
 if (isset($firm) && $firm->logo) {
     $f_path = storage_path('app/public/' . $firm->logo);
@@ -21,346 +23,574 @@ if (isset($firm) && $firm->logo) {
         $firm_logo_base64 = 'data:image/' . $f_type . ';base64,' . base64_encode($f_data);
     }
 }
+
+$customerAccount = $order->customerUser?->account;
+$customerName = $customerAccount?->title
+    ?: trim(($order->customerUser?->name ?? 'Customer') . ($order->customerUser?->business_name ? ' (' . $order->customerUser->business_name . ')' : ''));
+$customerAddress = $customerAccount?->address1 ?: ($order->customerUser?->address ?: 'Address not available');
+$agingDays = (int) ($customerAccount?->aging_days ?? 0);
+$orderDate = \Carbon\Carbon::parse($order->submitted_at ?? $order->created_at);
+$invoiceDisplayNo = $order->sale?->invoice ?: $order->order_no;
+
+$itemDiscountTotal = 0.0;
+$computedLines = [];
+foreach ($order->items as $it) {
+    $product = $it->item;
+    $packing = (float) ($it->packing_qty_snapshot ?: ($product?->packing_size ?: ($product?->packing_qty ?: 1)));
+    if ($packing <= 0) {
+        $packing = 1;
+    }
+
+    $totalPcs = (float) ($it->total_pcs ?? $it->quantity ?? 0);
+    $boxQty = $it->qty_carton !== null ? (int) $it->qty_carton : (int) floor($totalPcs / $packing);
+    $pcsQty = $it->qty_pcs !== null ? (int) $it->qty_pcs : (int) fmod($totalPcs, $packing);
+    $bonusBox = (int) ($it->bonus_qty_carton ?? 0);
+    $bonusPcs = (int) ($it->bonus_qty_pcs ?? 0);
+
+    $retailPrice = (float) ($product?->retail ?? $it->retail_price ?? 0);
+    $rate = (float) ($it->price_piece ?? $it->unit_price ?? $product?->trade_price ?? 0);
+    $billablePcs = ($boxQty * $packing) + $pcsQty;
+    if ($billablePcs <= 0 && $totalPcs > 0) {
+        $billablePcs = $totalPcs;
+    }
+
+    $subtotalGross = $billablePcs * $rate;
+    $lineNet = (float) ($it->line_subtotal ?? $it->subtotal ?? $subtotalGross);
+    $lineDiscount = max(0.0, round($subtotalGross - $lineNet, 2));
+    $itemDiscountTotal += $lineDiscount;
+
+    $discPercent = $subtotalGross > 0 ? ($lineDiscount / $subtotalGross) * 100 : 0.0;
+    $afterDiscRate = $rate * (1 - ($discPercent / 100));
+
+    $computedLines[] = [
+        'title'          => $it->item_name_snapshot ?: ($it->item_name ?: ($product?->title ?? 'Item')),
+        'box'            => $boxQty,
+        'pcs'            => $pcsQty,
+        'bonus_box'      => $bonusBox,
+        'bonus_pcs'      => $bonusPcs,
+        'retail'         => $retailPrice,
+        'rate'           => $rate,
+        'subtotal_gross' => $subtotalGross,
+        'line_discount'  => $lineDiscount,
+        'after_disc'     => $afterDiscRate,
+        'line_net'       => $lineNet,
+    ];
+}
+
+$courierCharges = (float) ($order->delivery_charges ?? 0);
+$extraDiscount = (float) ($order->discount_amount ?? 0);
+$grossSubtotal = (float) ($order->current_subtotal ?: $order->original_subtotal ?: collect($computedLines)->sum('line_net'));
+$currentBillTotal = (float) ($order->final_total ?: max(0, $grossSubtotal + $courierCharges - $extraDiscount));
+$prevBalance = isset($previousBalance) ? (float) $previousBalance : (float) ($customerAccount?->current_balance ?? 0);
+$totalBalance = $currentBillTotal + $prevBalance;
+$cashReceived = (float) ($order->sale?->paid_amount ?? 0);
+$totalReceivable = round($totalBalance - $cashReceived, 2);
 @endphp
 <!DOCTYPE html>
 <html>
+
 <head>
     <meta charset="utf-8">
-    <title>Order Invoice - {{ $order->order_no }}</title>
+    <title>Order Invoice - {{ $invoiceDisplayNo }}</title>
     <style>
         * {
             box-sizing: border-box;
         }
 
         @page {
-            margin: 0.35cm;
+            margin: 0.3cm;
         }
 
         body {
             font-family: 'Helvetica', 'Arial', sans-serif;
-            color: #111;
+            color: #000;
             font-size: 10px;
             margin: 0;
             padding: 0;
         }
 
-        .header-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 6px;
+        .content-padding {
+            padding: 0 5px;
         }
 
-        .header-table td {
-            vertical-align: top;
+        .top-section {
+            padding-top: 2px;
+            padding-bottom: 1px;
+        }
+
+        .logo-icon {
+            display: inline-block;
+            vertical-align: middle;
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            margin-right: 15px;
+            text-align: center;
+            line-height: 35px;
+            color: white;
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        .brand-text {
+            display: inline-block;
+            vertical-align: middle;
         }
 
         .brand-name {
-            font-size: 15px;
+            font-size: 14px;
             font-weight: bold;
-            color: #ea580c;
-            line-height: 1.1;
-        }
-
-        .brand-sub {
-            font-size: 8px;
-            color: #555;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .order-badge-title {
-            font-size: 16px;
-            font-weight: bold;
-            color: #111;
-            text-transform: uppercase;
-            text-align: right;
-            margin: 0;
+            color: #444;
             line-height: 1;
         }
 
-        .watermark-banner {
-            background-color: #fff7ed;
-            border: 1px dashed #ea580c;
-            color: #c2410c;
-            font-size: 9px;
-            font-weight: bold;
-            text-align: center;
-            padding: 4px;
-            margin-bottom: 8px;
-            border-radius: 4px;
-            text-transform: uppercase;
+        .brand-tagline {
+            font-size: 7px;
+            color: #555;
             letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-top: 1px;
         }
 
-        .info-table {
+        .header-contact {
+            float: right;
+            text-align: right;
+            vertical-align: middle;
+            padding-top: 2px;
+        }
+
+        .contact-item {
+            font-size: 10px;
+            font-weight: bold;
+            color: #000;
+            margin-bottom: 1px;
+        }
+
+        .banner-row {
+            width: 100%;
+            margin-bottom: 3px;
+            margin-top: 2px;
+            overflow: hidden;
+        }
+
+        .banner-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 8px;
-            border: 1px solid #e5e7eb;
-            background-color: #fafafa;
         }
 
-        .info-table td {
-            padding: 5px 8px;
-            font-size: 9.5px;
-            vertical-align: top;
-        }
-
-        .info-label {
-            font-weight: bold;
-            color: #6b7280;
-            font-size: 8px;
+        .invoice-text {
+            font-size: 16px;
+            color: #000;
             text-transform: uppercase;
+            font-weight: bold;
+            font-style: normal;
+            text-align: center;
+            letter-spacing: normal;
+            line-height: 1.3;
+            font-family: 'Helvetica', 'Arial', sans-serif !important;
+        }
+
+        .info-section {
+            margin-bottom: 3px;
+        }
+
+        .invoice-to-wrapper {
+            width: 55%;
+            float: left;
+        }
+
+        .invoice-details-wrapper {
+            width: 40%;
+            float: right;
+            text-align: right;
+        }
+
+        .customer-name {
+            font-size: 12px;
+            font-weight: bold;
+            color: #222;
+            margin-bottom: 1px;
+        }
+
+        .customer-address {
+            color: #555;
+            font-size: 10px;
+            line-height: 1.2;
+            max-width: 300px;
+        }
+
+        .details-table {
+            width: 100%;
+            text-align: right;
+            border-collapse: collapse;
+        }
+
+        .detail-label-cell {
+            padding-bottom: 1px;
+            font-weight: bold;
+            color: #444;
+            font-size: 10px;
+            padding-right: 15px;
+        }
+
+        .detail-value-cell {
+            padding-bottom: 1px;
+            font-weight: bold;
+            color: #222;
+            font-size: 10px;
+        }
+
+        .items-section {
             margin-bottom: 2px;
+            border: 1px dashed #000;
         }
 
         .items-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 8px;
         }
 
         .items-table th {
-            background-color: #f97316;
-            color: #ffffff;
-            font-size: 9px;
+            background-color: transparent;
+            color: #000;
+            padding: 2px 2px;
+            text-align: center;
             font-weight: bold;
-            text-transform: uppercase;
-            padding: 5px 6px;
-            text-align: left;
-            border: 1px solid #ea580c;
+            font-size: 9px;
+            text-transform: capitalize;
+            border-bottom: 1px dashed #000;
+            border-right: 1px dashed #000;
+        }
+
+        .items-table th.no-right-border {
+            border-right: none;
         }
 
         .items-table td {
-            padding: 4px 6px;
-            font-size: 9px;
-            border-bottom: 1px solid #e5e7eb;
-            border-left: 1px solid #e5e7eb;
-            border-right: 1px solid #e5e7eb;
+            padding: 2px 3px;
+            color: #000;
+            font-size: 10px;
+            border-right: 1px dashed #000;
+            text-align: center;
+            border-bottom: 1px dashed #000;
         }
 
-        .items-table tr:nth-child(even) td {
-            background-color: #fdfdfd;
+        .items-table td:last-child {
+            border-right: none;
         }
 
-        .text-center { text-align: center; }
-        .text-right { text-align: right; }
-        .font-mono { font-family: 'Courier', monospace; font-size: 9.5px; }
-        .font-bold { font-weight: bold; }
-
-        .summary-container {
-            width: 100%;
-            margin-top: 6px;
+        .text-left {
+            text-align: left !important;
         }
 
-        .summary-table {
-            width: 45%;
-            float: right;
-            border-collapse: collapse;
-            font-size: 9.5px;
+        .text-right {
+            text-align: right !important;
         }
 
-        .summary-table td {
-            padding: 3px 6px;
+        .text-center {
+            text-align: center !important;
         }
 
-        .total-row {
-            background-color: #ea580c;
-            color: #ffffff;
-            font-weight: bold;
-            font-size: 11px;
+        .footer-section {
+            margin-top: 1px;
+            color: #000;
         }
 
-        .footer-note {
-            width: 50%;
+        .footer-left {
+            width: 30%;
             float: left;
-            font-size: 8.5px;
-            color: #6b7280;
-            line-height: 1.4;
-            padding-top: 10px;
+            padding-top: 3px;
         }
 
-        .clearfix {
+        .footer-center {
+            width: 30%;
+            float: left;
+            text-align: center;
+            padding-top: 3px;
+        }
+
+        .footer-right {
+            width: 40%;
+            float: right;
+            text-align: right;
+        }
+
+        .footer-totals-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .footer-totals-table td {
+            padding: 1px 0;
+            font-size: 10px;
+            font-weight: bold;
+            color: #222;
+        }
+
+        .footer-totals-table .label {
+            text-align: right;
+            padding-right: 10px;
+        }
+
+        .footer-totals-table .value {
+            text-align: right;
+            width: 120px;
+        }
+
+        .auth-sign-line {
+            margin-top: 20px;
+            border-top: 1px dashed #000;
+            width: 200px;
+            text-align: center;
+            padding-top: 3px;
+            font-weight: bold;
+            font-size: 10px;
+        }
+
+        .clearfix::after {
+            content: "";
             clear: both;
+            display: table;
+        }
+
+        .watermark-container {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            opacity: 0.1;
+            z-index: -1000;
+            width: 80%;
+            text-align: center;
+        }
+
+        .watermark-container img {
+            width: 450px;
+            height: auto;
         }
     </style>
 </head>
+
 <body>
-
-    <!-- Header Section -->
-    <table class="header-table">
-        <tr>
-            <td style="width: 55%;">
-                <div class="brand-name">HARAMAIN TRADERS</div>
-                <div class="brand-sub">Wholesale Distribution & Online Orders Management</div>
-                <div style="font-size: 8.5px; color: #444; margin-top: 3px;">
-                    Support / WhatsApp: 0331 8102001 | Karachi, Pakistan
-                </div>
-            </td>
-            <td style="width: 45%; text-align: right;">
-                <div class="order-badge-title">ORDER INVOICE</div>
-                <div style="font-size: 10px; font-weight: bold; color: #ea580c; margin-top: 2px;">
-                    #{{ $order->order_no }}
-                </div>
-                <div style="font-size: 8.5px; color: #6b7280; margin-top: 2px;">
-                    Date: {{ \Carbon\Carbon::parse($order->submitted_at ?? $order->created_at)->format('d-M-Y h:i A') }}
-                </div>
-            </td>
-        </tr>
-    </table>
-
-    <!-- Watermark / Notice Banner -->
-    <div class="watermark-banner">
-        @if($order->status === 'confirmed' && $order->sale)
-            Official Confirmed ERP Sale Invoice #{{ $order->sale->invoice }}
-        @else
-            Provisional Online Order Invoice &bull; Status: {{ strtoupper(str_replace('_', ' ', $order->status)) }}
-        @endif
+    @if($firm)
+    @if($firm->name == 'Haramain Traders' && $logo_base64)
+    <div class="watermark-container">
+        <img src="{{ $logo_base64 }}" alt="watermark">
     </div>
+    @endif
 
-    <!-- Customer & Order Meta Table -->
-    <table class="info-table">
-        <tr>
-            <td style="width: 50%;">
-                <div class="info-label">Customer / Billing Details</div>
-                <div style="font-weight: bold; font-size: 11px; color: #111;">
-                    {{ $order->customerUser?->name ?? 'Customer' }}
-                    @if($order->customerUser?->business_name)
-                        <span style="font-size: 9px; color: #6b7280; font-weight: normal;">
-                            ({{ $order->customerUser->business_name }})
-                        </span>
-                    @endif
-                </div>
-                <div style="color: #374151; margin-top: 2px;">
-                    Mobile: <strong>{{ $order->customerUser?->mobile ?? 'N/A' }}</strong>
-                </div>
-                @if($order->customerUser?->address)
-                    <div style="color: #4b5563; font-size: 8.5px; margin-top: 2px;">
-                        Address: {{ $order->customerUser->address }}
-                    </div>
+    <div class="top-section content-padding clearfix">
+        <div style="float: left; width: 60%;">
+            @if($firm->name == 'Haramain Traders')
+            <div class="logo-section">
+                @if($logo_base64)
+                <div class="logo-icon"><img src="{{ $logo_base64 }}" width="35" height="35"></div>
                 @endif
-            </td>
-            <td style="width: 50%;">
-                <div class="info-label">Order Metadata</div>
-                <div style="color: #374151;">
-                    Order No: <strong>{{ $order->order_no }}</strong>
+                <div class="brand-text">
+                    <div class="brand-name">Haramain <span style="color:#000">Traders</span></div>
+                    <div class="brand-tagline">Wholesale <span style="color:#000">&</span> Supply Chain</div>
                 </div>
-                <div style="color: #374151; margin-top: 2px;">
-                    Channel: <strong>Online Web Order</strong>
-                </div>
-                <div style="color: #374151; margin-top: 2px;">
-                    Status: <strong style="color: #c2410c;">{{ strtoupper(str_replace('_', ' ', $order->status)) }}</strong>
-                </div>
-                @if($order->revision_number > 0)
-                    <div style="color: #4b5563; font-size: 8.5px; margin-top: 2px;">
-                        Revision Iteration: #{{ $order->revision_number }}
-                    </div>
-                @endif
-            </td>
-        </tr>
-    </table>
-
-    <!-- Line Items Table -->
-    <table class="items-table">
-        <thead>
-            <tr>
-                <th style="width: 5%; text-align: center;">#</th>
-                <th style="width: 45%;">Item Description</th>
-                <th style="width: 8%; text-align: center;">Packing</th>
-                <th style="width: 8%; text-align: center;">Cartons</th>
-                <th style="width: 8%; text-align: center;">Pieces</th>
-                <th style="width: 8%; text-align: center;">Total Pcs</th>
-                <th style="width: 9%; text-align: right;">Rate (Rs)</th>
-                <th style="width: 9%; text-align: right;">Subtotal (Rs)</th>
-            </tr>
-        </thead>
-        <tbody>
-            @php
-                $itemIndex = 1;
-                $sumTotalPcs = 0;
-            @endphp
-            @foreach($order->items as $it)
-                @php
-                    $packing = (float)($it->packing_qty_snapshot ?: ($it->item?->packing_size ?: ($it->item?->packing ?: 1)));
-                    if ($packing <= 0) $packing = 1;
-                    $totalPcs = (float)($it->total_pcs ?: $it->quantity ?: 0);
-                    $sumTotalPcs += $totalPcs;
-                    $unitPrice = (float)($it->price_piece ?: $it->unit_price ?: 0);
-                    $subtotal = (float)($it->line_subtotal ?: $it->subtotal ?: ($totalPcs * $unitPrice));
-                    $cartons = (float)($it->qty_carton ?: floor($totalPcs / $packing));
-                    $loosePcs = (float)($it->qty_pcs ?: fmod($totalPcs, $packing));
-                @endphp
-                <tr>
-                    <td class="text-center font-mono">{{ $itemIndex++ }}</td>
-                    <td>
-                        <div class="font-bold">{{ $it->item_name_snapshot ?: $it->item_name ?: $it->item?->title }}</div>
-                        @if($it->item_code_snapshot ?: $it->item?->code)
-                            <div style="font-size: 7.5px; color: #6b7280; font-family: monospace;">
-                                Code: {{ $it->item_code_snapshot ?: $it->item?->code }}
-                            </div>
-                        @endif
-                    </td>
-                    <td class="text-center font-mono">{{ $packing }}</td>
-                    <td class="text-center font-mono font-bold">{{ $cartons > 0 ? $cartons : '-' }}</td>
-                    <td class="text-center font-mono">{{ $loosePcs > 0 ? $loosePcs : '-' }}</td>
-                    <td class="text-center font-mono font-bold">{{ number_format($totalPcs) }}</td>
-                    <td class="text-right font-mono">{{ \App\Support\AmountFormatter::format($unitPrice) }}</td>
-                    <td class="text-right font-mono font-bold">{{ \App\Support\AmountFormatter::format($subtotal) }}</td>
-                </tr>
-            @endforeach
-        </tbody>
-    </table>
-
-    <!-- Summary & Footer -->
-    <div class="summary-container">
-        <div class="footer-note">
-            <div style="font-weight: bold; color: #374151; margin-bottom: 2px;">Instructions / Notes:</div>
-            <div>{{ $order->customer_remarks ?: ($order->customer_notes ?: 'Standard delivery and wholesale handling terms apply.') }}</div>
-            <div style="margin-top: 8px; font-size: 8px; color: #9ca3af;">
-                * This document is generated for online wholesale review and order verification.
             </div>
+            @else
+            <div class="logo-section">
+                @if($firm_logo_base64)
+                <div class="logo-icon">
+                    <img src="{{ $firm_logo_base64 }}" style="max-height: 35px; width: auto; margin-left: 70px;">
+                </div>
+                @else
+                <div class="brand-text">
+                    <div class="brand-name">{{ $firm->name }}</div>
+                    <div class="brand-tagline">{{ $firm->business }}</div>
+                </div>
+                @endif
+            </div>
+            @endif
         </div>
+        <div class="header-contact" style="width: 40%;">
+            <div class="contact-item">Sales Team : {{ $firm->phone }}</div>
+            <div class="contact-item">Complaint No : {{ $firm->fax }}</div>
+        </div>
+    </div>
+    @endif
 
-        <table class="summary-table">
+    <!-- Banner Row (Centered Title — Exact Match to Sale A4 PDF) -->
+    <div class="banner-row">
+        <table class="banner-table">
             <tr>
-                <td style="color: #4b5563;">Total Line Items:</td>
-                <td class="text-right font-mono font-bold">{{ $order->items->count() }}</td>
-            </tr>
-            <tr>
-                <td style="color: #4b5563;">Total Quantity (Pieces):</td>
-                <td class="text-right font-mono font-bold">{{ number_format($sumTotalPcs) }} pcs</td>
-            </tr>
-            <tr style="border-top: 1px solid #e5e7eb;">
-                <td style="color: #4b5563;">Gross Subtotal:</td>
-                <td class="text-right font-mono font-bold">
-                    Rs. {{ \App\Support\AmountFormatter::format((float)($order->current_subtotal ?: $order->original_subtotal ?: $order->final_total)) }}
+                <td style="width: 35%; vertical-align: middle;">
+                    <div style="border-bottom: 1px dashed #000; width: 100%;"></div>
                 </td>
-            </tr>
-            @if((float)$order->discount_amount > 0)
-                <tr>
-                    <td style="color: #dc2626;">Extra Discount:</td>
-                    <td class="text-right font-mono font-bold" style="color: #dc2626;">
-                        -Rs. {{ \App\Support\AmountFormatter::format((float)$order->discount_amount) }}
-                    </td>
-                </tr>
-            @endif
-            @if((float)$order->delivery_charges > 0)
-                <tr>
-                    <td style="color: #4b5563;">Delivery / Courier Charges:</td>
-                    <td class="text-right font-mono font-bold">
-                        +Rs. {{ \App\Support\AmountFormatter::format((float)$order->delivery_charges) }}
-                    </td>
-                </tr>
-            @endif
-            <tr class="total-row">
-                <td style="padding: 6px;">FINAL NET PAYABLE:</td>
-                <td class="text-right font-mono" style="padding: 6px;">
-                    Rs. {{ \App\Support\AmountFormatter::format((float)$order->final_total) }}
+                <td style="text-align: center; vertical-align: middle; padding: 0 15px;">
+                    <div class="invoice-text">ESTIMATE</div>
+                </td>
+                <td style="width: 35%; vertical-align: middle;">
+                    <div style="border-bottom: 1px dashed #000; width: 100%;"></div>
                 </td>
             </tr>
         </table>
-        <div class="clearfix"></div>
     </div>
 
+    <div class="content-padding">
+
+        <!-- Info Section -->
+        <div class="info-section clearfix">
+            <div class="invoice-to-wrapper">
+                <div class="customer-name">Name : {{ $customerName }}</div>
+                <div class="customer-address">
+                    Address : {{ $customerAddress }}
+                </div>
+                <div class="customer-address" style="font-weight: bold; color: #222; margin-top: 2px;">
+                    Invoice No : {{ $invoiceDisplayNo }}
+                </div>
+            </div>
+            <div class="invoice-details-wrapper">
+                <table class="details-table" align="right">
+                    <tr>
+                        <td class="detail-label-cell">Invoice Time :</td>
+                        <td class="detail-value-cell">{{ $orderDate->copy()->setTimezone('Asia/Karachi')->format('h:i A') }}</td>
+                    </tr>
+                    <tr>
+                        <td class="detail-label-cell">Invoice Date :</td>
+                        <td class="detail-value-cell">{{ strtoupper($orderDate->format('d M y')) }}</td>
+                    </tr>
+                    <tr>
+                        <td class="detail-label-cell">Due Date :</td>
+                        <td class="detail-value-cell">{{ strtoupper($orderDate->copy()->addDays($agingDays)->format('d M y')) }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Items Section (Exact 8-Column Dashed Table from Sale A4 PDF) -->
+        <div class="items-section">
+            <table class="items-table">
+                <thead>
+                    <tr>
+                        <th colspan="2" style="border-bottom: 1px dashed #000;">Quantity</th>
+                        <th rowspan="2" class="text-left" style="width: 35%; margin-left: 5px;">Description Of Goods</th>
+                        <th rowspan="2">Retail</th>
+                        <th rowspan="2">Rate</th>
+                        <th rowspan="2">Disc %</th>
+                        <th rowspan="2">After Disc</th>
+                        <th rowspan="2" class="no-right-border text-right">Net Amount</th>
+                    </tr>
+                    <tr>
+                        <th style="width: 50px; border-top: 1px dashed #000;">Box</th>
+                        <th style="width: 50px; border-top: 1px dashed #000;">Pcs</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($computedLines as $line)
+                    <tr>
+                        <td>
+                            {{ $line['box'] }}
+                            @if($line['bonus_box'] > 0)
+                                <span style="color: #666; font-size: 8px;">+ {{ $line['bonus_box'] }}</span>
+                            @endif
+                        </td>
+                        <td>
+                            {{ $line['pcs'] }}
+                            @if($line['bonus_pcs'] > 0)
+                                <span style="color: #666; font-size: 8px;">+ {{ $line['bonus_pcs'] }}</span>
+                            @endif
+                        </td>
+                        <td class="text-left">{{ $line['title'] }}</td>
+                        <td>{{ number_format($line['retail'], 0) }}</td>
+                        <td>{{ \App\Support\AmountFormatter::format($line['rate']) }}</td>
+                        <td>{{ \App\Support\AmountFormatter::discountPercent($line['line_discount'], $line['subtotal_gross']) }}</td>
+                        <td>{{ \App\Support\AmountFormatter::format($line['after_disc']) }}</td>
+                        <td class="text-right">{{ \App\Support\AmountFormatter::format($line['line_net']) }}</td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Footer Section (Exact 3-Column Layout from Sale A4 PDF) -->
+        <div class="footer-section clearfix">
+
+            <div class="footer-left">
+                <div style="font-weight: bold; margin-bottom: 15px; font-size: 10px;">
+                    Total # Of Items : &nbsp; {{ count($computedLines) }}
+                </div>
+
+                <div class="auth-sign-line">
+                    Check By Name & Time
+                </div>
+            </div>
+
+            <div class="footer-center">
+                <div style="font-weight: bold; margin-top: 0px; font-size: 10px;">
+                    Discount Amount : &nbsp; {{ \App\Support\AmountFormatter::format($itemDiscountTotal) }}
+                </div>
+            </div>
+
+            <div class="footer-right">
+                <div style="display: inline-block; width: 100%;">
+                    <table class="footer-totals-table" align="right">
+                        <tr>
+                            <td class="label">Courier Charges :-</td>
+                            <td class="value">{{ \App\Support\AmountFormatter::format($courierCharges) }}</td>
+                        </tr>
+
+                        @if($extraDiscount > 0)
+                        <tr>
+                            <td class="label">Extra Discount :-</td>
+                            <td class="value">{{ \App\Support\AmountFormatter::format($extraDiscount) }}</td>
+                        </tr>
+                        @endif
+
+                        <tr>
+                            <td class="label">Total Rs. :-</td>
+                            <td class="value">{{ \App\Support\AmountFormatter::format($currentBillTotal) }}</td>
+                        </tr>
+
+                        <tr>
+                            <td class="label">Previous Balance :-</td>
+                            <td class="value">{{ \App\Support\AmountFormatter::format($prevBalance) }}</td>
+                        </tr>
+
+                        <tr>
+                            <td colspan="2" style="border-bottom: 1px dashed #000;"></td>
+                        </tr>
+
+                        <tr>
+                            <td class="label">Total Balance :-</td>
+                            <td class="value">{{ \App\Support\AmountFormatter::format($totalBalance) }}</td>
+                        </tr>
+
+                        <tr>
+                            <td class="label">Cash Received :-</td>
+                            <td class="value">{{ \App\Support\AmountFormatter::format($cashReceived) }}</td>
+                        </tr>
+
+                        <tr>
+                            <td colspan="2" style="border-bottom: 1px dashed #000;"></td>
+                        </tr>
+
+                        <tr>
+                            <td class="label">Total Receivable :</td>
+                            <td class="value">{{ \App\Support\AmountFormatter::format($totalReceivable) }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Branded Footer -->
+        <div style="margin-top: 18px; padding-top: 8px; border-top: 1px dashed #000; text-align: center; font-family: Arial, sans-serif;">
+            <div style="font-size: 9px; color: #000; margin-bottom: 3px;">
+                Phone: {{ $firm->phone ?? '' }}
+            </div>
+            <div style="font-size: 9.5px; font-weight: bold; color: #000; margin-bottom: 2px;">
+                Thank you for choosing {{ $firm->name ?? 'us' }}.
+            </div>
+            <div style="font-size: 8px; color: #272727ff; letter-spacing: 0.3px;">
+                Developed by <strong>AISH TYCOONS</strong> <span style="font-family: DejaVu Sans, sans-serif; color: #e11d48; font-size: 9px;">&#9829;</span> Call 0345-2800819
+            </div>
+        </div>
+    </div>
 </body>
+
 </html>

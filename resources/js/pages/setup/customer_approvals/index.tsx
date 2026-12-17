@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Head, router, Link } from "@inertiajs/react";
+import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 import { AppSidebar } from "@/components/app-sidebar";
 import { SiteHeader } from "@/components/site-header";
@@ -127,6 +128,13 @@ interface PaginatedData<T> {
     links?: { url: string | null; label: string; active: boolean }[];
 }
 
+interface SalemanOption {
+    id: number;
+    name: string;
+    shortname?: string | null;
+    defult?: boolean | number | string;
+}
+
 interface Props {
     customers: PaginatedData<CustomerUser>;
     filters: {
@@ -143,9 +151,26 @@ interface Props {
         erp_linked: number;
         disabled: number;
     };
+    salemans?: SalemanOption[];
+    defaultSalemanId?: number | null;
+    defaultItemCategory?: number;
+    liveOfferTiers?: {
+        offer_id: number;
+        carton_tier?: number | null;
+        loose_tier?: number | null;
+        market_tier?: number | null;
+    } | null;
 }
 
-export default function CustomerApprovalsIndex({ customers, filters, counts }: Props) {
+export default function CustomerApprovalsIndex({
+    customers,
+    filters,
+    counts,
+    salemans = [],
+    defaultSalemanId = null,
+    defaultItemCategory = 3,
+    liveOfferTiers = null,
+}: Props) {
     const [search, setSearch] = useState(filters.search || "");
 
     // ─── ERP Selector Dialog State ──────────────────────────────────────────────
@@ -291,14 +316,7 @@ export default function CustomerApprovalsIndex({ customers, filters, counts }: P
         }
 
         try {
-            const res = await fetch(`/customers/approvals/${customer.id}/reset-password`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRF-TOKEN": (document.querySelector('meta[name="csrf-token"]') as any)?.content || "",
-                },
-            });
-            const data = await res.json();
+            const { data } = await axios.post(`/customers/approvals/${customer.id}/reset-password`);
             if (data.success) {
                 setGeneratedCredentials([
                     {
@@ -313,9 +331,10 @@ export default function CustomerApprovalsIndex({ customers, filters, counts }: P
                 setSkippedAccounts([]);
                 setCredentialsModalOpen(true);
             }
-        } catch (err) {
+        } catch (err: any) {
             console.error("Failed to reset password", err);
-            alert("Failed to reset password. Please try again.");
+            const msg = err?.response?.data?.message || "Failed to reset password. Please try again.";
+            alert(msg);
         }
     };
 
@@ -331,35 +350,67 @@ export default function CustomerApprovalsIndex({ customers, filters, counts }: P
         setProvisioningSubmitting(true);
 
         try {
-            const res = await fetch("/customers/approvals/provision-erp-bulk", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRF-TOKEN": (document.querySelector('meta[name="csrf-token"]') as any)?.content || "",
-                },
-                body: JSON.stringify({
-                    account_ids: selectedErpAccountIds,
-                    custom_mobiles: customMobiles,
-                }),
-            });
+            // Chunk into batches of 10 accounts per request to avoid live server PHP/proxy timeouts
+            const CHUNK_SIZE = 10;
+            const aggregatedSummary = {
+                total: 0,
+                created: 0,
+                reactivated: 0,
+                reconciled: 0,
+                skipped: 0,
+            };
+            const aggregatedCredentials: any[] = [];
+            const aggregatedSkipped: any[] = [];
 
-            const data = await res.json();
+            for (let i = 0; i < selectedErpAccountIds.length; i += CHUNK_SIZE) {
+                const chunkIds = selectedErpAccountIds.slice(i, i + CHUNK_SIZE);
+                const chunkMobiles: Record<number, string> = {};
+                chunkIds.forEach((id) => {
+                    if (customMobiles[id]) {
+                        chunkMobiles[id] = customMobiles[id];
+                    }
+                });
+
+                const { data } = await axios.post("/customers/approvals/provision-erp-bulk", {
+                    account_ids: chunkIds,
+                    custom_mobiles: chunkMobiles,
+                });
+
+                if (data?.summary) {
+                    aggregatedSummary.total += Number(data.summary.total || 0);
+                    aggregatedSummary.created += Number(data.summary.created || 0);
+                    aggregatedSummary.reactivated += Number(data.summary.reactivated || 0);
+                    aggregatedSummary.reconciled += Number(data.summary.reconciled || 0);
+                    aggregatedSummary.skipped += Number(data.summary.skipped || 0);
+                }
+                if (Array.isArray(data?.credentials)) {
+                    aggregatedCredentials.push(...data.credentials);
+                }
+                if (Array.isArray(data?.skipped_details)) {
+                    aggregatedSkipped.push(...data.skipped_details);
+                }
+            }
+
             setProvisioningSubmitting(false);
             setErpModalOpen(false);
             setSelectedErpAccountIds([]);
             setCustomMobiles({});
 
-            if (data.summary) {
-                setProvisionSummary(data.summary);
-                setGeneratedCredentials(data.credentials || []);
-                setSkippedAccounts(data.skipped_details || []);
-                setCredentialsModalOpen(true);
-                router.reload({ only: ["customers", "counts"] });
-            }
-        } catch (err) {
+            setProvisionSummary(aggregatedSummary);
+            setGeneratedCredentials(aggregatedCredentials);
+            setSkippedAccounts(aggregatedSkipped);
+            setCredentialsModalOpen(true);
+            router.reload({ only: ["customers", "counts"] });
+        } catch (err: any) {
             setProvisioningSubmitting(false);
             console.error("Provisioning failed:", err);
-            alert("Failed to provision accounts. Please check your network and try again.");
+            const serverMsg =
+                err?.response?.data?.message ||
+                err?.response?.data?.error ||
+                (err?.response?.status === 419
+                    ? "Session expired. Please refresh the page and try again."
+                    : "Failed to provision accounts. Please try again.");
+            alert(serverMsg);
         }
     };
 
@@ -394,13 +445,132 @@ export default function CustomerApprovalsIndex({ customers, filters, counts }: P
         );
     };
 
-    // ─── Link Dialog Actions ────────────────────────────────────────────────────
+    // ─── Link Dialog & Add New ERP Account Actions ──────────────────────────────
+    const [linkDialogTab, setLinkDialogTab] = useState<"link" | "create">("link");
+    const [newErpTitle, setNewErpTitle] = useState("");
+    const [newErpSalemanId, setNewErpSalemanId] = useState<string>(
+        defaultSalemanId ? String(defaultSalemanId) : ""
+    );
+    const [newErpItemCategory, setNewErpItemCategory] = useState<string>(
+        String(defaultItemCategory || 3)
+    );
+    const [newErpSale, setNewErpSale] = useState<boolean>(true);
+    const [newErpCashbank, setNewErpCashbank] = useState<boolean>(true);
+    const [newErpPurchase, setNewErpPurchase] = useState<boolean>(false);
+    const [titleStatus, setTitleStatus] = useState<"none" | "loading" | "available" | "duplicate">("none");
+    const [titleSuggestions, setTitleSuggestions] = useState<Array<{ id: number; title: string; code?: string }>>([]);
+    const [createErpSubmitting, setCreateErpSubmitting] = useState(false);
+    const [createErpError, setCreateErpError] = useState<string | null>(null);
+
     const openLinkDialog = (customer: CustomerUser) => {
         setActiveCustomer(customer);
         setSelectedAccountId(null);
         setAccountSearchQuery(customer.name);
+        setLinkDialogTab("link");
+
+        // Pre-fill Add New to ERP form with smart defaults (ONLINE salesman + Live Offer T.P)
+        const suggestedTitle = (
+            customer.business_name ? `${customer.name} (${customer.business_name})` : customer.name
+        )
+            .replace(/\s+/g, " ")
+            .trim()
+            .toUpperCase();
+        setNewErpTitle(suggestedTitle);
+        setNewErpSalemanId(defaultSalemanId ? String(defaultSalemanId) : (salemans[0] ? String(salemans[0].id) : ""));
+        setNewErpItemCategory(String(defaultItemCategory || 3));
+        setNewErpSale(true);
+        setNewErpCashbank(true);
+        setNewErpPurchase(false);
+        setCreateErpError(null);
+        setTitleStatus("none");
+        setTitleSuggestions([]);
+
         setLinkDialogOpen(true);
         searchErpAccounts(customer.name);
+    };
+
+    // Debounced live ERP account name availability check (uses /account/search-suggestions)
+    useEffect(() => {
+        if (!linkDialogOpen || linkDialogTab !== "create") return;
+
+        const normalized = newErpTitle.replace(/\s+/g, " ").trim().toUpperCase();
+        if (!normalized) {
+            setTitleStatus("none");
+            setTitleSuggestions([]);
+            return;
+        }
+
+        setTitleStatus("loading");
+        const timer = setTimeout(() => {
+            axios
+                .get("/account/search-suggestions", { params: { query: normalized } })
+                .then((res) => {
+                    const list = Array.isArray(res.data) ? res.data : [];
+                    setTitleSuggestions(list.slice(0, 5));
+                    const exact = list.some(
+                        (s: any) =>
+                            String(s.title || "")
+                                .replace(/\s+/g, " ")
+                                .trim()
+                                .toUpperCase() === normalized
+                    );
+                    setTitleStatus(exact ? "duplicate" : "available");
+                })
+                .catch(() => {
+                    setTitleStatus("none");
+                });
+        }, 300);
+
+        return () => clearTimeout(timer);
+    }, [newErpTitle, linkDialogOpen, linkDialogTab]);
+
+    const handleCreateAndLinkErpSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!activeCustomer) return;
+
+        const normalizedTitle = newErpTitle.replace(/\s+/g, " ").trim().toUpperCase();
+        if (!normalizedTitle) {
+            setCreateErpError("Please enter an Account Title.");
+            return;
+        }
+        if (titleStatus === "duplicate") {
+            setCreateErpError("Account name already exists in ERP. Choose a unique name or Link/Merge the existing account.");
+            return;
+        }
+        if (!newErpSale && !newErpCashbank && !newErpPurchase) {
+            setCreateErpError("Select at least one Account Permission (Sale, Cash/Bank, or Purchase).");
+            return;
+        }
+        if (!newErpSalemanId) {
+            setCreateErpError("Please select a Salesman.");
+            return;
+        }
+
+        setCreateErpError(null);
+        setCreateErpSubmitting(true);
+        router.post(
+            `/customers/approvals/${activeCustomer.id}/create-link-erp`,
+            {
+                title: normalizedTitle,
+                saleman_id: Number(newErpSalemanId),
+                item_category: Number(newErpItemCategory),
+                sale: newErpSale,
+                cashbank: newErpCashbank,
+                purchase: newErpPurchase,
+            },
+            {
+                onSuccess: () => {
+                    setLinkDialogOpen(false);
+                },
+                onError: (errors: any) => {
+                    const firstErr = Object.values(errors || {})[0];
+                    setCreateErpError(typeof firstErr === "string" ? firstErr : "Could not create ERP account.");
+                },
+                onFinish: () => {
+                    setCreateErpSubmitting(false);
+                },
+            }
+        );
     };
 
     const searchErpAccounts = async (term: string) => {
@@ -1738,19 +1908,50 @@ export default function CustomerApprovalsIndex({ customers, filters, counts }: P
                 </Dialog>
 
                 {/* ══════════════════════════════════════════════════════════════════ */}
-                {/* ── DIALOG 3: MANUAL ERP LINK DIALOG ──────────────────────────── */}
+                {/* ── DIALOG 3: UNIFIED LINK / MERGE / ADD NEW ERP ACCOUNT DIALOG ─ */}
                 {/* ══════════════════════════════════════════════════════════════════ */}
                 <Dialog open={linkDialogOpen} onOpenChange={setLinkDialogOpen}>
-                    <DialogContent className="max-w-md">
+                    <DialogContent className="max-w-lg">
                         <DialogHeader>
-                            <DialogTitle className="text-base font-bold">Link ERP Chart of Accounts</DialogTitle>
+                            <DialogTitle className="text-base font-bold">
+                                Link or Add ERP Chart of Accounts
+                            </DialogTitle>
                             <DialogDescription className="text-xs">
-                                Select an existing Customer account from Chart of Accounts to link with '
-                                {activeCustomer?.name}'.
+                                Link/Merge an existing ERP customer account or create a new ERP customer for{" "}
+                                <strong>'{activeCustomer?.name}'</strong>.
                             </DialogDescription>
                         </DialogHeader>
 
-                        <form onSubmit={handleLinkSubmit} className="space-y-4 py-2">
+                        {/* Mode Switcher Tabs */}
+                        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+                            <button
+                                type="button"
+                                onClick={() => setLinkDialogTab("link")}
+                                className={`h-8 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                                    linkDialogTab === "link"
+                                        ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-xs"
+                                        : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+                                }`}
+                            >
+                                <LinkIcon className="w-3.5 h-3.5" />
+                                <span>Link / Merge Existing</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setLinkDialogTab("create")}
+                                className={`h-8 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                                    linkDialogTab === "create"
+                                        ? "bg-emerald-600 text-white shadow-xs"
+                                        : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+                                }`}
+                            >
+                                <PlusCircle className="w-3.5 h-3.5" />
+                                <span>Add New to ERP</span>
+                            </button>
+                        </div>
+
+                        {linkDialogTab === "link" ? (
+                        <form onSubmit={handleLinkSubmit} className="space-y-4 py-1">
                             <div>
                                 <label className="text-xs font-semibold text-zinc-700">Search Customer Account</label>
                                 <div className="flex gap-2 mt-1">
@@ -1868,6 +2069,224 @@ export default function CustomerApprovalsIndex({ customers, filters, counts }: P
                                 </Button>
                             </DialogFooter>
                         </form>
+                        ) : (
+                        <form onSubmit={handleCreateAndLinkErpSubmit} className="space-y-3.5 py-1">
+                            {/* Account Title + Live Availability Check */}
+                            <div className="space-y-1">
+                                <div className="flex items-center justify-between">
+                                    <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                                        Account Title <span className="text-rose-500">*</span>
+                                    </label>
+                                    {titleStatus === "loading" && (
+                                        <span className="text-[10px] font-semibold text-zinc-400">
+                                            Checking availability...
+                                        </span>
+                                    )}
+                                    {titleStatus === "available" && (
+                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600">
+                                            <CheckCircle2 className="w-3 h-3" /> Name Available
+                                        </span>
+                                    )}
+                                    {titleStatus === "duplicate" && (
+                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-600">
+                                            <AlertCircle className="w-3 h-3" /> Already exists in ERP
+                                        </span>
+                                    )}
+                                </div>
+                                <Input
+                                    type="text"
+                                    required
+                                    value={newErpTitle}
+                                    onChange={(e) => {
+                                        setNewErpTitle(e.target.value.toUpperCase());
+                                        setCreateErpError(null);
+                                    }}
+                                    placeholder="ENTER FULL ACCOUNT NAME"
+                                    className={`h-9 text-xs font-bold uppercase ${
+                                        titleStatus === "duplicate"
+                                            ? "border-rose-500 focus-visible:ring-rose-500"
+                                            : titleStatus === "available"
+                                              ? "border-emerald-500 focus-visible:ring-emerald-500"
+                                              : ""
+                                    }`}
+                                />
+                                {titleSuggestions.length > 0 && (
+                                    <div className="p-2 rounded-lg bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/50 space-y-1">
+                                        <div className="flex items-center justify-between text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                                            <span>Similar ERP accounts found:</span>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setAccountSearchQuery(newErpTitle.trim());
+                                                    searchErpAccounts(newErpTitle.trim());
+                                                    setLinkDialogTab("link");
+                                                }}
+                                                className="underline hover:text-amber-950 cursor-pointer"
+                                            >
+                                                Switch to Link / Merge
+                                            </button>
+                                        </div>
+                                        <div className="flex flex-wrap gap-1">
+                                            {titleSuggestions.map((s) => (
+                                                <span
+                                                    key={s.id}
+                                                    className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white dark:bg-zinc-900 border border-amber-200 dark:border-amber-800 text-zinc-700 dark:text-zinc-300"
+                                                >
+                                                    {s.title}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Account Permissions (Matching /account/create) */}
+                            <div className="space-y-1.5">
+                                <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                                    Account Permissions <span className="text-rose-500">*</span>
+                                </label>
+                                <div className="grid grid-cols-3 gap-2">
+                                    <label
+                                        className={`flex items-center gap-2 px-2.5 h-9 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+                                            newErpSale
+                                                ? "border-orange-400 bg-orange-50/70 dark:bg-orange-950/30 text-orange-800 dark:text-orange-300"
+                                                : "border-zinc-200 dark:border-zinc-700 bg-zinc-50/60 dark:bg-zinc-900 text-zinc-600"
+                                        }`}
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={newErpSale}
+                                            onChange={(e) => setNewErpSale(e.target.checked)}
+                                            className="rounded border-zinc-300 accent-orange-600"
+                                        />
+                                        <span>SALE</span>
+                                    </label>
+                                    <label
+                                        className={`flex items-center gap-2 px-2.5 h-9 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+                                            newErpCashbank
+                                                ? "border-orange-400 bg-orange-50/70 dark:bg-orange-950/30 text-orange-800 dark:text-orange-300"
+                                                : "border-zinc-200 dark:border-zinc-700 bg-zinc-50/60 dark:bg-zinc-900 text-zinc-600"
+                                        }`}
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={newErpCashbank}
+                                            onChange={(e) => setNewErpCashbank(e.target.checked)}
+                                            className="rounded border-zinc-300 accent-orange-600"
+                                        />
+                                        <span>CASH/BANK</span>
+                                    </label>
+                                    <label
+                                        className={`flex items-center gap-2 px-2.5 h-9 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+                                            newErpPurchase
+                                                ? "border-orange-400 bg-orange-50/70 dark:bg-orange-950/30 text-orange-800 dark:text-orange-300"
+                                                : "border-zinc-200 dark:border-zinc-700 bg-zinc-50/60 dark:bg-zinc-900 text-zinc-600"
+                                        }`}
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={newErpPurchase}
+                                            onChange={(e) => setNewErpPurchase(e.target.checked)}
+                                            className="rounded border-zinc-300 accent-orange-600"
+                                        />
+                                        <span>PURCHASE</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            {/* Salesman & Item Category (T.P) */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div className="space-y-1">
+                                    <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                                        Salesman <span className="text-rose-500">*</span>
+                                    </label>
+                                    <select
+                                        required
+                                        value={newErpSalemanId}
+                                        onChange={(e) => setNewErpSalemanId(e.target.value)}
+                                        className="w-full h-9 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-bold uppercase focus:outline-none focus:ring-1 focus:ring-orange-500"
+                                    >
+                                        <option value="">Select Salesman...</option>
+                                        {salemans.map((s) => (
+                                            <option key={s.id} value={String(s.id)}>
+                                                {s.name}
+                                                {s.shortname ? ` (${s.shortname})` : ""}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="space-y-1">
+                                    <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                                        Item Category (T.P) <span className="text-rose-500">*</span>
+                                    </label>
+                                    <select
+                                        required
+                                        value={newErpItemCategory}
+                                        onChange={(e) => setNewErpItemCategory(e.target.value)}
+                                        className="w-full h-9 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-orange-500"
+                                    >
+                                        {[1, 2, 3, 4, 5, 6, 7].map((tier) => {
+                                            const isCartonTier = liveOfferTiers?.carton_tier === tier;
+                                            const isLooseTier = liveOfferTiers?.loose_tier === tier;
+                                            const tag = isCartonTier
+                                                ? " — Live Offer Carton"
+                                                : isLooseTier
+                                                  ? " — Live Offer Loose"
+                                                  : "";
+                                            return (
+                                                <option key={tier} value={String(tier)}>
+                                                    {tier} (T.P){tag}
+                                                </option>
+                                            );
+                                        })}
+                                    </select>
+                                </div>
+                            </div>
+
+                            {/* Auto-Approve Info Strip */}
+                            <div className="px-2.5 py-2 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/50 text-[11px] text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
+                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
+                                <span>
+                                    Creates a Customer account in ERP Chart of Accounts, links it to{" "}
+                                    <strong>@{activeCustomer?.username}</strong>, and automatically approves portal access.
+                                </span>
+                            </div>
+
+                            {createErpError && (
+                                <div className="px-2.5 py-2 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 font-semibold">
+                                    {createErpError}
+                                </div>
+                            )}
+
+                            <DialogFooter>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setLinkDialogOpen(false)}
+                                    disabled={createErpSubmitting}
+                                    className="h-8 text-xs"
+                                >
+                                    Cancel
+                                </Button>
+                                <Button
+                                    type="submit"
+                                    disabled={
+                                        createErpSubmitting ||
+                                        !newErpTitle.trim() ||
+                                        titleStatus === "duplicate" ||
+                                        titleStatus === "loading" ||
+                                        (!newErpSale && !newErpCashbank && !newErpPurchase) ||
+                                        !newErpSalemanId
+                                    }
+                                    className="bg-emerald-600 hover:bg-emerald-700 text-white h-8 text-xs font-bold"
+                                >
+                                    <PlusCircle className="w-3.5 h-3.5 mr-1.5" />
+                                    {createErpSubmitting ? "Creating & Linking..." : "Create, Link & Approve"}
+                                </Button>
+                            </DialogFooter>
+                        </form>
+                        )}
                     </DialogContent>
                 </Dialog>
 
